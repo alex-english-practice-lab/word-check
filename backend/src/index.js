@@ -73,7 +73,7 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
     return json(await listTeacherRecords(env.DB,{studentId:query.get('studentId'),assignmentId:query.get('assignmentId')||null,before:raw===null?undefined:Number(raw)}),200,cors);
    }
    if(path==='/api/teacher/assignments'&&request.method==='GET')return json({assignments:await listTeacherAssignments(env.DB,new URL(request.url).searchParams.get('studentId'))},200,cors);
-   if(path==='/api/teacher/assignments'&&request.method==='POST')return json(await createAssignment(env.DB,await body(request)),201,cors);
+   if(path==='/api/teacher/assignments'&&request.method==='POST')return json(await createAssignment(env.DB,await body(request,20000)),201,cors);
    const assignmentMatch=/^\/api\/teacher\/assignments\/([0-9a-f-]{36})$/i.exec(path);
    if(assignmentMatch&&request.method==='PATCH')return json({assignment:await updateAssignment(env.DB,assignmentMatch[1],await body(request))},200,cors);
    if(path==='/api/teacher/students'&&request.method==='GET')return json({students:await listStudents(env.DB)},200,cors);

@@ -5,7 +5,7 @@ const token=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Arra
 const iso=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString()===value;
 const id=value=>typeof value==='string'&&value.length>0&&value.length<=180&&/^[\w:./@-]+$/.test(value);
 function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])]));return value}
-function preset(value){if(typeof value!=='string'||value.length>2000||!/^#preset=[A-Za-z0-9._~-]+$/.test(value))throw new InputError('练习链接格式无效');return value}
+function preset(value){if(typeof value!=='string'||value.length>16000||!/^#preset=[A-Za-z0-9._~-]+$/.test(value))throw new InputError('练习链接格式无效');return value}
 
 export async function createAssignment(db,body){
  if(!id(body?.studentId)||!/^[0-9a-f-]{36}$/i.test(body.studentId))throw new InputError('请选择有效的学生');
