@@ -39,6 +39,14 @@ test('assigned token opens only the named student, expires, and never exposes th
  await db.prepare('UPDATE assignments SET expires_at=? WHERE id=?').bind('2020-01-01T00:00:00.000Z',created.id).run();await assert.rejects(()=>records.openAssignment(db,created.token),/过期或不可用/);
  await assert.rejects(()=>records.createAssignment(db,{studentId:B,presetHash:'#preset=bad query'}),/格式无效/);
 }finally{db.close()}});
+test('long learning presets stay server-side behind a short student token',async()=>{const db=await setup();try{
+ const preset='#preset='+('a'.repeat(3500))+'.signature';
+ const assignment=await records.createAssignment(db,{studentId:B,presetHash:preset});
+ assert.equal(assignment.token.length,43);
+ assert.equal((await records.openAssignment(db,assignment.token)).presetHash,preset);
+ assert.ok(('#assigned='+assignment.token).length<100);
+ await assert.rejects(()=>records.createAssignment(db,{studentId:B,presetHash:'#preset='+('a'.repeat(16000))}),/格式无效/);
+}finally{db.close()}});
 test('immutable answer records dedupe, session checkpoint advances, student and assignment IDs are enforced',async()=>{const db=await setup();try{
  const assignment=await records.createAssignment(db,{studentId:A,presetHash:'#preset=abc.def'});
  const session={session:{id:'session-1',profileId:A,updatedAt:'2026-10-24T00:00:00.000Z'},pack:{id:'pack-1'}};
