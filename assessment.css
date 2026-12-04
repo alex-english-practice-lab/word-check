@@ -1,0 +1,9 @@
+.assessment-panel{padding:clamp(1rem,4vw,2.5rem);max-width:960px;margin:0 auto}
+.assessment-panel p,.assessment-report p{font-size:1rem;line-height:1.7}
+.assessment-panel button{margin:.4rem .6rem .4rem 0}
+.assessment-panel .p-options{margin:1rem 0}
+.assessment-panel .p-option{margin:0;min-height:52px}
+#assessmentWord{font-size:clamp(2rem,6vw,3.5rem);overflow-wrap:anywhere}
+#assessmentMessage:empty{display:none}
+.assessment-report table{min-width:650px}
+.assessment-report details{margin-top:1.5rem}

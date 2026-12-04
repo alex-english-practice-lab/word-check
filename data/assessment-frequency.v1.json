@@ -1,0 +1,1504 @@
+{
+  "version": "daily-zipf-pilot-1",
+  "source": "wordfreq 3.1.1, English best",
+  "sourceUrl": "https://github.com/rspeer/wordfreq/tree/v3.1.1",
+  "license": "CC-BY-SA-4.0",
+  "attribution": "Robyn Speer; see docs/assessment-data/wordfreq-notice.txt",
+  "questionSourceSha256": "132d5cb210605b38e7489595198ad04e00249f52ac8fb333005b27d0207b0d2f",
+  "entries": [
+    {
+      "id": "r_c6080d22c2124f",
+      "term": "island",
+      "zipf": 5.01
+    },
+    {
+      "id": "r_eb2f7f1fa8eff9",
+      "term": "peninsula",
+      "zipf": 4.03
+    },
+    {
+      "id": "r_4794c191524a16",
+      "term": "archipelago",
+      "zipf": 3.33
+    },
+    {
+      "id": "r_99057216e37aa0",
+      "term": "strait",
+      "zipf": 3.6
+    },
+    {
+      "id": "r_e0cb4aa16aee02",
+      "term": "gulf",
+      "zipf": 4.28
+    },
+    {
+      "id": "r_b8e446d2961ffa",
+      "term": "bay",
+      "zipf": 4.73
+    },
+    {
+      "id": "r_82e89b09fba977",
+      "term": "canal",
+      "zipf": 4.22
+    },
+    {
+      "id": "r_f4f8ea68de0524",
+      "term": "river",
+      "zipf": 5.03
+    },
+    {
+      "id": "r_d2db0e1407b891",
+      "term": "lake",
+      "zipf": 4.83
+    },
+    {
+      "id": "r_5d3ef47bb59a4b",
+      "term": "waterfall",
+      "zipf": 3.54
+    },
+    {
+      "id": "r_ca91aabb26f555",
+      "term": "valley",
+      "zipf": 4.72
+    },
+    {
+      "id": "r_69c6dc49fc8dcf",
+      "term": "canyon",
+      "zipf": 3.96
+    },
+    {
+      "id": "r_0d2c0046af3cb1",
+      "term": "cliff",
+      "zipf": 4.1
+    },
+    {
+      "id": "r_c393434fa89fd2",
+      "term": "plateau",
+      "zipf": 3.61
+    },
+    {
+      "id": "r_1ebc1c6794b2c3",
+      "term": "plain",
+      "zipf": 4.43
+    },
+    {
+      "id": "r_d157a8433e62de",
+      "term": "glacier",
+      "zipf": 3.58
+    },
+    {
+      "id": "r_3bd3a7c75fd3fa",
+      "term": "equator",
+      "zipf": 3.26
+    },
+    {
+      "id": "r_a2ee6090078126",
+      "term": "latitude",
+      "zipf": 3.57
+    },
+    {
+      "id": "r_4e28e0e78a8d2b",
+      "term": "longitude",
+      "zipf": 3.26
+    },
+    {
+      "id": "r_e4283cce7bb9d2",
+      "term": "hemisphere",
+      "zipf": 3.69
+    },
+    {
+      "id": "r_70adb7de57112e",
+      "term": "continent",
+      "zipf": 4.07
+    },
+    {
+      "id": "r_663097e714de81",
+      "term": "country",
+      "zipf": 5.48
+    },
+    {
+      "id": "r_de953097a54ddd",
+      "term": "province",
+      "zipf": 4.47
+    },
+    {
+      "id": "r_0fbe1fa81bf59e",
+      "term": "border",
+      "zipf": 4.7
+    },
+    {
+      "id": "r_de8a5a91560c3d",
+      "term": "coast",
+      "zipf": 4.87
+    },
+    {
+      "id": "r_84b64cf2ccfff9",
+      "term": "desert",
+      "zipf": 4.4
+    },
+    {
+      "id": "r_b9dfe8de72e6ee",
+      "term": "rainforest",
+      "zipf": 3.39
+    },
+    {
+      "id": "r_b20e069a6d9b27",
+      "term": "lion",
+      "zipf": 4.25
+    },
+    {
+      "id": "r_8c08405053e9bc",
+      "term": "tiger",
+      "zipf": 4.3
+    },
+    {
+      "id": "r_6f24f8dc9a5b51",
+      "term": "leopard",
+      "zipf": 3.59
+    },
+    {
+      "id": "r_a301f9db50f23d",
+      "term": "cheetah",
+      "zipf": 3.2
+    },
+    {
+      "id": "r_697eb22ff5a841",
+      "term": "wolf",
+      "zipf": 4.35
+    },
+    {
+      "id": "r_3afde41ab6620b",
+      "term": "fox",
+      "zipf": 4.66
+    },
+    {
+      "id": "r_881349d06eba60",
+      "term": "bear",
+      "zipf": 4.71
+    },
+    {
+      "id": "r_dfeadd732e0360",
+      "term": "deer",
+      "zipf": 4.12
+    },
+    {
+      "id": "r_9dce357966fdc8",
+      "term": "elk",
+      "zipf": 3.49
+    },
+    {
+      "id": "r_efa0096f01e534",
+      "term": "moose",
+      "zipf": 3.61
+    },
+    {
+      "id": "r_e79d62a051eb74",
+      "term": "antelope",
+      "zipf": 3.08
+    },
+    {
+      "id": "r_89fd6bef17b169",
+      "term": "giraffe",
+      "zipf": 3.32
+    },
+    {
+      "id": "r_f5e8b5ed8c2501",
+      "term": "zebra",
+      "zipf": 3.4
+    },
+    {
+      "id": "r_03efeba2932283",
+      "term": "elephant",
+      "zipf": 4.08
+    },
+    {
+      "id": "r_14428dff0d121e",
+      "term": "rhinoceros",
+      "zipf": 2.85
+    },
+    {
+      "id": "r_40d222e62964a2",
+      "term": "hippopotamus",
+      "zipf": 2.56
+    },
+    {
+      "id": "r_9db2406dbf392a",
+      "term": "kangaroo",
+      "zipf": 3.5
+    },
+    {
+      "id": "r_337f000782aef3",
+      "term": "cow",
+      "zipf": 4.14
+    },
+    {
+      "id": "r_7490bf84dcfeae",
+      "term": "bull",
+      "zipf": 4.34
+    },
+    {
+      "id": "r_4615d7cefe108b",
+      "term": "sheep",
+      "zipf": 4.19
+    },
+    {
+      "id": "r_7dd44e1e337be2",
+      "term": "goat",
+      "zipf": 4.02
+    },
+    {
+      "id": "r_8ef5f9a72287c3",
+      "term": "horse",
+      "zipf": 4.76
+    },
+    {
+      "id": "r_d9ef65a98b6610",
+      "term": "donkey",
+      "zipf": 3.62
+    },
+    {
+      "id": "r_4b117461ec52ed",
+      "term": "pig",
+      "zipf": 4.14
+    },
+    {
+      "id": "r_54c73b78f4b0cf",
+      "term": "rabbit",
+      "zipf": 4.05
+    },
+    {
+      "id": "r_92bde2d7f0bea8",
+      "term": "chicken",
+      "zipf": 4.63
+    },
+    {
+      "id": "r_b6a597eb21adff",
+      "term": "duck",
+      "zipf": 4.21
+    },
+    {
+      "id": "r_d90829deeb1213",
+      "term": "goose",
+      "zipf": 3.84
+    },
+    {
+      "id": "r_1329289a1ca13a",
+      "term": "turkey",
+      "zipf": 4.56
+    },
+    {
+      "id": "r_789842ed7a1fa5",
+      "term": "eagle",
+      "zipf": 4.13
+    },
+    {
+      "id": "r_342327b44af201",
+      "term": "hawk",
+      "zipf": 3.81
+    },
+    {
+      "id": "r_59341e1f36c2dc",
+      "term": "owl",
+      "zipf": 3.87
+    },
+    {
+      "id": "r_9f10b110d19220",
+      "term": "falcon",
+      "zipf": 3.74
+    },
+    {
+      "id": "r_5956bef42361b2",
+      "term": "penguin",
+      "zipf": 3.78
+    },
+    {
+      "id": "r_b4c124580d8918",
+      "term": "ostrich",
+      "zipf": 3.05
+    },
+    {
+      "id": "r_c8c9fb3957708a",
+      "term": "parrot",
+      "zipf": 3.49
+    },
+    {
+      "id": "r_0e1756f1c927a5",
+      "term": "peacock",
+      "zipf": 3.44
+    },
+    {
+      "id": "r_1b7db8b4321fe2",
+      "term": "swan",
+      "zipf": 3.84
+    },
+    {
+      "id": "r_7745911b704f63",
+      "term": "flamingo",
+      "zipf": 3.06
+    },
+    {
+      "id": "r_53b81a5639e7fb",
+      "term": "dolphin",
+      "zipf": 3.67
+    },
+    {
+      "id": "r_655b3fbaf1e637",
+      "term": "whale",
+      "zipf": 3.98
+    },
+    {
+      "id": "r_0dc2a3acf2c98f",
+      "term": "shark",
+      "zipf": 4.1
+    },
+    {
+      "id": "r_9858804a16d679",
+      "term": "seal",
+      "zipf": 4.3
+    },
+    {
+      "id": "r_80575118c4ea54",
+      "term": "octopus",
+      "zipf": 3.46
+    },
+    {
+      "id": "r_cfa0d80248d69c",
+      "term": "squid",
+      "zipf": 3.44
+    },
+    {
+      "id": "r_5bcb0d9e8b8e64",
+      "term": "jellyfish",
+      "zipf": 3.25
+    },
+    {
+      "id": "r_6fcc41a0e6ddeb",
+      "term": "crab",
+      "zipf": 3.76
+    },
+    {
+      "id": "r_fc8b6c86a27e44",
+      "term": "lobster",
+      "zipf": 3.65
+    },
+    {
+      "id": "r_b1863e2f6eea01",
+      "term": "shrimp",
+      "zipf": 3.79
+    },
+    {
+      "id": "r_1d3da3f06d3747",
+      "term": "seahorse",
+      "zipf": 2.5
+    },
+    {
+      "id": "r_3020d279d2b439",
+      "term": "snake",
+      "zipf": 4.23
+    },
+    {
+      "id": "r_0ac68d5ea17615",
+      "term": "cobra",
+      "zipf": 3.51
+    },
+    {
+      "id": "r_4c10400cab5d31",
+      "term": "python",
+      "zipf": 3.78
+    },
+    {
+      "id": "r_dcbc2e09114a7c",
+      "term": "crocodile",
+      "zipf": 3.49
+    },
+    {
+      "id": "r_94c6af1c8776fc",
+      "term": "alligator",
+      "zipf": 3.32
+    },
+    {
+      "id": "r_0a5df1872e9dc3",
+      "term": "turtle",
+      "zipf": 3.91
+    },
+    {
+      "id": "r_937e73763bdd4f",
+      "term": "tortoise",
+      "zipf": 3.26
+    },
+    {
+      "id": "r_636df8552ddbce",
+      "term": "frog",
+      "zipf": 3.89
+    },
+    {
+      "id": "r_dcb914a5142519",
+      "term": "toad",
+      "zipf": 3.34
+    },
+    {
+      "id": "r_eadefc2217a563",
+      "term": "salamander",
+      "zipf": 2.76
+    },
+    {
+      "id": "r_f39869dd961d5c",
+      "term": "lizard",
+      "zipf": 3.63
+    },
+    {
+      "id": "r_060ee1b66b5106",
+      "term": "bee",
+      "zipf": 4.09
+    },
+    {
+      "id": "r_dbc093918cba93",
+      "term": "wasp",
+      "zipf": 3.35
+    },
+    {
+      "id": "r_0c437785c386d5",
+      "term": "butterfly",
+      "zipf": 3.93
+    },
+    {
+      "id": "r_e10df22453bc3b",
+      "term": "moth",
+      "zipf": 3.5
+    },
+    {
+      "id": "r_4f35ed347e19ec",
+      "term": "mosquito",
+      "zipf": 3.61
+    },
+    {
+      "id": "r_2fcdb795980135",
+      "term": "fly",
+      "zipf": 4.75
+    },
+    {
+      "id": "r_97c7465b866731",
+      "term": "ant",
+      "zipf": 3.86
+    },
+    {
+      "id": "r_e1ea332d1d0cc4",
+      "term": "beetle",
+      "zipf": 3.53
+    },
+    {
+      "id": "r_96320bab3cd60f",
+      "term": "dragonfly",
+      "zipf": 3.03
+    },
+    {
+      "id": "r_d6a994e100b052",
+      "term": "grasshopper",
+      "zipf": 3.03
+    },
+    {
+      "id": "r_5d20d181191528",
+      "term": "spider",
+      "zipf": 4.25
+    },
+    {
+      "id": "r_f9bfb7c048068d",
+      "term": "scorpion",
+      "zipf": 3.37
+    },
+    {
+      "id": "r_9f80e3d3fbee98",
+      "term": "mammal",
+      "zipf": 3.31
+    },
+    {
+      "id": "r_c16194233d328a",
+      "term": "reptile",
+      "zipf": 3.25
+    },
+    {
+      "id": "r_4933a77de0053d",
+      "term": "amphibian",
+      "zipf": 2.72
+    },
+    {
+      "id": "r_aeae06c21db613",
+      "term": "insect",
+      "zipf": 3.76
+    },
+    {
+      "id": "r_4929197f545870",
+      "term": "bird",
+      "zipf": 4.63
+    },
+    {
+      "id": "r_137782c791f30d",
+      "term": "fish",
+      "zipf": 4.9
+    },
+    {
+      "id": "r_dfd09fabfe366e",
+      "term": "herbivore",
+      "zipf": 2.39
+    },
+    {
+      "id": "r_a0ebf66ecdcde8",
+      "term": "carnivore",
+      "zipf": 2.68
+    },
+    {
+      "id": "r_37c37f6d0de372",
+      "term": "omnivore",
+      "zipf": 2.23
+    },
+    {
+      "id": "r_61221c7c134381",
+      "term": "predator",
+      "zipf": 3.71
+    },
+    {
+      "id": "r_f2dc253e96c61e",
+      "term": "prey",
+      "zipf": 3.98
+    },
+    {
+      "id": "r_54d62b28ca60ec",
+      "term": "parasite",
+      "zipf": 3.51
+    },
+    {
+      "id": "r_5537b9b68e63f9",
+      "term": "tennis",
+      "zipf": 4.35
+    },
+    {
+      "id": "r_70cb0f23c9b4c4",
+      "term": "badminton",
+      "zipf": 3.28
+    },
+    {
+      "id": "r_1a182002348ca7",
+      "term": "squash",
+      "zipf": 3.63
+    },
+    {
+      "id": "r_5764d3301e12b7",
+      "term": "pickleball",
+      "zipf": 1.63
+    },
+    {
+      "id": "r_86d1039cf05f29",
+      "term": "racquetball",
+      "zipf": 2.44
+    },
+    {
+      "id": "r_38107d9d067b5b",
+      "term": "basketball",
+      "zipf": 4.56
+    },
+    {
+      "id": "r_7c7424a65570c8",
+      "term": "volleyball",
+      "zipf": 3.85
+    },
+    {
+      "id": "r_5d744f79feffec",
+      "term": "baseball",
+      "zipf": 4.54
+    },
+    {
+      "id": "r_32a498d3fe79fd",
+      "term": "softball",
+      "zipf": 3.66
+    },
+    {
+      "id": "r_16031eaaaf2ce0",
+      "term": "rugby",
+      "zipf": 4.4
+    },
+    {
+      "id": "r_4152add36cfb14",
+      "term": "cricket",
+      "zipf": 4.39
+    },
+    {
+      "id": "r_6f808aaafb26a8",
+      "term": "handball",
+      "zipf": 3.11
+    },
+    {
+      "id": "r_f7db63fd3b89f2",
+      "term": "sprint",
+      "zipf": 3.96
+    },
+    {
+      "id": "r_ce8b21920c94e6",
+      "term": "marathon",
+      "zipf": 4.16
+    },
+    {
+      "id": "r_dffc3990f0ee69",
+      "term": "hurdles",
+      "zipf": 3.54
+    },
+    {
+      "id": "r_7db1854fbac5ca",
+      "term": "skiing",
+      "zipf": 3.84
+    },
+    {
+      "id": "r_069ca1c772f1b6",
+      "term": "snowboarding",
+      "zipf": 3.15
+    },
+    {
+      "id": "r_cf6b177353745e",
+      "term": "curling",
+      "zipf": 3.51
+    },
+    {
+      "id": "r_7e8e03d50523d0",
+      "term": "bobsleigh",
+      "zipf": 2.65
+    },
+    {
+      "id": "r_824dbc1fe86a07",
+      "term": "swimming",
+      "zipf": 4.43
+    },
+    {
+      "id": "r_260c5586274554",
+      "term": "diving",
+      "zipf": 4.02
+    },
+    {
+      "id": "r_99eb24390a6d57",
+      "term": "snorkelling",
+      "zipf": 2.44
+    },
+    {
+      "id": "r_7232727fa66b49",
+      "term": "surfing",
+      "zipf": 3.72
+    },
+    {
+      "id": "r_6fe85afd038edf",
+      "term": "sailing",
+      "zipf": 3.99
+    },
+    {
+      "id": "r_f33cbb92d9f6bf",
+      "term": "rowing",
+      "zipf": 3.39
+    },
+    {
+      "id": "r_3069ed5f872027",
+      "term": "canoeing",
+      "zipf": 2.88
+    },
+    {
+      "id": "r_2531d765a0daa6",
+      "term": "kayaking",
+      "zipf": 3.02
+    },
+    {
+      "id": "r_3580dea958b3f4",
+      "term": "hiking",
+      "zipf": 3.87
+    },
+    {
+      "id": "r_fe84897feab3ca",
+      "term": "mountaineering",
+      "zipf": 2.84
+    },
+    {
+      "id": "r_454fde1acbf81f",
+      "term": "archery",
+      "zipf": 3.25
+    },
+    {
+      "id": "r_53f30c0cf9fea1",
+      "term": "shooting",
+      "zipf": 4.78
+    },
+    {
+      "id": "r_9bfac2caa8efd5",
+      "term": "fencing",
+      "zipf": 3.56
+    },
+    {
+      "id": "r_2981f46b8585c7",
+      "term": "boxing",
+      "zipf": 4.17
+    },
+    {
+      "id": "r_9324dd0919d371",
+      "term": "wrestling",
+      "zipf": 4.14
+    },
+    {
+      "id": "r_60e426527c4808",
+      "term": "judo",
+      "zipf": 3.25
+    },
+    {
+      "id": "r_536f514ac2d8cc",
+      "term": "taekwondo",
+      "zipf": 2.84
+    },
+    {
+      "id": "r_f08277e175b819",
+      "term": "karate",
+      "zipf": 3.55
+    },
+    {
+      "id": "r_e29c7e5d2be197",
+      "term": "gymnastics",
+      "zipf": 3.6
+    },
+    {
+      "id": "r_90947e90da2e2a",
+      "term": "weightlifting",
+      "zipf": 3.05
+    },
+    {
+      "id": "r_2c0e456b7b92e1",
+      "term": "powerlifting",
+      "zipf": 2.74
+    },
+    {
+      "id": "r_6c3201b556d78f",
+      "term": "equestrian",
+      "zipf": 3.2
+    },
+    {
+      "id": "r_ab6c929a86a650",
+      "term": "physics",
+      "zipf": 4.39
+    },
+    {
+      "id": "r_37bd41feebce67",
+      "term": "chemistry",
+      "zipf": 4.35
+    },
+    {
+      "id": "r_c8a19c6fe71709",
+      "term": "biology",
+      "zipf": 4.22
+    },
+    {
+      "id": "r_ea99073d9b63c1",
+      "term": "geography",
+      "zipf": 3.98
+    },
+    {
+      "id": "r_e30e2a86588a58",
+      "term": "astronomy",
+      "zipf": 3.63
+    },
+    {
+      "id": "r_27c8e8cf233ca5",
+      "term": "geology",
+      "zipf": 3.76
+    },
+    {
+      "id": "r_f60be5ad314dfc",
+      "term": "ecology",
+      "zipf": 3.74
+    },
+    {
+      "id": "r_763f2b3c8e5f45",
+      "term": "statistics",
+      "zipf": 4.6
+    },
+    {
+      "id": "r_4be9f3c10c07b1",
+      "term": "history",
+      "zipf": 5.39
+    },
+    {
+      "id": "r_7e0c29fa452938",
+      "term": "literature",
+      "zipf": 4.62
+    },
+    {
+      "id": "r_46762800f50d2b",
+      "term": "philosophy",
+      "zipf": 4.49
+    },
+    {
+      "id": "r_85bb41b31ef288",
+      "term": "psychology",
+      "zipf": 4.31
+    },
+    {
+      "id": "r_f3a1f8a563d033",
+      "term": "sociology",
+      "zipf": 3.78
+    },
+    {
+      "id": "r_689bf9f62b3ed6",
+      "term": "anthropology",
+      "zipf": 3.65
+    },
+    {
+      "id": "r_18ee470b320f6b",
+      "term": "archaeology",
+      "zipf": 3.57
+    },
+    {
+      "id": "r_31bf71cdf06f66",
+      "term": "linguistics",
+      "zipf": 3.43
+    },
+    {
+      "id": "r_40d87a7b79b448",
+      "term": "economics",
+      "zipf": 4.42
+    },
+    {
+      "id": "r_9e188459c5feae",
+      "term": "engineering",
+      "zipf": 4.8
+    },
+    {
+      "id": "r_b923b3825a3924",
+      "term": "architecture",
+      "zipf": 4.42
+    },
+    {
+      "id": "r_bf4826cf33ae8e",
+      "term": "law",
+      "zipf": 5.46
+    },
+    {
+      "id": "r_22c8458f4baae8",
+      "term": "medicine",
+      "zipf": 4.73
+    },
+    {
+      "id": "r_3387fd92f19ae3",
+      "term": "nursing",
+      "zipf": 4.32
+    },
+    {
+      "id": "r_40c092588bdfa2",
+      "term": "education",
+      "zipf": 5.28
+    },
+    {
+      "id": "r_e0d5d7259d7b56",
+      "term": "agriculture",
+      "zipf": 4.37
+    },
+    {
+      "id": "r_b2e0fc66921e69",
+      "term": "accounting",
+      "zipf": 4.29
+    },
+    {
+      "id": "r_2f1d81c14d84cc",
+      "term": "finance",
+      "zipf": 4.65
+    },
+    {
+      "id": "r_f0d783848c25c1",
+      "term": "marketing",
+      "zipf": 4.78
+    },
+    {
+      "id": "r_38eadebddabf09",
+      "term": "management",
+      "zipf": 5.13
+    },
+    {
+      "id": "r_1b98d509419abe",
+      "term": "music",
+      "zipf": 5.52
+    },
+    {
+      "id": "r_7da1f6610556dd",
+      "term": "drama",
+      "zipf": 4.67
+    },
+    {
+      "id": "r_c74bf90a6b8c10",
+      "term": "algebra",
+      "zipf": 3.77
+    },
+    {
+      "id": "r_82914eb6c8613c",
+      "term": "geometry",
+      "zipf": 3.88
+    },
+    {
+      "id": "r_31856115c25212",
+      "term": "calculus",
+      "zipf": 3.6
+    },
+    {
+      "id": "r_a8e6063194af40",
+      "term": "circle",
+      "zipf": 4.55
+    },
+    {
+      "id": "r_25b29ab335d9ab",
+      "term": "oval",
+      "zipf": 3.98
+    },
+    {
+      "id": "r_c737f2bc89aebf",
+      "term": "triangle",
+      "zipf": 3.93
+    },
+    {
+      "id": "r_f0f2f16dca2c01",
+      "term": "square",
+      "zipf": 4.84
+    },
+    {
+      "id": "r_95888e25ae9eb9",
+      "term": "rectangle",
+      "zipf": 3.24
+    },
+    {
+      "id": "r_c44c99a10e88eb",
+      "term": "pentagon",
+      "zipf": 3.7
+    },
+    {
+      "id": "r_557666ecd85802",
+      "term": "hexagon",
+      "zipf": 2.84
+    },
+    {
+      "id": "r_caa1f42cd31c25",
+      "term": "cube",
+      "zipf": 3.82
+    },
+    {
+      "id": "r_2a053982805f50",
+      "term": "sphere",
+      "zipf": 3.91
+    },
+    {
+      "id": "r_ad639c9342bf0c",
+      "term": "cylinder",
+      "zipf": 3.99
+    },
+    {
+      "id": "r_33ffcd9bddd291",
+      "term": "cone",
+      "zipf": 3.83
+    },
+    {
+      "id": "r_d077782e3ad0f4",
+      "term": "pyramid",
+      "zipf": 3.75
+    },
+    {
+      "id": "r_97a583076251b1",
+      "term": "wood",
+      "zipf": 4.78
+    },
+    {
+      "id": "r_0f27b3f2d7b7aa",
+      "term": "metal",
+      "zipf": 4.82
+    },
+    {
+      "id": "r_58c37097ae72fa",
+      "term": "glass",
+      "zipf": 4.85
+    },
+    {
+      "id": "r_f75e794e2c480f",
+      "term": "plastic",
+      "zipf": 4.51
+    },
+    {
+      "id": "r_6248cf2f1c0280",
+      "term": "rubber",
+      "zipf": 4.23
+    },
+    {
+      "id": "r_157bde8a42fe19",
+      "term": "leather",
+      "zipf": 4.35
+    },
+    {
+      "id": "r_efeaf6ff674945",
+      "term": "cotton",
+      "zipf": 4.35
+    },
+    {
+      "id": "r_0bbe2a6333292a",
+      "term": "wool",
+      "zipf": 3.91
+    },
+    {
+      "id": "r_0b2f753f1ab29a",
+      "term": "silk",
+      "zipf": 4.11
+    },
+    {
+      "id": "r_4978aab6555768",
+      "term": "ceramic",
+      "zipf": 3.74
+    },
+    {
+      "id": "r_ffd30a7f4a143a",
+      "term": "concrete",
+      "zipf": 4.44
+    },
+    {
+      "id": "r_8e6e16848b9495",
+      "term": "steel",
+      "zipf": 4.71
+    },
+    {
+      "id": "r_5ac5c9892c230c",
+      "term": "library",
+      "zipf": 4.86
+    },
+    {
+      "id": "r_3f6cc5c5ad0bd7",
+      "term": "museum",
+      "zipf": 4.71
+    },
+    {
+      "id": "r_00224e8634703a",
+      "term": "gallery",
+      "zipf": 4.49
+    },
+    {
+      "id": "r_53389b97c0a45b",
+      "term": "theatre",
+      "zipf": 4.52
+    },
+    {
+      "id": "r_4edbbef8acce23",
+      "term": "stadium",
+      "zipf": 4.63
+    },
+    {
+      "id": "r_d7f6ed0357d08f",
+      "term": "gymnasium",
+      "zipf": 3.19
+    },
+    {
+      "id": "r_13015f7d783f42",
+      "term": "aquarium",
+      "zipf": 3.56
+    },
+    {
+      "id": "r_8e773d2012d63a",
+      "term": "zoo",
+      "zipf": 4.14
+    },
+    {
+      "id": "r_d7efdfded022ea",
+      "term": "pharmacy",
+      "zipf": 3.87
+    },
+    {
+      "id": "r_d320e9c12bdf1b",
+      "term": "clinic",
+      "zipf": 4.21
+    },
+    {
+      "id": "r_e9cd139baecd7b",
+      "term": "hospital",
+      "zipf": 5.07
+    },
+    {
+      "id": "r_7abebdd497a17c",
+      "term": "embassy",
+      "zipf": 4.13
+    },
+    {
+      "id": "r_1bf93479f2d934",
+      "term": "doctor",
+      "zipf": 4.9
+    },
+    {
+      "id": "r_7531413718de6f",
+      "term": "nurse",
+      "zipf": 4.4
+    },
+    {
+      "id": "r_5346c4a0773e50",
+      "term": "surgeon",
+      "zipf": 4.13
+    },
+    {
+      "id": "r_206fcee9cb288e",
+      "term": "dentist",
+      "zipf": 3.86
+    },
+    {
+      "id": "r_9fd1e0b4425d0d",
+      "term": "engineer",
+      "zipf": 4.5
+    },
+    {
+      "id": "r_ac7ac749a3dce2",
+      "term": "architect",
+      "zipf": 4.08
+    },
+    {
+      "id": "r_cf3dda74164343",
+      "term": "lawyer",
+      "zipf": 4.67
+    },
+    {
+      "id": "r_07bfe21eaea68b",
+      "term": "accountant",
+      "zipf": 3.76
+    },
+    {
+      "id": "r_975aa728cfb013",
+      "term": "journalist",
+      "zipf": 4.38
+    },
+    {
+      "id": "r_682f8b716f97c6",
+      "term": "mechanic",
+      "zipf": 3.79
+    },
+    {
+      "id": "r_0a027fa4e35cfc",
+      "term": "receptionist",
+      "zipf": 3.26
+    },
+    {
+      "id": "r_6d7081095f5e02",
+      "term": "professor",
+      "zipf": 4.9
+    },
+    {
+      "id": "r_7a642f8d943dbe",
+      "term": "bus",
+      "zipf": 4.83
+    },
+    {
+      "id": "r_ad0c2826c6260c",
+      "term": "coach",
+      "zipf": 4.96
+    },
+    {
+      "id": "r_62693dbc4dac4d",
+      "term": "tram",
+      "zipf": 3.46
+    },
+    {
+      "id": "r_af6c22665b9aaa",
+      "term": "ferry",
+      "zipf": 4.02
+    },
+    {
+      "id": "r_29796f3c704ade",
+      "term": "train",
+      "zipf": 4.96
+    },
+    {
+      "id": "r_9a8349e4a9a596",
+      "term": "airplane",
+      "zipf": 3.92
+    },
+    {
+      "id": "r_b8244bffdea9c0",
+      "term": "helicopter",
+      "zipf": 4.13
+    },
+    {
+      "id": "r_1a9c5268441bc7",
+      "term": "bicycle",
+      "zipf": 3.98
+    },
+    {
+      "id": "r_a4801fcdb4ab48",
+      "term": "motorcycle",
+      "zipf": 4.07
+    },
+    {
+      "id": "r_547e8a82500d9f",
+      "term": "boat",
+      "zipf": 4.71
+    },
+    {
+      "id": "r_e0c3e39274db61",
+      "term": "sunny",
+      "zipf": 4.07
+    },
+    {
+      "id": "r_21abc0eb8d7231",
+      "term": "cloudy",
+      "zipf": 3.55
+    },
+    {
+      "id": "r_fb8fb91ff3966d",
+      "term": "rainy",
+      "zipf": 3.74
+    },
+    {
+      "id": "r_18d438dabdb840",
+      "term": "windy",
+      "zipf": 3.57
+    },
+    {
+      "id": "r_b8b503a48c0fbd",
+      "term": "snowy",
+      "zipf": 3.46
+    },
+    {
+      "id": "r_d254de5eb4933f",
+      "term": "foggy",
+      "zipf": 3.19
+    },
+    {
+      "id": "r_35b2cd3fad154e",
+      "term": "humid",
+      "zipf": 3.5
+    },
+    {
+      "id": "r_180698fe103523",
+      "term": "dry",
+      "zipf": 4.74
+    },
+    {
+      "id": "r_4c1029450b3e66",
+      "term": "stormy",
+      "zipf": 3.46
+    },
+    {
+      "id": "r_46c6936aa74bbc",
+      "term": "freezing",
+      "zipf": 4.05
+    },
+    {
+      "id": "r_e92765622c7e3c",
+      "term": "thunder",
+      "zipf": 4.14
+    },
+    {
+      "id": "r_90bf91220532c4",
+      "term": "lightning",
+      "zipf": 4.22
+    }
+  ],
+  "excluded": [
+    {
+      "id": "r_2677afcc08e68c",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_0e28bb0e98cdc3",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_780f7141a1d632",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_06c106a6606fb4",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_33b3a027974893",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_26e1f6d06cc3d3",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_a5e4ec0ad9e41f",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_e794fad439a8c2",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_7d1154c3c7000a",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_5664b4a337acd7",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_f9ff94a5bf41e4",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_7301a15ea2cd62",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_527a81fc0dc033",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_beb3bb5fd5e2d8",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_d5b92600a690d9",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_ab699c1224433e",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_a5a4fea9c89a23",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_1af930e6559d98",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_eb3733ebbe1ae4",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_7e588a6e4bcdac",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_03a257a314790e",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_5268f1a86b2ff5",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_0d9da1a15bdd8a",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_57644e1392542d",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_cfb0e82c0e9bc3",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_9c38c18bddd930",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_fc333764ab088a",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_4c86c00c564eec",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_b3e6dbf0c7e5c0",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_11e99ffdb953d3",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_5f45fdbd44d26b",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_025bfcd5095ab6",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_6513ba0bb91378",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_203d2cbd56cd83",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_e45372accd114f",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_c0275d853f8182",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_391d5a10e8435f",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_6c889386e27e60",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_8b244ad8fca2e4",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_1aabf433ec479f",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_98da90a3837949",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_a7ce96dd383735",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_4781197dd345ea",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_dcf30bcc2e2cc2",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_eb73855fb6e33f",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_7160e4a1b6bb3d",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_b3fdfb31b37f72",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_21302f162867b8",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_98f4189c701263",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_a99cef11b2c8b0",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_97f60b848d0c7e",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_7cfc6c62a8ff39",
+      "reason": "not-lowercase-single-word"
+    },
+    {
+      "id": "r_04d13a22204492",
+      "reason": "not-lowercase-single-word"
+    }
+  ]
+}

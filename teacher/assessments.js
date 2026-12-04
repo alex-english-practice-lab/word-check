@@ -1,0 +1,28 @@
+(function(root){
+'use strict';
+const student=document.getElementById('dashStudent'),panel=document.createElement('section');
+panel.className='panel assessment-panel';panel.id='teacherAssessments';
+const title=document.createElement('h2');title.textContent='Vocabulary Assessment · 独立测评记录';
+const note=document.createElement('p');note.textContent='按学生查看，不随作业筛选改变；不计入抽背统计。结果由服务器计算，仅限本题库，未校准。';
+const content=document.createElement('div'),status=document.createElement('p');status.setAttribute('role','status');
+const more=document.createElement('button');more.textContent='加载更早测评';more.hidden=true;
+panel.append(title,note,content,status,more);document.querySelector('main').append(panel);
+let epoch=0,cursor=null;
+async function load(reset){
+ const run=++epoch,id=student.value;if(reset){cursor=null;content.replaceChildren();more.hidden=true}
+ if(!id){status.textContent='请选择学生。';return}
+ more.disabled=true;status.textContent='正在读取测评记录…';
+ try{
+  const params=new URLSearchParams({studentId:id});if(cursor!==null)params.set('before',cursor);
+  const base=root.WordCheckStudentConfig?.apiBase?.replace(/\/$/,'')||'';
+  const response=await fetch(base+'/api/teacher/assessments?'+params,{credentials:'include'}),data=await response.json();
+  if(run!==epoch)return;if(!response.ok)throw Error(data.error||'读取失败');
+  data.assessments.forEach(row=>{
+   const details=document.createElement('details'),summary=document.createElement('summary');
+   summary.textContent=new Date(row.startedAt).toLocaleString('zh-CN')+' · '+(row.report?'已完成':'未完成 · 已答 '+row.answered+' 题');details.append(summary);
+   if(row.report)details.append(root.WordAssessmentReport.render(row.report));content.append(details);
+  });cursor=data.nextCursor;more.hidden=cursor===null;status.textContent=content.children.length?'测评记录已加载。':'暂无测评记录。';
+ }catch(error){if(run===epoch)status.textContent='测评记录读取失败：'+error.message+'。可点击页面刷新按钮重试。'}finally{if(run===epoch)more.disabled=false}
+}
+student.addEventListener('change',()=>load(true));document.getElementById('dashRefresh').addEventListener('click',()=>load(true));more.onclick=()=>load(false);load(true);
+})(window);

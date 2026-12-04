@@ -5,7 +5,7 @@ import path from 'node:path';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const target=path.join(root,'backend/public');
 await mkdir(path.join(target,'teacher'),{recursive:true});
-for(const name of ['style.css','teacher/dashboard.css','teacher/dashboard.js']){
+for(const name of ['style.css','teacher/dashboard.css','teacher/dashboard.js','assessment-report.js','assessment.css','teacher/assessments.js']){
  await copyFile(path.join(root,name),path.join(target,name));
 }
 const source=await readFile(path.join(root,'teacher/dashboard.html'),'utf8');

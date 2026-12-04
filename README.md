@@ -55,6 +55,13 @@ part of this branch.
 
 ## Tests
 
+Quick Assessment is available through the hidden `/sub-menu/` entry in the same
+Word Check app. It uses the existing named-student service and a separate D1
+table. This first version is a **256-entry, uncalibrated question-bank pilot**,
+not an estimate of total English word families. See
+[implementation and validation](docs/VOCABULARY-ASSESSMENT.md) and
+[data provenance and licenses](docs/ASSESSMENT-DATA.md).
+
 Node 20+ is needed only for development tests. Playwright is a pinned development
 dependency; Chromium is downloaded to the developer's Playwright browser cache,
 not bundled with the static website:

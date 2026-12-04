@@ -2,6 +2,7 @@ import {InputError,selectStudent,createStudent,listStudents,updateStudent} from 
 import {issueSession,requireStudent,revokeStudent,requireTeacher,diagnoseTeacher} from './auth.js';
 import {createAssignment,openAssignment,putRecord,listRecords,listTeacherRecords,listTeacherAssignments,updateAssignment} from './records.js';
 import {emailReportConfiguration,queueEmailReport,deliverEmailReport,processPendingEmailReports} from './email-report.js';
+import {assessmentMetadata,startAssessment,getAssessment,submitAssessmentAnswer,listAssessments} from './assessment.js';
 function json(value,status=200,headers={}){return new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers}})}
 async function body(request,max=4096){
  if(!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json'))throw new InputError('请提交 JSON');
@@ -20,13 +21,13 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
   // A same-origin teacher dashboard avoids third-party Access cookies. The
   // Worker checks the same signed Access assertion as the teacher API before
   // serving its HTML, script and stylesheet, even if an Access path is missed.
-  if(['/teacher','/teacher/','/teacher/dashboard','/teacher/dashboard.html','/teacher/dashboard.js','/teacher/dashboard.css','/teacher/setup','/teacher/setup.html'].includes(path)||path.startsWith('/teacher/setup-assets/')){
+  if(['/teacher','/teacher/','/teacher/dashboard','/teacher/dashboard.html','/teacher/dashboard.js','/teacher/dashboard.css','/teacher/assessments.js','/teacher/setup','/teacher/setup.html'].includes(path)||path.startsWith('/teacher/setup-assets/')){
    await requireTeacher(request,env,fetcher);
    if(!env.ASSETS)throw new InputError('教师页面尚未配置',503);
    if(['/teacher','/teacher/'].includes(path))return Response.redirect(new URL('/teacher/dashboard',request.url),302);
    return env.ASSETS.fetch(request);
   }
-  if(['/style.css','/student-config.js'].includes(path)){
+  if(['/style.css','/student-config.js','/assessment-report.js','/assessment.css'].includes(path)){
    if(!env.ASSETS)throw new InputError('教师页面尚未配置',503);
    return env.ASSETS.fetch(request);
   }
@@ -44,6 +45,18 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
   }
   if(path==='/api/student/profile'&&request.method==='GET'){const s=await requireStudent(request,env.DB);return json({student:{id:s.id,displayName:s.displayName}},200,cors)}
   if(path==='/api/student/logout'&&request.method==='POST'){await revokeStudent(request,env.DB);return json({ok:true},200,cors)}
+  if(path==='/api/assessment/config'&&request.method==='GET')return json(assessmentMetadata(),200,cors);
+  if(path==='/api/student/assessments'){
+   const s=await requireStudent(request,env.DB);
+   if(request.method==='GET')return json(await listAssessments(env.DB,s.id,new URL(request.url).searchParams.get('before')),200,cors);
+   if(request.method==='POST')return json(await startAssessment(env.DB,s.id,await body(request)),201,cors);
+  }
+  const assessmentMatch=/^\/api\/student\/assessments\/([0-9a-f-]{36})(\/answers)?$/i.exec(path);
+  if(assessmentMatch){
+   const s=await requireStudent(request,env.DB);
+   if(!assessmentMatch[2]&&request.method==='GET')return json(await getAssessment(env.DB,s.id,assessmentMatch[1]),200,cors);
+   if(assessmentMatch[2]&&request.method==='POST')return json(await submitAssessmentAnswer(env.DB,s.id,assessmentMatch[1],await body(request)),200,cors);
+  }
   if(path==='/api/assignment/open'&&request.method==='POST'){
    if(!env.SELECT_LIMITER?.limit)throw new InputError('作业链接暂不可用',503);
    const ip=request.headers.get('CF-Connecting-IP')||'unknown';if(!(await env.SELECT_LIMITER.limit({key:ip})).success)throw new InputError('尝试次数过多，请稍后重试',429);
@@ -66,6 +79,10 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
   if(path.startsWith('/api/teacher/')){
    if(path==='/api/teacher/auth-diagnostic'&&request.method==='GET')return json(await diagnoseTeacher(request,env,fetcher),200,cors);
    await requireTeacher(request,env,fetcher);
+   if(path==='/api/teacher/assessments'&&request.method==='GET'){
+    const query=new URL(request.url).searchParams;
+    return json(await listAssessments(env.DB,query.get('studentId'),query.get('before')),200,cors);
+   }
    if(path==='/api/teacher/email-report-status'&&request.method==='GET')return json(emailReportConfiguration(env),200,cors);
    if(path==='/api/teacher/records'&&request.method==='GET'){
     const query=new URL(request.url).searchParams;
