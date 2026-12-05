@@ -32,12 +32,12 @@ const {start}=require('./assessment-server.cjs');
    await page.setViewportSize(viewport);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await page.screenshot({path:'test-artifacts/assessment-question-'+viewport.width+'.png',fullPage:true});
   }
-  for(let n=1;n<32;n++){
+  for(let n=1;n<3;n++){
    await page.getByRole('button',{name:'不认识 / 不确定',exact:true}).click();await page.locator('#assessmentSubmit').click();
-   if(n<31)await page.locator('#assessmentProgress').filter({hasText:`已提交 ${n+1} 题`}).waitFor();
+   if(n<2)await page.locator('#assessmentProgress').filter({hasText:`已提交 ${n+1} 题`}).waitFor();
   }
   await page.getByRole('heading',{name:'Vocabulary Assessment Report',exact:true}).waitFor();
-  assert.match(await page.locator('.assessment-report').innerText(),/约 0 \/ 256/);
+  assert.match(await page.locator('.assessment-report').innerText(),/分层识别证据/);
   assert.match(await page.locator('.assessment-report').innerText(),/不是英语总词汇量/);
   assert.equal(fixture.db.prepare('SELECT COUNT(*) n FROM student_records').get().n,0);
   assert.equal(fixture.db.prepare('SELECT COUNT(*) n FROM email_reports').get().n,0);
@@ -47,17 +47,41 @@ const {start}=require('./assessment-server.cjs');
   await page.setViewportSize({width:1280,height:900});await page.screenshot({path:'test-artifacts/assessment-report-desktop.png',fullPage:true});
   await page.locator('#assessmentHistory').click();await page.locator('#assessmentHistoryList').getByRole('button',{name:'查看报告'}).click();
   await page.getByRole('heading',{name:'Vocabulary Assessment Report',exact:true}).waitFor();
+  // A lost response exactly at promotion must restore the same next-tier item.
+  await page.locator('#assessmentHistory').click();await page.locator('#assessmentStart').click();
+  await page.locator('#assessmentWord').waitFor();await page.unroute('**/api/student/assessments/*/answers');
+  let promotionDropped=false;
+  await page.route('**/api/student/assessments/*/answers',async route=>{
+   const saved=JSON.parse(fixture.db.prepare('SELECT state_json FROM vocabulary_assessments ORDER BY rowid DESC LIMIT 1').get().state_json);
+   if(!promotionDropped&&saved.answers.length===3){promotionDropped=true;await route.fetch();await route.abort('failed')}else await route.continue();
+  });
+  for(let n=0;n<16;n++){
+   const saved=JSON.parse(fixture.db.prepare('SELECT state_json FROM vocabulary_assessments ORDER BY rowid DESC LIMIT 1').get().state_json);
+   const q=saved.queue[saved.answers.length];assert.equal(saved.answers.length,n);
+   assert.equal(q.band,['high','mid','low','rare'][Math.floor(n/4)]);
+   await page.locator('#assessmentPanel').getByRole('button',{name:q.options.find(o=>o.correct).text,exact:true}).click();
+   await page.locator('#assessmentSubmit').click();
+   if(n===3){
+    await page.locator('#assessmentMessage').filter({hasText:'重试'}).waitFor();await page.reload();
+    await page.locator('#assessmentHistoryList').getByRole('button',{name:'继续测试'}).click();
+   }
+   if(n<15)await page.locator('#assessmentProgress').filter({hasText:`已提交 ${n+1} 题`}).waitFor();
+  }
+  await page.getByRole('heading',{name:'Vocabulary Assessment Report',exact:true}).waitFor();
+  const evidence=await page.locator('.assessment-report').innerText();assert.match(evidence,/已答 16 题/);assert.match(evidence,/不代表该层 100% 掌握/);assert.ok(!/约 \d+|猜测修正|抽样波动参考/.test(evidence));
+  await page.screenshot({path:'test-artifacts/assessment-promoted-desktop.png',fullPage:true});
+  assert.equal(fixture.db.prepare('SELECT COUNT(*) n FROM student_records').get().n,0);
   await page.setExtraHTTPHeaders({'Cf-Access-Jwt-Assertion':fixture.teacherToken});
   await page.goto(fixture.origin+'/word-check/teacher/dashboard.html');
   await page.locator('#dashStudent').selectOption('11111111-1111-4111-8111-111111111111');
-  await page.locator('#teacherAssessments summary').filter({hasText:'已完成'}).click();
-  await page.locator('#teacherAssessments .assessment-report').waitFor({state:'visible'});
-  assert.match(await page.locator('#teacherAssessments').innerText(),/约 0 \/ 256/);
+  await page.locator('#teacherAssessments summary').filter({hasText:'已完成'}).first().click();
+  await page.locator('#teacherAssessments .assessment-report').first().waitFor({state:'visible'});
+  assert.match(await page.locator('#teacherAssessments').innerText(),/分层识别证据/);
   await page.setExtraHTTPHeaders({});
   await page.goto(fixture.origin+'/word-check/');await page.locator('#goCheck').click();await page.locator('#start').waitFor();
   await page.locator('#sampling').selectOption('total');await page.locator('#count').fill('1');await page.locator('#start').click();
   await page.locator('#quiz').waitFor({state:'visible'});await page.evaluate(()=>{location.hash='assessment'});
   assert.ok(await page.locator('#quiz').isVisible());assert.ok(await page.locator('#assessmentPanel').isHidden());
-  assert.deepEqual(errors,[]);console.log('Assessment browser: menu, identity, 32-question session, lost-response retry, refresh/resume, reports, isolation, desktop/mobile passed.');
+  assert.deepEqual(errors,[]);console.log('Assessment browser: menu, identity, adaptive session, lost-response retry, refresh/resume, reports, isolation, desktop/mobile passed.');
  }finally{await browser?.close();await fixture.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});

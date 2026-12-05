@@ -16,7 +16,7 @@ async function main(){
    const res=await mf.dispatchFetch('http://localhost'+url,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+accessToken,...(body===undefined?{}:{'Content-Type':'application/json'})},...(body===undefined?{}:{body:JSON.stringify(body)})});
    const data=await res.json();assert.ok(res.ok,JSON.stringify(data));return data;
   };
-  assert.equal((await call('/api/assessment/config')).poolSize,256);
+  assert.equal((await call('/api/assessment/config')).poolSize,352);
   const id=crypto.randomUUID(),url='/api/student/assessments/'+id;
   let session=await call('/api/student/assessments',{id}),last;
   assert.deepEqual(await call('/api/student/assessments',{id}),session);
@@ -25,11 +25,25 @@ async function main(){
    session=await call(url+'/answers',last);
    assert.deepEqual(await call(url+'/answers',last),session);
   }
-  assert.equal(session.report.questionCount,32);assert.equal(session.report.estimatedRecognized,0);
+  assert.equal(session.report.questionCount,3);assert.equal(session.report.evidenceOnly,true);
   assert.deepEqual(await call(url),session);
   assert.equal((await call('/api/student/assessments')).assessments.length,1);
+  const promotedId=crypto.randomUUID(),promotedUrl='/api/student/assessments/'+promotedId;
+  session=await call('/api/student/assessments',{id:promotedId});
+  for(let n=0;n<16;n++){
+   const row=await db.prepare('SELECT state_json FROM vocabulary_assessments WHERE id=?').bind(promotedId).first();
+   const saved=JSON.parse(row.state_json),q=saved.queue[n];
+   assert.equal(q.band,['high','mid','low','rare'][Math.floor(n/4)]);
+   const input={questionId:q.id,optionId:q.options.find(o=>o.correct).id};
+   session=await call(promotedUrl+'/answers',input);
+   assert.deepEqual(await call(promotedUrl+'/answers',input),session);
+   assert.deepEqual(await call(promotedUrl),session);
+  }
+  assert.equal(session.report.questionCount,16);assert.equal(session.report.stopReason,'bank_ceiling');
+  assert.equal(session.report.estimatedRecognized,undefined);
+  assert.equal((await call('/api/student/assessments')).assessments.length,2);
   for(const table of ['student_records','email_reports'])assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM '+table).first()).n,0);
-  console.log('PASS workerd + D1: all migrations, authenticated assessment, 32 answers, idempotent retries, report/history and practice/email isolation');
+  console.log('PASS workerd + D1: migrations, authenticated 3-miss stop and 16-answer promotion, retries/resume, reports/history and practice/email isolation');
  }finally{await mf.dispose()}
 }
 main().catch(error=>{console.error(error);process.exitCode=1});

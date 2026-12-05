@@ -1,9 +1,28 @@
 (function(root){
 'use strict';
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);return node};
-function render(report){
+function renderEvidence(report){
  const box=el('div');box.className='assessment-report';
- box.append(el('h2','Vocabulary Assessment Report'),el('p','未校准 · 日常题库范围内的识别估计'));
+ box.append(el('h2','Vocabulary Assessment Report'),el('h3','分层识别证据 · 不估算词汇量'));
+ box.append(el('p',`已答 ${report.questionCount} 题 · ${Math.floor(report.durationSeconds/60)} 分 ${report.durationSeconds%60} 秒（含暂停）。题库共 ${report.poolSize} 个受测词项，这个数量是覆盖范围，不是掌握量。`));
+ box.append(el('p','晋级仅表示连续答对 4 题，不代表该层 100% 掌握。自适应抽题的观察正确率不能外推为掌握词数，也不是英语总词汇量。'));
+ const outcomes={promoted:'达到晋级规则（非掌握证明）',consecutive_misses:'连续失误，建议复核',mixed_evidence:'证据混合，达到本层题量上限',insufficient_items:'配额内题目不足',not_tested:'未测试，无证据'};
+ const posNames={noun:'主题名词',verb:'动词',adjective:'形容词','abstract-noun':'抽象名词'};
+ const hint=el('p','表格可左右滑动，查看各层证据与已测词性。');hint.className='assessment-scroll-hint';box.append(hint);
+ const wrap=el('div');wrap.className='table-scroll';wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','分层证据表，可左右滚动');const table=el('table'),head=el('thead'),tr=el('tr');
+ ['词频层级','题库词项数','答对 / 已答','选错 / 不认识','观察正确率（非掌握率）','证据与停止原因','已测词性'].forEach(t=>tr.append(el('th',t)));head.append(tr);table.append(head);
+ const body=el('tbody');report.bands.forEach(b=>{const row=el('tr');
+  [b.label,b.poolSize,`${b.correct} / ${b.n}`,`${b.wrong} / ${b.unknown}`,b.observedRate===null?'未测试':Math.round(b.observedRate*100)+'%',outcomes[b.outcome]||'证据待复核',b.partsOfSpeech.map(p=>posNames[p]||p).join('、')||'未测试'].forEach(t=>row.append(el('td',t)));body.append(row)});
+ table.append(body);wrap.append(table);box.append(wrap);
+ report.findings.forEach(t=>box.append(el('p',t)));
+ const details=el('details');details.append(el('summary','测试范围、计数单位与限制'));
+ report.limitations.forEach(t=>details.append(el('p',t)));details.append(el('p',`计数单位：${report.unit}；题库版本：${report.version}；算法：${report.algorithm}`));box.append(details);
+ return box;
+}
+function render(report){
+ if(report.evidenceOnly)return renderEvidence(report);
+ const box=el('div');box.className='assessment-report';
+ box.append(el('h2','Vocabulary Assessment Report'),el('p','旧版固定抽样报告 · 未校准 · 不可与新版自适应证据比较'));
  box.append(el('h3',`约 ${report.estimatedRecognized} / ${report.poolSize} 个题库词项`));
  box.append(el('p',`这是本题库内的粗略识别估计，不是英语总词汇量，也不是词族数。测试上限为本题库的 ${report.poolSize} 个词项。`));
  box.append(el('p',`四选一猜测修正参考：约 ${report.guessAdjusted} 个。按完全随机猜测假设扣除错选影响；“不认识”计零分，不额外扣分。此修正未校准。`));

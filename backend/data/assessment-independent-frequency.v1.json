@@ -1,0 +1,493 @@
+{
+  "version": "independent-zipf-pilot-1",
+  "source": "wordfreq 3.1.1, English best",
+  "sourceUrl": "https://pypi.org/project/wordfreq/3.1.1/",
+  "license": "CC-BY-SA-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "attribution": "Robyn Speer; SUBTLEX authors Marc Brysbaert et al.; see docs/assessment-data/wordfreq-notice.txt",
+  "unit": "corpus word form, not lemma or word family",
+  "modifications": "Extracted English best Zipf scores for independently authored single-word items; no ranks or family memberships inferred",
+  "questionSourceSha256": "5cf74a0170809ce07686928104fea0cd5378a64ddc42fa90d4ce817e70ab36bc",
+  "entries": [
+    {
+      "id": "independent_know",
+      "term": "know",
+      "zipf": 6.1
+    },
+    {
+      "id": "independent_think",
+      "term": "think",
+      "zipf": 6.08
+    },
+    {
+      "id": "independent_want",
+      "term": "want",
+      "zipf": 6.04
+    },
+    {
+      "id": "independent_need",
+      "term": "need",
+      "zipf": 5.97
+    },
+    {
+      "id": "independent_help",
+      "term": "help",
+      "zipf": 5.75
+    },
+    {
+      "id": "independent_change",
+      "term": "change",
+      "zipf": 5.54
+    },
+    {
+      "id": "independent_keep",
+      "term": "keep",
+      "zipf": 5.66
+    },
+    {
+      "id": "independent_seem",
+      "term": "seem",
+      "zipf": 5.08
+    },
+    {
+      "id": "independent_explain",
+      "term": "explain",
+      "zipf": 4.89
+    },
+    {
+      "id": "independent_reduce",
+      "term": "reduce",
+      "zipf": 4.73
+    },
+    {
+      "id": "independent_compare",
+      "term": "compare",
+      "zipf": 4.45
+    },
+    {
+      "id": "independent_protect",
+      "term": "protect",
+      "zipf": 4.92
+    },
+    {
+      "id": "independent_improve",
+      "term": "improve",
+      "zipf": 4.79
+    },
+    {
+      "id": "independent_allow",
+      "term": "allow",
+      "zipf": 5.01
+    },
+    {
+      "id": "independent_refuse",
+      "term": "refuse",
+      "zipf": 4.39
+    },
+    {
+      "id": "independent_depend",
+      "term": "depend",
+      "zipf": 4.2
+    },
+    {
+      "id": "independent_infer",
+      "term": "infer",
+      "zipf": 3.16
+    },
+    {
+      "id": "independent_persist",
+      "term": "persist",
+      "zipf": 3.53
+    },
+    {
+      "id": "independent_restrain",
+      "term": "restrain",
+      "zipf": 3.27
+    },
+    {
+      "id": "independent_diminish",
+      "term": "diminish",
+      "zipf": 3.46
+    },
+    {
+      "id": "independent_reconcile",
+      "term": "reconcile",
+      "zipf": 3.5
+    },
+    {
+      "id": "independent_allocate",
+      "term": "allocate",
+      "zipf": 3.31
+    },
+    {
+      "id": "independent_scrutinize",
+      "term": "scrutinize",
+      "zipf": 2.76
+    },
+    {
+      "id": "independent_obscure",
+      "term": "obscure",
+      "zipf": 3.85
+    },
+    {
+      "id": "independent_abrogate",
+      "term": "abrogate",
+      "zipf": 2.08
+    },
+    {
+      "id": "independent_gainsay",
+      "term": "gainsay",
+      "zipf": 1.54
+    },
+    {
+      "id": "independent_inveigle",
+      "term": "inveigle",
+      "zipf": 1.51
+    },
+    {
+      "id": "independent_obfuscate",
+      "term": "obfuscate",
+      "zipf": 2.28
+    },
+    {
+      "id": "independent_reify",
+      "term": "reify",
+      "zipf": 1.55
+    },
+    {
+      "id": "independent_adumbrate",
+      "term": "adumbrate",
+      "zipf": 1.07
+    },
+    {
+      "id": "independent_prevaricate",
+      "term": "prevaricate",
+      "zipf": 1.58
+    },
+    {
+      "id": "independent_excoriate",
+      "term": "excoriate",
+      "zipf": 1.64
+    },
+    {
+      "id": "independent_good",
+      "term": "good",
+      "zipf": 6.12
+    },
+    {
+      "id": "independent_new",
+      "term": "new",
+      "zipf": 6.25
+    },
+    {
+      "id": "independent_small",
+      "term": "small",
+      "zipf": 5.51
+    },
+    {
+      "id": "independent_different",
+      "term": "different",
+      "zipf": 5.59
+    },
+    {
+      "id": "independent_important",
+      "term": "important",
+      "zipf": 5.44
+    },
+    {
+      "id": "independent_early",
+      "term": "early",
+      "zipf": 5.43
+    },
+    {
+      "id": "independent_possible",
+      "term": "possible",
+      "zipf": 5.36
+    },
+    {
+      "id": "independent_sure",
+      "term": "sure",
+      "zipf": 5.67
+    },
+    {
+      "id": "independent_careful",
+      "term": "careful",
+      "zipf": 4.59
+    },
+    {
+      "id": "independent_useful",
+      "term": "useful",
+      "zipf": 4.72
+    },
+    {
+      "id": "independent_familiar",
+      "term": "familiar",
+      "zipf": 4.61
+    },
+    {
+      "id": "independent_honest",
+      "term": "honest",
+      "zipf": 4.73
+    },
+    {
+      "id": "independent_narrow",
+      "term": "narrow",
+      "zipf": 4.39
+    },
+    {
+      "id": "independent_equal",
+      "term": "equal",
+      "zipf": 4.65
+    },
+    {
+      "id": "independent_patient",
+      "term": "patient",
+      "zipf": 4.77
+    },
+    {
+      "id": "independent_recent",
+      "term": "recent",
+      "zipf": 5.04
+    },
+    {
+      "id": "independent_plausible",
+      "term": "plausible",
+      "zipf": 3.64
+    },
+    {
+      "id": "independent_reluctant",
+      "term": "reluctant",
+      "zipf": 3.81
+    },
+    {
+      "id": "independent_coherent",
+      "term": "coherent",
+      "zipf": 3.63
+    },
+    {
+      "id": "independent_ambiguous",
+      "term": "ambiguous",
+      "zipf": 3.57
+    },
+    {
+      "id": "independent_fragile",
+      "term": "fragile",
+      "zipf": 3.86
+    },
+    {
+      "id": "independent_obsolete",
+      "term": "obsolete",
+      "zipf": 3.65
+    },
+    {
+      "id": "independent_meticulous",
+      "term": "meticulous",
+      "zipf": 3.24
+    },
+    {
+      "id": "independent_implicit",
+      "term": "implicit",
+      "zipf": 3.45
+    },
+    {
+      "id": "independent_recondite",
+      "term": "recondite",
+      "zipf": 1.73
+    },
+    {
+      "id": "independent_jejune",
+      "term": "jejune",
+      "zipf": 1.64
+    },
+    {
+      "id": "independent_pusillanimous",
+      "term": "pusillanimous",
+      "zipf": 1.78
+    },
+    {
+      "id": "independent_inchoate",
+      "term": "inchoate",
+      "zipf": 2.06
+    },
+    {
+      "id": "independent_contumacious",
+      "term": "contumacious",
+      "zipf": 1.19
+    },
+    {
+      "id": "independent_perspicacious",
+      "term": "perspicacious",
+      "zipf": 1.7
+    },
+    {
+      "id": "independent_ineffable",
+      "term": "ineffable",
+      "zipf": 2.41
+    },
+    {
+      "id": "independent_inveterate",
+      "term": "inveterate",
+      "zipf": 2.34
+    },
+    {
+      "id": "independent_idea",
+      "term": "idea",
+      "zipf": 5.36
+    },
+    {
+      "id": "independent_reason",
+      "term": "reason",
+      "zipf": 5.32
+    },
+    {
+      "id": "independent_problem",
+      "term": "problem",
+      "zipf": 5.4
+    },
+    {
+      "id": "independent_information",
+      "term": "information",
+      "zipf": 5.43
+    },
+    {
+      "id": "independent_chance",
+      "term": "chance",
+      "zipf": 5.26
+    },
+    {
+      "id": "independent_result",
+      "term": "result",
+      "zipf": 5.18
+    },
+    {
+      "id": "independent_hope",
+      "term": "hope",
+      "zipf": 5.44
+    },
+    {
+      "id": "independent_truth",
+      "term": "truth",
+      "zipf": 5.05
+    },
+    {
+      "id": "independent_evidence",
+      "term": "evidence",
+      "zipf": 5.14
+    },
+    {
+      "id": "independent_purpose",
+      "term": "purpose",
+      "zipf": 4.88
+    },
+    {
+      "id": "independent_effort",
+      "term": "effort",
+      "zipf": 4.92
+    },
+    {
+      "id": "independent_benefit",
+      "term": "benefit",
+      "zipf": 4.82
+    },
+    {
+      "id": "independent_freedom",
+      "term": "freedom",
+      "zipf": 4.86
+    },
+    {
+      "id": "independent_advice",
+      "term": "advice",
+      "zipf": 4.88
+    },
+    {
+      "id": "independent_risk",
+      "term": "risk",
+      "zipf": 5.05
+    },
+    {
+      "id": "independent_trust",
+      "term": "trust",
+      "zipf": 5.13
+    },
+    {
+      "id": "independent_uncertainty",
+      "term": "uncertainty",
+      "zipf": 4.03
+    },
+    {
+      "id": "independent_prejudice",
+      "term": "prejudice",
+      "zipf": 3.79
+    },
+    {
+      "id": "independent_integrity",
+      "term": "integrity",
+      "zipf": 4.22
+    },
+    {
+      "id": "independent_discrepancy",
+      "term": "discrepancy",
+      "zipf": 3.29
+    },
+    {
+      "id": "independent_autonomy",
+      "term": "autonomy",
+      "zipf": 3.86
+    },
+    {
+      "id": "independent_scarcity",
+      "term": "scarcity",
+      "zipf": 3.37
+    },
+    {
+      "id": "independent_resilience",
+      "term": "resilience",
+      "zipf": 3.58
+    },
+    {
+      "id": "independent_consensus",
+      "term": "consensus",
+      "zipf": 4.1
+    },
+    {
+      "id": "independent_obduracy",
+      "term": "obduracy",
+      "zipf": 1.42
+    },
+    {
+      "id": "independent_perfidy",
+      "term": "perfidy",
+      "zipf": 2.02
+    },
+    {
+      "id": "independent_turpitude",
+      "term": "turpitude",
+      "zipf": 2.08
+    },
+    {
+      "id": "independent_probity",
+      "term": "probity",
+      "zipf": 2.39
+    },
+    {
+      "id": "independent_mendacity",
+      "term": "mendacity",
+      "zipf": 2.14
+    },
+    {
+      "id": "independent_aporia",
+      "term": "aporia",
+      "zipf": 1.75
+    },
+    {
+      "id": "independent_quiddity",
+      "term": "quiddity",
+      "zipf": 1.32
+    },
+    {
+      "id": "independent_vacillation",
+      "term": "vacillation",
+      "zipf": 1.71
+    }
+  ]
+}

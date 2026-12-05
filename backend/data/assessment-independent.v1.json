@@ -1,0 +1,1352 @@
+{
+  "version": "independent-senses-pilot-1",
+  "unit": "one lower-case word form, one tested sense",
+  "contentOrigin": "AI-assisted original editorial items; no dictionary definitions or test questions copied",
+  "reviewStatus": "No independent teacher review or learner calibration",
+  "questions": [
+    {
+      "id": "independent_know",
+      "term": "know",
+      "pos": "verb",
+      "topic": "cognition",
+      "context": "I know the answer.",
+      "choices": [
+        "知道",
+        "忘记",
+        "怀疑",
+        "猜测"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_think",
+      "term": "think",
+      "pos": "verb",
+      "topic": "cognition",
+      "context": "Please think about the question.",
+      "choices": [
+        "思考",
+        "模仿",
+        "记录",
+        "争吵"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_want",
+      "term": "want",
+      "pos": "verb",
+      "topic": "intention",
+      "context": "They want a larger room.",
+      "choices": [
+        "想要",
+        "拒绝",
+        "损坏",
+        "借出"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_need",
+      "term": "need",
+      "pos": "verb",
+      "topic": "intention",
+      "context": "We need more time.",
+      "choices": [
+        "需要",
+        "浪费",
+        "提供",
+        "节省"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_help",
+      "term": "help",
+      "pos": "verb",
+      "topic": "cooperation",
+      "context": "Can you help our team?",
+      "choices": [
+        "帮助",
+        "责备",
+        "阻止",
+        "忽视"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_change",
+      "term": "change",
+      "pos": "verb",
+      "topic": "action",
+      "context": "Please change the date.",
+      "choices": [
+        "改变",
+        "保持",
+        "隐藏",
+        "预测"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_keep",
+      "term": "keep",
+      "pos": "verb",
+      "topic": "action",
+      "context": "You can keep the book.",
+      "choices": [
+        "保留",
+        "丢弃",
+        "撕毁",
+        "出售"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_seem",
+      "term": "seem",
+      "pos": "verb",
+      "topic": "perception",
+      "context": "They seem tired today.",
+      "choices": [
+        "似乎",
+        "变得",
+        "假装",
+        "保持"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_explain",
+      "term": "explain",
+      "pos": "verb",
+      "topic": "communication",
+      "context": "Please explain your decision.",
+      "choices": [
+        "解释",
+        "撤回",
+        "隐瞒",
+        "执行"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_reduce",
+      "term": "reduce",
+      "pos": "verb",
+      "topic": "quantity",
+      "context": "We must reduce the cost.",
+      "choices": [
+        "减少",
+        "计算",
+        "承担",
+        "估算"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_compare",
+      "term": "compare",
+      "pos": "verb",
+      "topic": "reasoning",
+      "context": "Compare the two plans.",
+      "choices": [
+        "比较",
+        "合并",
+        "实施",
+        "取消"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_protect",
+      "term": "protect",
+      "pos": "verb",
+      "topic": "security",
+      "context": "We must protect these records.",
+      "choices": [
+        "保护",
+        "复制",
+        "检查",
+        "销毁"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_improve",
+      "term": "improve",
+      "pos": "verb",
+      "topic": "development",
+      "context": "They hope to improve the service.",
+      "choices": [
+        "改善",
+        "暂停",
+        "购买",
+        "宣传"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_allow",
+      "term": "allow",
+      "pos": "verb",
+      "topic": "permission",
+      "context": "They allow visitors to enter.",
+      "choices": [
+        "允许",
+        "劝阻",
+        "要求",
+        "强迫"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_refuse",
+      "term": "refuse",
+      "pos": "verb",
+      "topic": "permission",
+      "context": "She may refuse the offer.",
+      "choices": [
+        "拒绝",
+        "接受",
+        "考虑",
+        "转交"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_depend",
+      "term": "depend",
+      "pos": "verb",
+      "topic": "relations",
+      "context": "The result may depend on the weather.",
+      "choices": [
+        "取决于",
+        "违反",
+        "改变",
+        "反映"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_infer",
+      "term": "infer",
+      "pos": "verb",
+      "topic": "reasoning",
+      "context": "What can we infer from the report?",
+      "choices": [
+        "推断",
+        "删除",
+        "抄录",
+        "背诵"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_persist",
+      "term": "persist",
+      "pos": "verb",
+      "topic": "action",
+      "context": "She chose to persist with the task.",
+      "choices": [
+        "坚持下去",
+        "放弃",
+        "暂停",
+        "转交"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_restrain",
+      "term": "restrain",
+      "pos": "verb",
+      "topic": "control",
+      "context": "He tried to restrain his anger.",
+      "choices": [
+        "抑制",
+        "表达",
+        "解释",
+        "掩饰"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_diminish",
+      "term": "diminish",
+      "pos": "verb",
+      "topic": "quantity",
+      "context": "The effect may diminish over time.",
+      "choices": [
+        "减弱",
+        "转移",
+        "反复",
+        "扩大"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_reconcile",
+      "term": "reconcile",
+      "pos": "verb",
+      "topic": "relations",
+      "context": "They tried to reconcile their differences.",
+      "choices": [
+        "调和",
+        "扩大",
+        "罗列",
+        "忽略"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_allocate",
+      "term": "allocate",
+      "pos": "verb",
+      "topic": "resources",
+      "context": "We must allocate the available funds.",
+      "choices": [
+        "分配",
+        "借入",
+        "冻结",
+        "清点"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_scrutinize",
+      "term": "scrutinize",
+      "pos": "verb",
+      "topic": "reasoning",
+      "context": "The panel will scrutinize the proposal.",
+      "choices": [
+        "仔细审查",
+        "直接批准",
+        "公开宣传",
+        "彻底否决"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_obscure",
+      "term": "obscure",
+      "pos": "verb",
+      "topic": "perception",
+      "context": "The wording may obscure the main point.",
+      "choices": [
+        "使模糊不清",
+        "进一步证实",
+        "清晰概括",
+        "明确强调"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_abrogate",
+      "term": "abrogate",
+      "pos": "verb",
+      "topic": "rules",
+      "context": "The council voted to abrogate the agreement.",
+      "choices": [
+        "正式废除",
+        "重新签订",
+        "逐条解释",
+        "暂缓讨论"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_gainsay",
+      "term": "gainsay",
+      "pos": "verb",
+      "topic": "communication",
+      "context": "Few would gainsay her conclusion.",
+      "choices": [
+        "否认或反驳",
+        "赞同或支持",
+        "转述或引用",
+        "补充或扩展"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_inveigle",
+      "term": "inveigle",
+      "pos": "verb",
+      "topic": "influence",
+      "context": "He tried to inveigle them into joining.",
+      "choices": [
+        "诱骗",
+        "禁止",
+        "惩罚",
+        "警告"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_obfuscate",
+      "term": "obfuscate",
+      "pos": "verb",
+      "topic": "communication",
+      "context": "The statement may obfuscate the issue.",
+      "choices": [
+        "使晦涩难懂",
+        "使广为人知",
+        "使得到解决",
+        "使更有说服力"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_reify",
+      "term": "reify",
+      "pos": "verb",
+      "topic": "cognition",
+      "context": "The model can reify an abstract idea.",
+      "choices": [
+        "使具体化",
+        "使合法化",
+        "使神圣化",
+        "使简单化"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_adumbrate",
+      "term": "adumbrate",
+      "pos": "verb",
+      "topic": "communication",
+      "context": "The notes adumbrate a new approach.",
+      "choices": [
+        "勾勒概貌",
+        "详细证明",
+        "彻底否定",
+        "严格执行"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_prevaricate",
+      "term": "prevaricate",
+      "pos": "verb",
+      "topic": "integrity",
+      "context": "He continued to prevaricate during questioning.",
+      "choices": [
+        "含糊其辞地回避",
+        "坦率地承认",
+        "明确地指控",
+        "冷静地询问"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_excoriate",
+      "term": "excoriate",
+      "pos": "verb",
+      "topic": "conflict",
+      "context": "She began to excoriate the offender.",
+      "choices": [
+        "严厉斥责",
+        "热情赞扬",
+        "秘密保护",
+        "耐心安慰"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_good",
+      "term": "good",
+      "pos": "adjective",
+      "topic": "evaluation",
+      "context": "It was a good decision.",
+      "choices": [
+        "好的",
+        "仓促的",
+        "最终的",
+        "私人的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_new",
+      "term": "new",
+      "pos": "adjective",
+      "topic": "time",
+      "context": "They announced a new plan.",
+      "choices": [
+        "新的",
+        "旧的",
+        "昂贵的",
+        "详细的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_small",
+      "term": "small",
+      "pos": "adjective",
+      "topic": "quantity",
+      "context": "They chose a small box.",
+      "choices": [
+        "小的",
+        "沉重的",
+        "透明的",
+        "坚硬的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_different",
+      "term": "different",
+      "pos": "adjective",
+      "topic": "comparison",
+      "context": "We have different opinions.",
+      "choices": [
+        "不同的",
+        "坚定的",
+        "成熟的",
+        "错误的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_important",
+      "term": "important",
+      "pos": "adjective",
+      "topic": "evaluation",
+      "context": "This is an important meeting.",
+      "choices": [
+        "重要的",
+        "秘密的",
+        "定期的",
+        "短暂的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_early",
+      "term": "early",
+      "pos": "adjective",
+      "topic": "time",
+      "context": "We took the early train.",
+      "choices": [
+        "时间早的",
+        "行驶快的",
+        "乘客少的",
+        "路程长的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_possible",
+      "term": "possible",
+      "pos": "adjective",
+      "topic": "certainty",
+      "context": "That is one possible result.",
+      "choices": [
+        "可能的",
+        "必然的",
+        "理想的",
+        "最终的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_sure",
+      "term": "sure",
+      "pos": "adjective",
+      "topic": "certainty",
+      "context": "Are you sure about the date?",
+      "choices": [
+        "确信的",
+        "好奇的",
+        "失望的",
+        "生气的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_careful",
+      "term": "careful",
+      "pos": "adjective",
+      "topic": "attention",
+      "context": "She gave the document a careful reading.",
+      "choices": [
+        "仔细的",
+        "仓促的",
+        "大声的",
+        "重复的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_useful",
+      "term": "useful",
+      "pos": "adjective",
+      "topic": "evaluation",
+      "context": "This is a useful tool.",
+      "choices": [
+        "有用的",
+        "昂贵的",
+        "复杂的",
+        "危险的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_familiar",
+      "term": "familiar",
+      "pos": "adjective",
+      "topic": "cognition",
+      "context": "The name is familiar to me.",
+      "choices": [
+        "熟悉的",
+        "奇怪的",
+        "讨厌的",
+        "保密的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_honest",
+      "term": "honest",
+      "pos": "adjective",
+      "topic": "integrity",
+      "context": "She gave an honest answer.",
+      "choices": [
+        "诚实的",
+        "简短的",
+        "巧妙的",
+        "含糊的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_narrow",
+      "term": "narrow",
+      "pos": "adjective",
+      "topic": "space",
+      "context": "We walked along a narrow path.",
+      "choices": [
+        "狭窄的",
+        "弯曲的",
+        "陡峭的",
+        "泥泞的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_equal",
+      "term": "equal",
+      "pos": "adjective",
+      "topic": "comparison",
+      "context": "The two groups are equal in size.",
+      "choices": [
+        "相等的",
+        "相邻的",
+        "稳定的",
+        "独立的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_patient",
+      "term": "patient",
+      "pos": "adjective",
+      "topic": "temperament",
+      "context": "The teacher was patient with us.",
+      "choices": [
+        "有耐心的",
+        "严厉的",
+        "冷漠的",
+        "骄傲的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_recent",
+      "term": "recent",
+      "pos": "adjective",
+      "topic": "time",
+      "context": "We discussed recent events.",
+      "choices": [
+        "最近的",
+        "遥远的",
+        "虚构的",
+        "频繁的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_plausible",
+      "term": "plausible",
+      "pos": "adjective",
+      "topic": "certainty",
+      "context": "That is a plausible explanation.",
+      "choices": [
+        "貌似合理的",
+        "完全无关的",
+        "极其详细的",
+        "令人愤怒的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_reluctant",
+      "term": "reluctant",
+      "pos": "adjective",
+      "topic": "intention",
+      "context": "She was reluctant to speak.",
+      "choices": [
+        "不情愿的",
+        "有信心的",
+        "有义务的",
+        "迫不及待的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_coherent",
+      "term": "coherent",
+      "pos": "adjective",
+      "topic": "reasoning",
+      "context": "The essay presents a coherent argument.",
+      "choices": [
+        "连贯的",
+        "激烈的",
+        "简短的",
+        "独创的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_ambiguous",
+      "term": "ambiguous",
+      "pos": "adjective",
+      "topic": "communication",
+      "context": "The wording is ambiguous.",
+      "choices": [
+        "有歧义的",
+        "有说服力的",
+        "有礼貌的",
+        "有韵律的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_fragile",
+      "term": "fragile",
+      "pos": "adjective",
+      "topic": "stability",
+      "context": "Their agreement is fragile.",
+      "choices": [
+        "脆弱的",
+        "公平的",
+        "秘密的",
+        "复杂的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_obsolete",
+      "term": "obsolete",
+      "pos": "adjective",
+      "topic": "development",
+      "context": "The equipment is obsolete.",
+      "choices": [
+        "过时的",
+        "便携的",
+        "损坏的",
+        "借来的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_meticulous",
+      "term": "meticulous",
+      "pos": "adjective",
+      "topic": "attention",
+      "context": "She is meticulous about records.",
+      "choices": [
+        "一丝不苟的",
+        "漠不关心的",
+        "急于求成的",
+        "自以为是的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_implicit",
+      "term": "implicit",
+      "pos": "adjective",
+      "topic": "communication",
+      "context": "The criticism was implicit.",
+      "choices": [
+        "含蓄的",
+        "尖锐的",
+        "公开的",
+        "不公正的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_recondite",
+      "term": "recondite",
+      "pos": "adjective",
+      "topic": "knowledge",
+      "context": "The discussion became recondite.",
+      "choices": [
+        "深奥的",
+        "乏味的",
+        "激烈的",
+        "肤浅的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_jejune",
+      "term": "jejune",
+      "pos": "adjective",
+      "topic": "evaluation",
+      "context": "The essay offers a jejune argument.",
+      "choices": [
+        "浅薄幼稚的",
+        "严谨周密的",
+        "大胆新颖的",
+        "深刻犀利的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_pusillanimous",
+      "term": "pusillanimous",
+      "pos": "adjective",
+      "topic": "temperament",
+      "context": "They condemned his pusillanimous response.",
+      "choices": [
+        "胆怯懦弱的",
+        "傲慢无礼的",
+        "冷酷残忍的",
+        "虚荣浮夸的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_inchoate",
+      "term": "inchoate",
+      "pos": "adjective",
+      "topic": "development",
+      "context": "The proposal is still inchoate.",
+      "choices": [
+        "初具雏形的",
+        "已被否决的",
+        "高度保密的",
+        "彻底失败的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_contumacious",
+      "term": "contumacious",
+      "pos": "adjective",
+      "topic": "rules",
+      "context": "The judge described him as contumacious.",
+      "choices": [
+        "抗命不服从的",
+        "健忘糊涂的",
+        "诚实可信的",
+        "多愁善感的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_perspicacious",
+      "term": "perspicacious",
+      "pos": "adjective",
+      "topic": "cognition",
+      "context": "She is a perspicacious observer.",
+      "choices": [
+        "洞察力敏锐的",
+        "举止优雅的",
+        "性格温顺的",
+        "身手敏捷的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_ineffable",
+      "term": "ineffable",
+      "pos": "adjective",
+      "topic": "emotion",
+      "context": "He felt an ineffable joy.",
+      "choices": [
+        "难以言表的",
+        "稍纵即逝的",
+        "虚假装出的",
+        "意料之中的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_inveterate",
+      "term": "inveterate",
+      "pos": "adjective",
+      "topic": "habits",
+      "context": "He is an inveterate gambler.",
+      "choices": [
+        "积习难改的",
+        "初次尝试的",
+        "谨慎保守的",
+        "偶尔参与的"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_idea",
+      "term": "idea",
+      "pos": "abstract-noun",
+      "topic": "cognition",
+      "context": "She shared an idea with the group.",
+      "choices": [
+        "想法",
+        "规定",
+        "承诺",
+        "证据"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_reason",
+      "term": "reason",
+      "pos": "abstract-noun",
+      "topic": "reasoning",
+      "context": "What was the reason for the delay?",
+      "choices": [
+        "原因",
+        "后果",
+        "时长",
+        "地点"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_problem",
+      "term": "problem",
+      "pos": "abstract-noun",
+      "topic": "conflict",
+      "context": "We discussed the problem.",
+      "choices": [
+        "问题",
+        "方案",
+        "结果",
+        "约定"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_information",
+      "term": "information",
+      "pos": "abstract-noun",
+      "topic": "knowledge",
+      "context": "We need more information.",
+      "choices": [
+        "信息",
+        "设备",
+        "资金",
+        "人手"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_chance",
+      "term": "chance",
+      "pos": "abstract-noun",
+      "topic": "opportunity",
+      "context": "She had a chance to speak.",
+      "choices": [
+        "机会",
+        "责任",
+        "愿望",
+        "能力"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_result",
+      "term": "result",
+      "pos": "abstract-noun",
+      "topic": "consequence",
+      "context": "They checked the result.",
+      "choices": [
+        "结果",
+        "过程",
+        "原因",
+        "标准"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_hope",
+      "term": "hope",
+      "pos": "abstract-noun",
+      "topic": "emotion",
+      "context": "They have not lost hope.",
+      "choices": [
+        "希望",
+        "耐心",
+        "记忆",
+        "信任"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_truth",
+      "term": "truth",
+      "pos": "abstract-noun",
+      "topic": "integrity",
+      "context": "She told us the truth.",
+      "choices": [
+        "真相",
+        "计划",
+        "条件",
+        "理由"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_evidence",
+      "term": "evidence",
+      "pos": "abstract-noun",
+      "topic": "reasoning",
+      "context": "The report contains new evidence.",
+      "choices": [
+        "证据",
+        "要求",
+        "猜测",
+        "建议"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_purpose",
+      "term": "purpose",
+      "pos": "abstract-noun",
+      "topic": "intention",
+      "context": "What is the purpose of this visit?",
+      "choices": [
+        "目的",
+        "时间",
+        "路线",
+        "费用"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_effort",
+      "term": "effort",
+      "pos": "abstract-noun",
+      "topic": "action",
+      "context": "The task requires effort.",
+      "choices": [
+        "努力",
+        "运气",
+        "许可",
+        "经验"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_benefit",
+      "term": "benefit",
+      "pos": "abstract-noun",
+      "topic": "consequence",
+      "context": "They discussed the benefit of the change.",
+      "choices": [
+        "益处",
+        "代价",
+        "风险",
+        "原因"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_freedom",
+      "term": "freedom",
+      "pos": "abstract-noun",
+      "topic": "rules",
+      "context": "They value their freedom.",
+      "choices": [
+        "自由",
+        "名誉",
+        "财富",
+        "传统"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_advice",
+      "term": "advice",
+      "pos": "abstract-noun",
+      "topic": "communication",
+      "context": "She asked him for advice.",
+      "choices": [
+        "建议",
+        "道歉",
+        "许可",
+        "保证"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_risk",
+      "term": "risk",
+      "pos": "abstract-noun",
+      "topic": "security",
+      "context": "They considered the risk.",
+      "choices": [
+        "风险",
+        "收益",
+        "目的",
+        "期限"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_trust",
+      "term": "trust",
+      "pos": "abstract-noun",
+      "topic": "relations",
+      "context": "Their relationship is based on trust.",
+      "choices": [
+        "信任",
+        "竞争",
+        "习惯",
+        "利益"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_uncertainty",
+      "term": "uncertainty",
+      "pos": "abstract-noun",
+      "topic": "certainty",
+      "context": "The news created uncertainty.",
+      "choices": [
+        "不确定性",
+        "不公平",
+        "不耐烦",
+        "不诚实"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_prejudice",
+      "term": "prejudice",
+      "pos": "abstract-noun",
+      "topic": "comparison",
+      "context": "The report examines prejudice.",
+      "choices": [
+        "偏见",
+        "证据",
+        "规则",
+        "动机"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_integrity",
+      "term": "integrity",
+      "pos": "abstract-noun",
+      "topic": "integrity",
+      "context": "Her integrity is widely respected.",
+      "choices": [
+        "正直",
+        "才智",
+        "勤奋",
+        "幽默"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_discrepancy",
+      "term": "discrepancy",
+      "pos": "abstract-noun",
+      "topic": "comparison",
+      "context": "They noticed a discrepancy in the figures.",
+      "choices": [
+        "不一致",
+        "增长",
+        "重复",
+        "遗漏"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_autonomy",
+      "term": "autonomy",
+      "pos": "abstract-noun",
+      "topic": "control",
+      "context": "The institution seeks greater autonomy.",
+      "choices": [
+        "自治权",
+        "影响力",
+        "知名度",
+        "稳定性"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_scarcity",
+      "term": "scarcity",
+      "pos": "abstract-noun",
+      "topic": "resources",
+      "context": "They discussed the scarcity of water.",
+      "choices": [
+        "匮乏",
+        "污染",
+        "分配",
+        "储存"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_resilience",
+      "term": "resilience",
+      "pos": "abstract-noun",
+      "topic": "stability",
+      "context": "The community showed resilience.",
+      "choices": [
+        "恢复力",
+        "创造力",
+        "影响力",
+        "吸引力"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_consensus",
+      "term": "consensus",
+      "pos": "abstract-noun",
+      "topic": "cooperation",
+      "context": "The committee reached a consensus.",
+      "choices": [
+        "共识",
+        "僵局",
+        "结盟",
+        "妥协方案"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_obduracy",
+      "term": "obduracy",
+      "pos": "abstract-noun",
+      "topic": "temperament",
+      "context": "His obduracy frustrated the negotiators.",
+      "choices": [
+        "顽固",
+        "胆怯",
+        "虚荣",
+        "健忘"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_perfidy",
+      "term": "perfidy",
+      "pos": "abstract-noun",
+      "topic": "integrity",
+      "context": "They accused him of perfidy.",
+      "choices": [
+        "背信弃义",
+        "挥霍无度",
+        "鲁莽冲动",
+        "好逸恶劳"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_turpitude",
+      "term": "turpitude",
+      "pos": "abstract-noun",
+      "topic": "integrity",
+      "context": "The charge involved moral turpitude.",
+      "choices": [
+        "道德败坏",
+        "道德冲突",
+        "道德说教",
+        "道德责任"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_probity",
+      "term": "probity",
+      "pos": "abstract-noun",
+      "topic": "integrity",
+      "context": "Her probity was never questioned.",
+      "choices": [
+        "廉正",
+        "能力",
+        "资历",
+        "品位"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_mendacity",
+      "term": "mendacity",
+      "pos": "abstract-noun",
+      "topic": "integrity",
+      "context": "His mendacity damaged his reputation.",
+      "choices": [
+        "惯于说谎",
+        "缺乏耐心",
+        "过度自信",
+        "不善交际"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_aporia",
+      "term": "aporia",
+      "pos": "abstract-noun",
+      "topic": "reasoning",
+      "context": "The philosopher explored an aporia.",
+      "choices": [
+        "难解的疑难",
+        "基本的公理",
+        "明确的结论",
+        "实际的案例"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_quiddity",
+      "term": "quiddity",
+      "pos": "abstract-noun",
+      "topic": "knowledge",
+      "context": "The discussion concerned the quiddity of the object.",
+      "choices": [
+        "本质特性",
+        "经济价值",
+        "历史来源",
+        "实际用途"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    },
+    {
+      "id": "independent_vacillation",
+      "term": "vacillation",
+      "pos": "abstract-noun",
+      "topic": "intention",
+      "context": "His vacillation delayed the decision.",
+      "choices": [
+        "犹豫不决",
+        "盲目自信",
+        "强烈愤怒",
+        "漫不经心"
+      ],
+      "reviewStatus": "ai-authored-unvalidated-pilot"
+    }
+  ]
+}
