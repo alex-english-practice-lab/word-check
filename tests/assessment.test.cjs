@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),cryptoNode=require('node:crypto');
 const {DatabaseSync}=require('node:sqlite');
 const source=require('../data/recognition_v3_pilot.json'),frequency=require('../data/assessment-frequency.v1.json');
-const ready=Promise.all([import('../backend/src/assessment-core.js'),import('../backend/src/index.js'),import('../backend/src/auth.js')]);
+const ready=Promise.all([import('../backend/src/assessment-legacy.js'),import('../backend/src/index.js'),import('../backend/src/auth.js')]);
 const A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
 function database(){
  const db=new DatabaseSync(':memory:');db.exec('PRAGMA foreign_keys=ON');
@@ -95,10 +95,10 @@ test('completion persists an immutable report, is independent of bank updates an
  const {DB,call}=await setup();try{
   const id=crypto.randomUUID();let state=(await call('/api/student/assessments','POST',{id})).data,last;
   while(!state.report){last={questionId:state.question.id,optionId:null};state=(await call('/api/student/assessments/'+id+'/answers','POST',last)).data}
-  assert.equal(state.report.estimatedRecognized,0);assert.equal(state.status,'completed');assert.equal(state.question,null);
+  assert.equal(state.report.estimatedRecognized,undefined);assert.equal(state.report.evidenceOnly,true);assert.equal(state.status,'completed');assert.equal(state.question,null);
   assert.deepEqual((await call('/api/student/assessments/'+id+'/answers','POST',last)).data,state);
   assert.deepEqual((await call('/api/student/assessments/'+id)).data,state);
-  assert.equal((await call('/api/student/assessments')).data.assessments[0].report.questionCount,32);
+  assert.equal((await call('/api/student/assessments')).data.assessments[0].report.questionCount,3);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM student_records').get().n,0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM email_reports').get().n,0);
  }finally{DB.raw.close()}

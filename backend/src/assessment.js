@@ -1,12 +1,15 @@
 import source from '../../data/recognition_v3_pilot.json' with {type:'json'};
 import frequencies from '../../data/assessment-frequency.v1.json' with {type:'json'};
+import independent from '../data/assessment-independent.v1.json' with {type:'json'};
+import independentFrequencies from '../data/assessment-independent-frequency.v1.json' with {type:'json'};
 import {InputError} from './identity.js';
-import {makeBank,metadata,begin,answer,publicSession} from './assessment-core.js';
+import {makeBank,addIndependentBank,metadata,begin,answer,publicSession} from './assessment-core.js';
 
 let bank;
-const getBank=()=>bank||(bank=makeBank(source,frequencies));
+const getBank=()=>bank||(bank=addIndependentBank(makeBank(source,frequencies),independent,independentFrequencies));
+const version=frequencies.version+'+'+independent.version+'+'+independentFrequencies.version;
 const uuid=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-export const assessmentMetadata=()=>metadata(getBank(),frequencies.version);
+export const assessmentMetadata=()=>metadata(getBank(),version);
 async function rowFor(db,studentId,id){
   if(!uuid(id))throw new InputError('测试编号无效');
   const row=await db.prepare('SELECT * FROM vocabulary_assessments WHERE id=? AND student_id=?').bind(id,studentId).first();
@@ -21,7 +24,7 @@ export async function startAssessment(db,studentId,input){
   const at=new Date(),now=at.toISOString();
   const recent=await db.prepare('SELECT COUNT(*) AS n FROM vocabulary_assessments WHERE student_id=? AND started_at>?').bind(studentId,new Date(at.getTime()-86400000).toISOString()).first();
   if(recent.n>=10)throw new InputError('今天已建立 10 次测试，请明天再试',429);
-  const state=begin(getBank(),frequencies.version,{now}),expires=new Date(at.getTime()+86400000).toISOString();
+  const state=begin(getBank(),version,{now}),expires=new Date(at.getTime()+86400000).toISOString();
   // Retrying the same start ID cannot create another attempt, even across tabs.
   await db.prepare('INSERT OR IGNORE INTO vocabulary_assessments(id,student_id,state_json,started_at,expires_at) VALUES(?,?,?,?,?)').bind(input.id,studentId,JSON.stringify(state),now,expires).run();
   return view(await rowFor(db,studentId,input.id));

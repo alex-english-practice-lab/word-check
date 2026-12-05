@@ -34,9 +34,10 @@ function button(text,action,id){const b=el('button',text);b.type='button';b.clas
 function renderSession(value){
  current=value;remember(value.id);content.replaceChildren();
  if(value.report){content.append(root.WordAssessmentReport.render(value.report),el('p','结果已保存至当前学生档案；不计入抽背、错题或作业统计。'),button('查看测试历史',intro,'assessmentHistory'));return}
- const progress=el('p',`已提交 ${value.answered} 题 · 首轮 ${value.initialCount} 题 · 最多 ${value.maxCount} 题${value.stage==='followup'?' · 追加测试':''}`);progress.id='assessmentProgress';
+ const progress=el('p',value.stage==='adaptive'?`已提交 ${value.answered} 题 · 实时自适应 · 最多 ${value.maxCount} 题`:`已提交 ${value.answered} 题 · 旧版首轮 ${value.initialCount} 题 · 最多 ${value.maxCount} 题${value.stage==='followup'?' · 追加测试':''}`);progress.id='assessmentProgress';
  const word=el('h2',value.question.word);word.id='assessmentWord';word.tabIndex=-1;
  content.append(progress,el('p','选择最符合的中文释义；不确定请选择“不认识”。提交后不显示对错。'),word);
+ if(value.question.context)content.append(el('p','本题语境：'+value.question.context));
  const group=el('div');group.className='p-options';group.setAttribute('role','group');group.setAttribute('aria-label','中文释义选项');
  let selected;const choices=[...value.question.options,{id:null,text:'不认识 / 不确定'}];
  const submit=button('提交并继续',async()=>{
@@ -54,8 +55,8 @@ async function intro(){
  const who=identity();await who?.ready;
  config=await api('/api/assessment/config');if(run!==epoch)return;
  content.replaceChildren(el('h2','Quick Assessment · 有限题库试测'));
- content.append(el('p',`首轮 ${config.initialCount} 题，按表现追加至最多 ${config.maxCount} 题。目标约 5–8 分钟，不限时。`));
- content.append(el('p',`范围：${config.poolSize} 个现有日常题库词项，按真实词频分层；不是完整英语词汇量测试。`));
+ content.append(el('p',`由较高词频逐层进入较低词频，同层连续答对 4 题晋级；答错后继续确认，连续 3 次失误停止。每层最多 10 题，全程最多 ${config.maxCount} 题，不限时。晋级不代表整层掌握。`));
+ content.append(el('p',`范围：${config.poolSize} 个有限题库词项，包含独立编写的试测题；按真实词形频率分层，仅提供答题证据，不是完整英语词汇量测试。动物题每层最多 1 题、整场最多 2 题。`));
  config.limitations.forEach(t=>content.append(el('p',t)));
  const credit=el('a','词频来源与许可：wordfreq · Robyn Speer · CC BY-SA 4.0');credit.href='docs/ASSESSMENT-DATA.md';content.append(credit);
  if(!who.token){content.append(el('p','请使用已有 Student ID 进入，测评结果将保存在该学生档案中。Guest 暂不支持本测评。'));
