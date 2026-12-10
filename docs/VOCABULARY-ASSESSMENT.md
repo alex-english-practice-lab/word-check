@@ -98,6 +98,18 @@ assessment emails or new authentication scheme are added.
 
 ## Verification on Windows, 2026-12-05
 
+### Local human preview (updated 2026-12-10)
+
+Run `node tests/assessment-server.cjs` and open the printed `/word-check/preview/`
+URL. This local-only helper selects the synthetic `assessment-test` identity
+through the normal student API, clears a stale Guest choice and opens assessment.
+No manual ID entry is needed. Production student IDs are not present in this
+ephemeral database. Refresh can resume; stopping the server clears the data.
+The helper is implemented only in the local test server, not the production
+Worker. `test:assessment-preview-browser` verifies entry, a real answer,
+refresh/resume, Guest/stale-identity recovery and practice isolation. That suite
+and the original assessment browser suite passed after this change.
+
 - Clean main baseline: 105/105 Node tests passed. Windows Git's automatic CRLF
   conversion initially broke two byte-hash checks; restoring LF checkout bytes
   resolved them. `.gitattributes` now pins LF for text so new Windows checkouts

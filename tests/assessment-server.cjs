@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {DatabaseSync}=require('node:sqlite');
 const root=path.resolve(__dirname,'..'),studentId='11111111-1111-4111-8111-111111111111';
-async function start(){
+async function start({port=0}={}){
  const {handle}=await import('../backend/src/index.js'),db=new DatabaseSync(':memory:');
  for(const f of fs.readdirSync(path.join(root,'backend/migrations')).filter(f=>f.endsWith('.sql')).sort())db.exec(fs.readFileSync(path.join(root,'backend/migrations',f),'utf8'));
  const at=new Date().toISOString();db.prepare('INSERT INTO students(id,display_name,created_at,updated_at) VALUES(?,?,?,?)').run(studentId,'Assessment Test Student',at,at);
@@ -17,7 +17,21 @@ async function start(){
  let origin;
  const server=http.createServer(async(req,res)=>{
   try{
+   res.setHeader('Cache-Control','no-store');
    const url=new URL(req.url,origin),p=url.pathname;
+   if(p==='/word-check/preview/'){
+    res.setHeader('Content-Type','text/html; charset=utf-8');
+    res.end(`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>本地词汇测试</title><body><h1>本地词汇测试</h1><p id="status">正在进入临时测试账号…</p><p>仅使用本机测试数据，不连接正式学生档案。服务关闭后记录清空。</p><button hidden id="retry" onclick="location.reload()">重试进入</button><script>
+    (async()=>{
+      const alias='assessment-test';
+      const response=await fetch('/api/student/select',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({alias})});
+      const data=await response.json();if(!response.ok)throw Error(data.error||'测试账号登录失败');
+      localStorage.setItem('word-check.identity.v1.selected',JSON.stringify({...data.student,alias}));
+      sessionStorage.removeItem('word-check.identity.v1.guest');
+      location.replace('/word-check/#assessment');
+    })().catch(error=>{document.getElementById('status').textContent='进入失败：'+error.message+'。请允许此本地页面保存网站数据后重试。';document.getElementById('retry').hidden=false});
+    </script></body></html>`);return;
+   }
    if(p.startsWith('/api/')){
     const chunks=[];for await(const chunk of req)chunks.push(chunk);
     const response=await handle(new Request(url,{method:req.method,headers:req.headers,...(chunks.length?{body:Buffer.concat(chunks)}:{})}),{DB,FRONTEND_ORIGIN:origin,SELECT_LIMITER:{limit:async()=>({success:true})},ACCESS_ISSUER:issuer,ACCESS_AUD:'assessment-test',TEACHER_EMAIL:'teacher@example.test'}, {fetcher:async()=>new Response(JSON.stringify({keys:[key]}))});
@@ -33,8 +47,8 @@ async function start(){
    res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css'})[path.extname(filename)]||'text/plain');res.end(fs.readFileSync(filename));
   }catch{res.writeHead(404);res.end('Not found')}
  });
- await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));origin='http://127.0.0.1:'+server.address().port;
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve)});origin='http://127.0.0.1:'+server.address().port;
  return {origin,db,teacherToken,close:async()=>{await new Promise(resolve=>server.close(resolve));db.close()}};
 }
 module.exports={start};
-if(require.main===module)start().then(({origin})=>console.log(origin+'/word-check/sub-menu/'));
+if(require.main===module)start({port:Number(process.env.ASSESSMENT_PREVIEW_PORT)||0}).then(({origin})=>console.log(origin+'/word-check/preview/')).catch(error=>{console.error(error);process.exitCode=1});
