@@ -1,4 +1,91 @@
-# Vocabulary Assessment — adaptive evidence pilot v2
+# Vocabulary Assessment — application readiness pilot v3
+
+## Current v3 behavior (2026-12-10)
+
+New sessions use `adaptive-readiness-v3`. The original v2 recognition stage is
+unchanged, including 4-correct advancement, hard topic caps and conservative
+stops. After that stage, a short written application/family check runs:
+
+- Two context-meaning, two paraphrase and two collocation questions (6 total).
+- Three explicitly selected base-verb/derived-noun pairs, one question per member
+  (6 total). Each item tests the word's meaning in its own short context.
+- At most 12 additional questions, with no mandatory retries. Three consecutive
+  wrong/unknown responses in the extension stop it early. All-correct sessions
+  take 28 questions (16 + 12); all-unknown sessions stop after 6 (3 + 3). Overall
+  maximum is 52. These are question bounds, not claims about completion time.
+- Six application questions are interleaved by dimension so the first three
+  cover all three skills. Family bases precede derivatives, with different order
+  and no immediate correctness feedback. Related questions are not independent.
+- Select 3 of 6 available family pairs and 2 of 4 items per application dimension.
+  Freeze all IDs, option order, scoring policy and source versions on start.
+  Exclude selected family words from the recognition pool and from application
+  prompts/options so an earlier paraphrase item does not teach the family answer.
+
+The report leads with **whether the sampled written vocabulary applications look
+usable for IELTS-style reading**, then actual weaknesses and at most three
+concrete practice priorities. No band prediction or total-vocabulary estimate is
+produced. Listening word recognition, productive speaking/writing, complete-text
+comprehension and reading speed are visibly marked untested. A brief written
+check cannot establish overall IELTS readiness.
+
+### Transparent heuristic verdicts — not calibrated cut scores
+
+The policy is stored inside each extension snapshot:
+
+| Verdict | Rule |
+| --- | --- |
+| May need more vocabulary support | At least 3 application responses, at most one-third correct |
+| Recheck / inconclusive | Application evidence incomplete, or strong application results (at least 5/6) conflict with high-frequency recognition (at least 3 answers, at most one-third correct) |
+| Initially sufficient for sampled reading applications | All 6 application items answered, at least 5 correct, at least one correct in every dimension, high and mid recognition bands promoted, all 3 family pairs completed and at least 2 pairs correct on both members |
+| Can manage some tasks but has gaps | Other completed application profiles |
+
+Rules are evaluated in the order support-needed, conflicting-evidence,
+sufficient, other-complete, insufficient-evidence. Lower-frequency recognition
+errors alone do not fail readiness. A 2-item dimension gets a descriptive status:
+2/2 supported, 1/2 consolidate, 0/2 priority; fewer than 2 is insufficient, never
+silently scored as zero. This is a teaching hypothesis with visibly limited
+evidence, not validated probability or an official IELTS standard.
+
+Family breadth is reported only as **observed paired groups**: completed pairs,
+both members recognized, partially recognized, neither demonstrated, and
+incomplete. A pair counts once; a known base does not imply a known derivative.
+Recognizing both selected members does not imply knowing every member of that
+family. No multiplication by 1,000 or general-English family-count range appears.
+Priorities follow weak fundamentals, weak application dimensions, observed family
+gaps, then missing evidence. Good results recommend transfer to full reading
+instead of memorizing rare words.
+
+### Compatibility and verification
+
+V1 and v2 sessions continue through their original engines and retain their old
+reports. V3 composes a frozen recognition state and extension state inside the
+existing assessment JSON; no schema migration or practice-table changes.
+History counts both stages. Idempotence covers recognition-to-application and
+final-report transitions. Only the current prompt/context and shuffled choices
+are public; family grouping, correct answers and selection/scoring state stay
+server-side until aggregate report generation.
+
+The new bank contains **12 application questions and 6 family pairs (12 family
+questions)**; see [data audit](ASSESSMENT-DATA.md). Questions are AI-assisted
+original editorial pilot content, not copied IELTS/VST questions or validated
+representative test forms.
+
+Validation on this change: 125 Node tests pass. Browser checks cover one-click
+preview, both stages, all four report dimensions, desktop/mobile rendering and
+lost responses at promotion, stage transition, an application response and final
+completion. Tests retain old v1/v2 sessions and practice/email isolation. The
+full `test:all` run passed: 125 Node tests and all 11 browser suites. Teacher
+asset build and Wrangler dry-run passed. Real local workerd + D1 checks passed
+for early stop, 28-answer completion, retry/resume, history and isolation. The
+actual Windows preview URL was separately exercised without entering an ID,
+including refresh/resume, stage transition and the final readiness/family report.
+
+Remaining evidence limits: no independent teacher review, student calibration,
+representative family-size sampling, listening or productive-language testing.
+These are documented scope limits, not deployment blockers hidden by the UI.
+No production deployment, remote database migration or main merge was performed.
+
+## Historical v2 behavior (retained for existing sessions)
 
 ## Base and scope
 

@@ -3,7 +3,7 @@ import frequencies from '../../data/assessment-frequency.v1.json' with {type:'js
 import independent from '../data/assessment-independent.v1.json' with {type:'json'};
 import independentFrequencies from '../data/assessment-independent-frequency.v1.json' with {type:'json'};
 import {InputError} from './identity.js';
-import {makeBank,addIndependentBank,metadata,begin,answer,publicSession} from './assessment-core.js';
+import {makeBank,addIndependentBank,metadata,begin,answer,publicSession,answerCount} from './assessment-core.js';
 
 let bank;
 const getBank=()=>bank||(bank=addIndependentBank(makeBank(source,frequencies),independent,independentFrequencies));
@@ -51,6 +51,6 @@ export async function listAssessments(db,studentId,before=null){
   const rows=await db.prepare('SELECT rowid AS cursor,id,started_at,expires_at,completed_at,state_json FROM vocabulary_assessments WHERE student_id=? AND rowid<? ORDER BY rowid DESC LIMIT 21')
     .bind(studentId,before===null?Number.MAX_SAFE_INTEGER:Number(before)).all();
   const page=rows.results.slice(0,20);
-  return {assessments:page.map(row=>{const state=JSON.parse(row.state_json);return {id:row.id,startedAt:row.started_at,expiresAt:row.expires_at,completedAt:row.completed_at,answered:state.answers.length,report:state.report}}),
+  return {assessments:page.map(row=>{const state=JSON.parse(row.state_json);return {id:row.id,startedAt:row.started_at,expiresAt:row.expires_at,completedAt:row.completed_at,answered:answerCount(state),report:state.report}}),
     nextCursor:rows.results.length>20?page.at(-1).cursor:null};
 }

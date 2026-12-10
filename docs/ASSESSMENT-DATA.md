@@ -1,4 +1,29 @@
-# Assessment data audit — v2
+# Assessment data audit — v3
+
+## Application and family pilot (2026-12-10)
+
+`backend/data/assessment-readiness.v1.json` adds 12 written application items
+(4 context meaning, 4 paraphrase, 4 collocation) and 6 base/derived pairs with
+2 items per pair (12 family items): 24 items total. A session selects 6
+application items and 3 pairs (6 family items). These are original AI-assisted
+editorial questions maintained as project content, not copied IELTS or Nation
+test items. No third-party test-content licence is claimed. Independent teacher
+review and student calibration remain outstanding.
+
+Construct references only (no questions copied):
+- [IELTS scoring overview](https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail)
+- [Nation vocabulary test resources](https://www.wgtn.ac.nz/lals/resources/paul-nations-resources/vocabulary-tests)
+
+Application items have no invented frequency or calibrated difficulty rank.
+The family counting unit is a **sampled base-word/derived-word pair**, counted
+once only after both members are tested. It is not an exhaustive morphological
+family, an independent random sample of English families, or a total-size
+estimate. Neither incomplete pairs nor unasked items count as wrong. Selected
+pair members are excluded from earlier recognition/application prompts to
+reduce answer priming. Pairs still have dependent responses; the report makes
+no confidence-interval or probability claim.
+
+## Recognition bank (retained from v2)
 
 Checked 2026-12-05. This is an uncalibrated evidence pilot, not Nation's VST,
 a K1–K15 bank, or an estimate of total English vocabulary.

@@ -98,7 +98,7 @@ test('completion persists an immutable report, is independent of bank updates an
   assert.equal(state.report.estimatedRecognized,undefined);assert.equal(state.report.evidenceOnly,true);assert.equal(state.status,'completed');assert.equal(state.question,null);
   assert.deepEqual((await call('/api/student/assessments/'+id+'/answers','POST',last)).data,state);
   assert.deepEqual((await call('/api/student/assessments/'+id)).data,state);
-  assert.equal((await call('/api/student/assessments')).data.assessments[0].report.questionCount,3);
+  assert.equal((await call('/api/student/assessments')).data.assessments[0].report.questionCount,6);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM student_records').get().n,0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM email_reports').get().n,0);
  }finally{DB.raw.close()}

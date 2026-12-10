@@ -1,6 +1,29 @@
 (function(root){
 'use strict';
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);return node};
+function renderReadiness(report){
+ const box=el('div');box.className='assessment-report assessment-readiness';
+ const r=report.readiness,f=report.familyProfile;
+ box.append(el('h2','Vocabulary Assessment Report'));
+ const hero=el('div');hero.className='assessment-verdict';hero.dataset.status=r.status;
+ hero.append(el('p','雅思词汇够不够用？'),el('h3',r.label),el('p',r.explanation),el('p',r.confidence+'。'+r.scope));box.append(hero);
+ box.append(el('p',`已答 ${report.questionCount} 题：快速识别 ${report.recognitionCount} 题，应用与词族 ${report.extensionCount} 题 · ${Math.floor(report.durationSeconds/60)} 分 ${report.durationSeconds%60} 秒（含暂停）。`));
+ box.append(el('h3','短板在哪'));
+ const labels={supported:'本次表现较好',developing:'需要巩固',priority:'优先补强',insufficient:'未测足，暂不判断'};
+ const cards=el('div');cards.className='assessment-skill-grid';
+ report.application.forEach(d=>{const card=el('div');card.className='assessment-skill';card.append(el('h4',d.label),el('p',`${d.correct} / ${d.n} 答对 · ${labels[d.status]}`),el('p',`计划 ${d.planned} 题，不认识 ${d.unknown} 题`));cards.append(card)});box.append(cards);
+ box.append(el('h3','受测词族识别量'));
+ box.append(el('p',`计划 ${f.planned} 组，已完成 ${f.completed} 组；基础词与派生词都答对 ${f.bothRecognized} 组，部分识别 ${f.partial} 组，两词均未答对 ${f.notDemonstrated} 组，未测完 ${f.incomplete} 组。`));
+ const familyList=el('ul'),part={correct:'答对',wrong:'选错',unknown:'不认识',not_tested:'未测试'};
+ f.families.forEach(row=>familyList.append(el('li',`${row.members[0]} → ${row.members[1]}：基础词${part[row.base]}，派生词${part[row.derived]}`)));box.append(familyList,el('p',f.limitation));
+ box.append(el('h3','优先补什么'));
+ const priorities=el('ol');r.priorities.forEach(p=>priorities.append(el('li',p.area+'：'+p.action)));box.append(priorities);
+ if(report.extensionStopReason==='consecutive_misses')box.append(el('p','应用与词族部分连续 3 题选错或不认识，已提前结束；未完成的题目不计为不会。'));
+ box.append(el('p','还没有测：'+r.untested.join('、')+'。本报告不预测雅思分数。'));
+ const detail=el('details');detail.append(el('summary','查看分层识别证据与范围说明'));
+ const evidence=renderEvidence(report);evidence.className='assessment-evidence-detail';detail.append(evidence);box.append(detail);
+ return box;
+}
 function renderEvidence(report){
  const box=el('div');box.className='assessment-report';
  box.append(el('h2','Vocabulary Assessment Report'),el('h3','分层识别证据 · 不估算词汇量'));
@@ -20,6 +43,7 @@ function renderEvidence(report){
  return box;
 }
 function render(report){
+ if(report.readiness)return renderReadiness(report);
  if(report.evidenceOnly)return renderEvidence(report);
  const box=el('div');box.className='assessment-report';
  box.append(el('h2','Vocabulary Assessment Report'),el('p','旧版固定抽样报告 · 未校准 · 不可与新版自适应证据比较'));

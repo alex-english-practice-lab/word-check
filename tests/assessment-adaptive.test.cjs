@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),{createHash}=require('node:crypto');
 const source=require('../data/recognition_v3_pilot.json'),frequency=require('../data/assessment-frequency.v1.json');
 const independent=require('../backend/data/assessment-independent.v1.json'),extraFrequency=require('../backend/data/assessment-independent-frequency.v1.json');
-const ready=import('../backend/src/assessment-core.js');
+const ready=import('../backend/src/assessment-adaptive-v2.js');
 const bank=C=>C.addIndependentBank(C.makeBank(source,frequency),independent,extraFrequency);
 const respond=(C,s,mode=true)=>{const q=s.queue[s.answers.length];return C.answer(s,{questionId:q.id,optionId:mode===null?null:q.options.find(o=>o.correct===mode).id})};
 function rng(seed){return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)}
