@@ -33,6 +33,7 @@ export function extensionPlan({random=Math.random,idFactory=()=>crypto.randomUUI
  const pairItems=role=>shuffle(families,random).map(f=>({...f.items.find(q=>q.role===role),kind:'family',familyId:f.id,familyHead:f.head}));
  const queue=[...application,...pairItems('base'),...pairItems('derived')].map(q=>({id:idFactory(),sourceId:q.id,kind:q.kind,
   ...(q.dimension?{dimension:q.dimension}:{}),...(q.familyId?{familyId:q.familyId,familyHead:q.familyHead,role:q.role}:{}),
+  displayVersion:2,displayKind:q.dimension==='paraphrase'?'paraphrase':q.dimension==='collocation'?'collocation':'context',
   prompt:q.prompt,context:q.context,...(q.word?{word:q.word}:{}),
   options:shuffle(q.choices.map((text,i)=>({text,correct:i===0})),random).map(o=>({id:idFactory(),...o}))}));
  return {queue,families:families.map(f=>({id:f.id,head:f.head,members:f.members.slice()})),excludedWords:words,

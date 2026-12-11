@@ -26,27 +26,38 @@ async function api(path,body){
 }
 async function act(action){
  if(busy)return;busy=true;back.disabled=true;message.textContent='正在保存或读取…';
- const buttons=[...content.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
+ const buttons=[...content.querySelectorAll('button')].map(b=>[b,b.disabled]);buttons.forEach(([b])=>b.disabled=true);
  try{await action();message.textContent=''}catch(error){message.textContent=error.message+'；若刚提交过答案，请重试提交或恢复测试。'}
- finally{busy=false;back.disabled=false;buttons.filter(b=>b.isConnected).forEach(b=>b.disabled=false)}
+ finally{busy=false;back.disabled=false;buttons.filter(([b])=>b.isConnected).forEach(([b,disabled])=>b.disabled=disabled)}
 }
 function button(text,action,id){const b=el('button',text);b.type='button';b.className='secondary';if(id)b.id=id;b.onclick=()=>act(action);return b}
+function renderQuestion(q,progress){
+ const kind=q.displayKind||'context',sentence=kind!=='context'||!q.word;
+ const label=el('p','VOCABULARY ASSESSMENT · '+({context:'语境词义',paraphrase:'同义替换',collocation:'常见搭配'}[kind]||'词汇识别'));
+ label.className='assessment-question-label';
+ const word=el('h2',q.focus||q.word||q.context);word.id='assessmentWord';word.tabIndex=-1;
+ if(sentence)word.className='assessment-sentence';
+ const prompt=el('p',q.prompt||'选择最符合的中文释义；不确定请选择“不认识 / 不确定”。');prompt.id='assessmentPrompt';
+ content.append(label,progress,word,prompt);
+ if(q.context&&q.context!==word.textContent){const context=el('div',q.context);context.className='assessment-context';content.append(context)}
+ return word;
+}
 function renderSession(value){
  current=value;remember(value.id);content.replaceChildren();
  if(value.report){content.append(root.WordAssessmentReport.render(value.report),el('p','结果已保存至当前学生档案；不计入抽背、错题或作业统计。'),button('查看测试历史',intro,'assessmentHistory'));return}
  const progress=el('p',value.stage==='application'?`已提交 ${value.answered} 题 · 应用与词族确认 ${value.extensionAnswered+1} / ${value.extensionMax}`:value.stage==='adaptive'?`已提交 ${value.answered} 题 · 实时自适应 · 最多 ${value.maxCount} 题`:`已提交 ${value.answered} 题 · 旧版首轮 ${value.initialCount} 题 · 最多 ${value.maxCount} 题${value.stage==='followup'?' · 追加测试':''}`);progress.id='assessmentProgress';
- const word=el('h2',value.question.word);word.id='assessmentWord';word.tabIndex=-1;
- content.append(progress,el('p',value.question.prompt||'选择最符合的中文释义；不确定请选择“不认识”。提交后不显示对错。'),word);
- if(value.stage==='application')content.append(el('p','短句确认：选择最符合语境的答案，不确定请选择“不认识 / 不确定”。'));
- if(value.question.context)content.append(el('p','本题语境：'+value.question.context));
+ const word=renderQuestion(value.question,progress);
  const group=el('div');group.className='p-options';group.setAttribute('role','group');group.setAttribute('aria-label',value.stage==='application'?'词汇应用选项':'中文释义选项');
- let selected;const choices=[...value.question.options,{id:null,text:'不认识 / 不确定'}];
+ const draftKey=KEY+'.draft.'+value.id;
+ let selected;try{const draft=JSON.parse(storage()?.getItem(draftKey)||'null');if(draft?.questionId===value.question.id&&(draft.optionId===null||value.question.options.some(o=>o.id===draft.optionId)))selected=draft.optionId}catch{}
+ const choices=[...value.question.options,{id:null,text:'不认识 / 不确定'}];
  const submit=button('提交并继续',async()=>{
    if(selected===undefined)return;
-   renderSession(await api('/api/student/assessments/'+value.id+'/answers',{questionId:value.question.id,optionId:selected}));
- },'assessmentSubmit');submit.className='primary';submit.disabled=true;
- choices.forEach((o,i)=>{const b=el('button',o.text);b.type='button';b.className='p-option';b.setAttribute('aria-pressed','false');b.dataset.choice=String(i);
-   b.onclick=()=>{if(busy)return;selected=o.id;group.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));submit.disabled=false};group.append(b)});
+   const result=await api('/api/student/assessments/'+value.id+'/answers',{questionId:value.question.id,optionId:selected});
+   try{storage()?.removeItem(draftKey)}catch{}renderSession(result);
+ },'assessmentSubmit');submit.className='primary';submit.disabled=selected===undefined;
+ choices.forEach((o,i)=>{const b=el('button',o.text);b.type='button';b.className='p-option'+(o.id===null?' assessment-unknown':'');b.setAttribute('aria-pressed',String(selected===o.id));b.dataset.choice=String(i);
+   b.onclick=()=>{if(busy)return;selected=o.id;try{storage()?.setItem(draftKey,JSON.stringify({questionId:value.question.id,optionId:selected}))}catch{}group.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));submit.disabled=false};group.append(b)});
  content.append(group,submit,button('恢复服务器进度',async()=>renderSession(await api('/api/student/assessments/'+value.id)),'assessmentResume'));
  content.append(el('p','每题提交后自动保存，可稍后从这里继续。未完成测试 24 小时后过期；未完成记录不生成估计。'));
  word.focus();

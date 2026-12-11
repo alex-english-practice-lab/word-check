@@ -1,5 +1,5 @@
 {
-  "version": "ielts-application-families-pilot-1",
+  "version": "ielts-application-families-pilot-1-display-2",
   "origin": "AI-assisted original editorial questions; no official IELTS or VST items copied",
   "reviewStatus": "Editorially checked, not independently teacher-reviewed or calibrated",
   "scope": "Short written IELTS-style vocabulary applications and paired base/derived sense recognition; no audio or productive assessment",
@@ -26,7 +26,8 @@
         "来源",
         "范围",
         "时间"
-      ]
+      ],
+      "word": "impact"
     },
     {
       "id": "app_1",
@@ -39,7 +40,8 @@
         "得到鼓励的",
         "需要预约的",
         "完全免费的"
-      ]
+      ],
+      "word": "restricted"
     },
     {
       "id": "app_2",
@@ -52,7 +54,8 @@
         "偶然的",
         "暂时的",
         "相反的"
-      ]
+      ],
+      "word": "significant"
     },
     {
       "id": "app_3",
@@ -65,7 +68,8 @@
         "必须使用的",
         "最短的",
         "收费的"
-      ]
+      ],
+      "word": "alternative"
     },
     {
       "id": "app_4",
@@ -395,5 +399,6 @@
         }
       ]
     }
-  ]
+  ],
+  "displayVersion": 2
 }

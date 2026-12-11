@@ -3,6 +3,15 @@ import * as adaptive from './assessment-adaptive-v2.js';
 import {extensionPlan,readinessReport,EXTENSION_VERSION,EXTENSION_POLICY} from './assessment-readiness.js';
 export {BANDS,POLICY,shuffle,makeBank,addIndependentBank} from './assessment-adaptive-v2.js';
 export const ALGORITHM='adaptive-readiness-v3';
+// Immutable display-only fallback for v3 snapshots created before display v2.
+// Never parse a Chinese prompt or look up live bank answers to render old items.
+const V3_CONTEXT_WORDS=Object.freeze({app_0:'impact',app_1:'restricted',app_2:'significant',app_3:'alternative'});
+function questionDisplay(q){
+ const displayKind=q.displayKind||(q.dimension==='paraphrase'?'paraphrase':q.dimension==='collocation'?'collocation':'context');
+ const word=q.word||V3_CONTEXT_WORDS[q.sourceId];
+ return {displayVersion:q.displayVersion||1,displayKind,word:word||'',focus:displayKind==='context'&&word?word:q.context||'',
+  prompt:displayKind==='context'?'在下面这个句子中，该词最接近哪个意思？':q.prompt};
+}
 export function metadata(bank,version){
  const meta=adaptive.metadata(bank,version);
  return {...meta,algorithm:ALGORITHM,version:version+'+'+EXTENSION_VERSION,recognitionMaxCount:meta.maxCount,maxCount:meta.maxCount+12,
@@ -59,7 +68,7 @@ export function publicSession(id,state){
  return {id,version:state.version,status:state.report?'completed':'in_progress',answered:state.recognition.answers.length+n,
   initialCount:null,maxCount:state.meta.maxCount,stage:state.phase==='recognition'?'adaptive':'application',
   extensionAnswered:n,extensionMax:state.extension.queue.length,
-  question:q?{id:q.id,word:q.word||'词汇应用',...(q.prompt?{prompt:q.prompt}:{}),...(q.kind?{kind:q.kind}:{}),...(q.context?{context:q.context}:{}),options:q.options.map(({id,text})=>({id,text}))}:null,
+  question:q?{id:q.id,word:q.word||'',...(state.phase==='application'?questionDisplay(q):{}),...(q.context?{context:q.context}:{}),options:q.options.map(({id,text})=>({id,text}))}:null,
   report:state.report,startedAt:state.startedAt,completedAt:state.completedAt};
 }
 export function answerCount(state){return state.algorithm===ALGORITHM?state.recognition.answers.length+state.extension.answers.length:state.answers.length}
