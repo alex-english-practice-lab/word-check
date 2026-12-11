@@ -5,6 +5,8 @@ import independentFrequencies from '../data/assessment-independent-frequency.v1.
 import {InputError} from './identity.js';
 import {makeBank,addIndependentBank,metadata,begin,answer,publicSession,answerCount} from './assessment-core.js';
 import {studentSummary} from './assessment-summary.js';
+import {assessmentNotificationStates} from './assessment-notification.js';
+import {emailReportConfiguration} from './email-report.js';
 
 let bank;
 const getBank=()=>bank||(bank=addIndependentBank(makeBank(source,frequencies),independent,independentFrequencies));
@@ -49,7 +51,7 @@ export async function getAssessmentReview(db,studentId,id){
     ruleVersion:state.extension?.reportPolicyVersion||state.algorithm+'-original',
     rules:{recognition:state.recognition?.policy||state.policy||null,extension:state.extension?.policy||null,readiness:state.extension?.reportPolicy||null}}};
 }
-export async function submitAssessmentAnswer(db,studentId,id,input){
+export async function submitAssessmentAnswer(db,studentId,id,input,{onCompleted}={}){
   if(!input||typeof input.questionId!=='string'||!(input.optionId===null||typeof input.optionId==='string'))throw new InputError('答案格式无效');
   // D1 conditional update serializes same-session submissions. A retry with the
   // same question and option is idempotent; conflicting answers cannot overwrite.
@@ -60,7 +62,10 @@ export async function submitAssessmentAnswer(db,studentId,id,input){
     if(next===state)return view(row);
     const result=await db.prepare('UPDATE vocabulary_assessments SET state_json=?,revision=revision+1,completed_at=? WHERE id=? AND student_id=? AND revision=?')
       .bind(JSON.stringify(next),next.completedAt,id,studentId,row.revision).run();
-    if((result.meta?.changes??result.changes)===1)return {...studentView(publicSession(id,next)),expiresAt:row.expires_at};
+    if((result.meta?.changes??result.changes)===1){
+      if(!state.report&&next.report&&onCompleted){try{await onCompleted(id)}catch{console.error('Assessment notification scheduling failed',id)}}
+      return {...studentView(publicSession(id,next)),expiresAt:row.expires_at};
+    }
   }
   throw new InputError('测试在另一页面更新，请恢复后继续',409);
 }
@@ -76,4 +81,8 @@ export async function listAssessments(db,studentId,before=null){
 export async function listStudentAssessments(db,studentId,before=null){
  const page=await listAssessments(db,studentId,before);
  return {...page,assessments:page.assessments.map(row=>({...row,report:studentSummary(row.report,row.completedAt)}))};
+}
+export async function listTeacherAssessments(db,studentId,before,env){
+ const page=await listAssessments(db,studentId,before),states=await assessmentNotificationStates(db,studentId,env,page.assessments.map(r=>r.id)),config=emailReportConfiguration(env);
+ return {...page,notificationConfiguration:{enabled:config.enabled,configured:config.configured},assessments:page.assessments.map(row=>({...row,notification:states.get(row.id)||{status:row.report?'historical':'not_due'}}))};
 }

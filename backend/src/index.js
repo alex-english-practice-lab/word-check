@@ -2,7 +2,8 @@ import {InputError,selectStudent,createStudent,listStudents,updateStudent} from 
 import {issueSession,requireStudent,revokeStudent,requireTeacher,diagnoseTeacher} from './auth.js';
 import {createAssignment,openAssignment,putRecord,listRecords,listTeacherRecords,listTeacherAssignments,updateAssignment} from './records.js';
 import {emailReportConfiguration,queueEmailReport,deliverEmailReport,processPendingEmailReports} from './email-report.js';
-import {assessmentMetadata,startAssessment,getAssessment,getAssessmentReview,submitAssessmentAnswer,listAssessments,listStudentAssessments} from './assessment.js';
+import {assessmentMetadata,startAssessment,getAssessment,getAssessmentReview,submitAssessmentAnswer,listTeacherAssessments,listStudentAssessments} from './assessment.js';
+import {deliverAssessmentNotification,processAssessmentNotifications} from './assessment-notification.js';
 function json(value,status=200,headers={}){return new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers}})}
 async function body(request,max=4096){
  if(!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json'))throw new InputError('请提交 JSON');
@@ -55,7 +56,10 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
   if(assessmentMatch){
    const s=await requireStudent(request,env.DB);
    if(!assessmentMatch[2]&&request.method==='GET')return json(await getAssessment(env.DB,s.id,assessmentMatch[1]),200,cors);
-   if(assessmentMatch[2]&&request.method==='POST')return json(await submitAssessmentAnswer(env.DB,s.id,assessmentMatch[1],await body(request)),200,cors);
+   if(assessmentMatch[2]&&request.method==='POST')return json(await submitAssessmentAnswer(env.DB,s.id,assessmentMatch[1],await body(request),{onCompleted:async id=>{
+    const task=deliverAssessmentNotification(env,id,{fetcher}).catch(()=>console.error('Assessment notification task unavailable',id));
+    if(waitUntil)waitUntil(task);else await task;
+   }}),200,cors);
   }
   if(path==='/api/assignment/open'&&request.method==='POST'){
    if(!env.SELECT_LIMITER?.limit)throw new InputError('作业链接暂不可用',503);
@@ -83,7 +87,7 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
    if(reviewMatch&&request.method==='GET')return json(await getAssessmentReview(env.DB,new URL(request.url).searchParams.get('studentId'),reviewMatch[1]),200,cors);
    if(path==='/api/teacher/assessments'&&request.method==='GET'){
     const query=new URL(request.url).searchParams;
-    return json(await listAssessments(env.DB,query.get('studentId'),query.get('before')),200,cors);
+    return json(await listTeacherAssessments(env.DB,query.get('studentId'),query.get('before'),env),200,cors);
    }
    if(path==='/api/teacher/email-report-status'&&request.method==='GET')return json(emailReportConfiguration(env),200,cors);
    if(path==='/api/teacher/records'&&request.method==='GET'){
@@ -105,6 +109,6 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
 }
 export default {
  fetch(request,env,ctx){return handle(request,env,{waitUntil:promise=>ctx.waitUntil(promise)})},
- scheduled(controller,env,ctx){ctx.waitUntil(processPendingEmailReports(env))}
+ scheduled(controller,env,ctx){ctx.waitUntil(Promise.allSettled([processPendingEmailReports(env),processAssessmentNotifications(env)]).then(results=>{results.forEach((result,index)=>{if(result.status==='rejected')console.error('Email queue processor failed',index)})}))}
 };
 
