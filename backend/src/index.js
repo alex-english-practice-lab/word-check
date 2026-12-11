@@ -2,7 +2,7 @@ import {InputError,selectStudent,createStudent,listStudents,updateStudent} from 
 import {issueSession,requireStudent,revokeStudent,requireTeacher,diagnoseTeacher} from './auth.js';
 import {createAssignment,openAssignment,putRecord,listRecords,listTeacherRecords,listTeacherAssignments,updateAssignment} from './records.js';
 import {emailReportConfiguration,queueEmailReport,deliverEmailReport,processPendingEmailReports} from './email-report.js';
-import {assessmentMetadata,startAssessment,getAssessment,getAssessmentReview,submitAssessmentAnswer,listAssessments} from './assessment.js';
+import {assessmentMetadata,startAssessment,getAssessment,getAssessmentReview,submitAssessmentAnswer,listAssessments,listStudentAssessments} from './assessment.js';
 function json(value,status=200,headers={}){return new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers}})}
 async function body(request,max=4096){
  if(!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json'))throw new InputError('请提交 JSON');
@@ -48,7 +48,7 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
   if(path==='/api/assessment/config'&&request.method==='GET')return json(assessmentMetadata(),200,cors);
   if(path==='/api/student/assessments'){
    const s=await requireStudent(request,env.DB);
-   if(request.method==='GET')return json(await listAssessments(env.DB,s.id,new URL(request.url).searchParams.get('before')),200,cors);
+   if(request.method==='GET')return json(await listStudentAssessments(env.DB,s.id,new URL(request.url).searchParams.get('before')),200,cors);
    if(request.method==='POST')return json(await startAssessment(env.DB,s.id,await body(request)),201,cors);
   }
   const assessmentMatch=/^\/api\/student\/assessments\/([0-9a-f-]{36})(\/answers)?$/i.exec(path);

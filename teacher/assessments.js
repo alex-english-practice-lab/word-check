@@ -21,7 +21,7 @@ async function load(reset){
    const details=document.createElement('details'),summary=document.createElement('summary');
    summary.textContent=new Date(row.startedAt).toLocaleString('zh-CN')+' · '+(row.report?'已完成':'未完成 · 已答 '+row.answered+' 题');details.append(summary);
    if(row.report){
-    details.append(root.WordAssessmentReport.render(row.report));
+    details.append(root.WordAssessmentReport.renderTeacherReport(row.report));
     const review=document.createElement('details'),label=document.createElement('summary'),body=document.createElement('div');
     label.textContent='教师复核：实际题目、学生选择与判定规则';review.className='assessment-teacher-review';review.append(label,body);
     let loaded=false,loading=false;

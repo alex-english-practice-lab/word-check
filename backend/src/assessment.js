@@ -4,6 +4,7 @@ import independent from '../data/assessment-independent.v1.json' with {type:'jso
 import independentFrequencies from '../data/assessment-independent-frequency.v1.json' with {type:'json'};
 import {InputError} from './identity.js';
 import {makeBank,addIndependentBank,metadata,begin,answer,publicSession,answerCount} from './assessment-core.js';
+import {studentSummary} from './assessment-summary.js';
 
 let bank;
 const getBank=()=>bank||(bank=addIndependentBank(makeBank(source,frequencies),independent,independentFrequencies));
@@ -16,7 +17,8 @@ async function rowFor(db,studentId,id){
   if(!row)throw new InputError('测试不存在',404);
   return row;
 }
-const view=row=>({...publicSession(row.id,JSON.parse(row.state_json)),expiresAt:row.expires_at});
+const studentView=session=>({...session,report:studentSummary(session.report,session.completedAt)});
+const view=row=>({...studentView(publicSession(row.id,JSON.parse(row.state_json))),expiresAt:row.expires_at});
 export async function startAssessment(db,studentId,input){
   if(!uuid(input?.id))throw new InputError('测试编号无效');
   const existing=await db.prepare('SELECT * FROM vocabulary_assessments WHERE id=?').bind(input.id).first();
@@ -58,7 +60,7 @@ export async function submitAssessmentAnswer(db,studentId,id,input){
     if(next===state)return view(row);
     const result=await db.prepare('UPDATE vocabulary_assessments SET state_json=?,revision=revision+1,completed_at=? WHERE id=? AND student_id=? AND revision=?')
       .bind(JSON.stringify(next),next.completedAt,id,studentId,row.revision).run();
-    if((result.meta?.changes??result.changes)===1)return {...publicSession(id,next),expiresAt:row.expires_at};
+    if((result.meta?.changes??result.changes)===1)return {...studentView(publicSession(id,next)),expiresAt:row.expires_at};
   }
   throw new InputError('测试在另一页面更新，请恢复后继续',409);
 }
@@ -70,4 +72,8 @@ export async function listAssessments(db,studentId,before=null){
   const page=rows.results.slice(0,20);
   return {assessments:page.map(row=>{const state=JSON.parse(row.state_json);return {id:row.id,startedAt:row.started_at,expiresAt:row.expires_at,completedAt:row.completed_at,answered:answerCount(state),report:state.report}}),
     nextCursor:rows.results.length>20?page.at(-1).cursor:null};
+}
+export async function listStudentAssessments(db,studentId,before=null){
+ const page=await listAssessments(db,studentId,before);
+ return {...page,assessments:page.assessments.map(row=>({...row,report:studentSummary(row.report,row.completedAt)}))};
 }

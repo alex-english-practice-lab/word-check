@@ -95,10 +95,10 @@ test('completion persists an immutable report, is independent of bank updates an
  const {DB,call}=await setup();try{
   const id=crypto.randomUUID();let state=(await call('/api/student/assessments','POST',{id})).data,last;
   while(!state.report){last={questionId:state.question.id,optionId:null};state=(await call('/api/student/assessments/'+id+'/answers','POST',last)).data}
-  assert.equal(state.report.estimatedRecognized,undefined);assert.equal(state.report.evidenceOnly,true);assert.equal(state.status,'completed');assert.equal(state.question,null);
+  assert.equal(state.report.estimatedRecognized,undefined);assert.equal(state.report.view,'student-summary-v1');assert.equal(state.status,'completed');assert.equal(state.question,null);
   assert.deepEqual((await call('/api/student/assessments/'+id+'/answers','POST',last)).data,state);
   assert.deepEqual((await call('/api/student/assessments/'+id)).data,state);
-  assert.equal((await call('/api/student/assessments')).data.assessments[0].report.questionCount,6);
+  assert.equal((await call('/api/student/assessments')).data.assessments[0].report.total,6);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM student_records').get().n,0);
   assert.equal(DB.raw.prepare('SELECT COUNT(*) n FROM email_reports').get().n,0);
  }finally{DB.raw.close()}
@@ -123,9 +123,11 @@ test('teacher review uses only completed frozen submitted items and never leaks 
   await assert.rejects(getAssessmentReview(DB,A,id),/完成后/);
   while(!s.report)s=(await call('/api/student/assessments/'+id+'/answers','POST',{questionId:s.question.id,optionId:null})).data;
   const before=DB.raw.prepare('SELECT state_json FROM vocabulary_assessments WHERE id=?').get(id).state_json;
-  const review=await getAssessmentReview(DB,A,id);assert.deepEqual(review.report,s.report);assert.equal(review.review.items.length,6);
+  const review=await getAssessmentReview(DB,A,id);assert.equal(review.report.questionCount,s.report.total);assert.equal(review.review.items.length,6);
   assert.ok(review.review.items.every(q=>q.selected===null&&q.correctAnswer&&q.options.length===4));
   assert.ok(!JSON.stringify(s).includes('correctAnswer'));assert.ok(!JSON.stringify((await call('/api/student/assessments')).data).includes('correctAnswer'));
+  const checks=[s,(await call('/api/student/assessments/'+id+'?view=teacher')).data,(await call('/api/student/assessments','POST',{id})).data,(await call('/api/student/assessments')).data];
+  for(const payload of checks)assert.ok(!/"(bands|readiness|familyProfile|ruleSnapshot|correctAnswer)"/.test(JSON.stringify(payload)));
   assert.equal(DB.raw.prepare('SELECT state_json FROM vocabulary_assessments WHERE id=?').get(id).state_json,before);
   await assert.rejects(getAssessmentReview(DB,B,id),/不存在/);
  }finally{DB.raw.close()}
