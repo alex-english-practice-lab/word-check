@@ -116,3 +116,17 @@ test('unfinished expiry, daily start quota, disabled students and paginated hist
   DB.raw.prepare('UPDATE students SET status=? WHERE id=?').run('disabled',A);assert.equal((await call('/api/student/assessments/'+id)).status,401);
  }finally{DB.raw.close()}
 });
+test('teacher review uses only completed frozen submitted items and never leaks through student routes',async()=>{
+ const {DB,call}=await setup(),{getAssessmentReview}=await import('../backend/src/assessment.js');try{
+  const id=crypto.randomUUID();let s=(await call('/api/student/assessments','POST',{id})).data;
+  assert.equal((await call('/api/teacher/assessments/'+id+'?studentId='+A)).status,403);
+  await assert.rejects(getAssessmentReview(DB,A,id),/完成后/);
+  while(!s.report)s=(await call('/api/student/assessments/'+id+'/answers','POST',{questionId:s.question.id,optionId:null})).data;
+  const before=DB.raw.prepare('SELECT state_json FROM vocabulary_assessments WHERE id=?').get(id).state_json;
+  const review=await getAssessmentReview(DB,A,id);assert.deepEqual(review.report,s.report);assert.equal(review.review.items.length,6);
+  assert.ok(review.review.items.every(q=>q.selected===null&&q.correctAnswer&&q.options.length===4));
+  assert.ok(!JSON.stringify(s).includes('correctAnswer'));assert.ok(!JSON.stringify((await call('/api/student/assessments')).data).includes('correctAnswer'));
+  assert.equal(DB.raw.prepare('SELECT state_json FROM vocabulary_assessments WHERE id=?').get(id).state_json,before);
+  await assert.rejects(getAssessmentReview(DB,B,id),/不存在/);
+ }finally{DB.raw.close()}
+});

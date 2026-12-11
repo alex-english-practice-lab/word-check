@@ -1,5 +1,11 @@
 # Assessment data audit — v3
 
+V4 display update (2026-12-11): the extension version is now
+`ielts-application-families-pilot-1-display-2`. Four context items gained explicit
+target words; display metadata distinguishes words from sentences. No item,
+choice, answer, frequency, family membership or sampling threshold changed.
+Counts below remain unchanged. See [V4 record](ASSESSMENT-V4.md).
+
 ## Application and family pilot (2026-12-10)
 
 `backend/data/assessment-readiness.v1.json` adds 12 written application items

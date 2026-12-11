@@ -1,4 +1,11 @@
-# Vocabulary Assessment — application readiness pilot v3
+# Vocabulary Assessment — diagnostic evidence UI v4
+
+## Current V4 presentation (2026-12-11)
+
+See [V4 implementation and acceptance record](ASSESSMENT-V4.md) for the unified
+question UI, evidence-first report, unchanged verdict rules, teacher-only item
+review, compatibility, simulated paths and validation. The algorithm remains
+`adaptive-readiness-v3`; the sections below document its original implementation.
 
 ## Current v3 behavior (2026-12-10)
 

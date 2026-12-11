@@ -20,7 +20,20 @@ async function load(reset){
   data.assessments.forEach(row=>{
    const details=document.createElement('details'),summary=document.createElement('summary');
    summary.textContent=new Date(row.startedAt).toLocaleString('zh-CN')+' · '+(row.report?'已完成':'未完成 · 已答 '+row.answered+' 题');details.append(summary);
-   if(row.report)details.append(root.WordAssessmentReport.render(row.report));content.append(details);
+   if(row.report){
+    details.append(root.WordAssessmentReport.render(row.report));
+    const review=document.createElement('details'),label=document.createElement('summary'),body=document.createElement('div');
+    label.textContent='教师复核：实际题目、学生选择与判定规则';review.className='assessment-teacher-review';review.append(label,body);
+    let loaded=false,loading=false;
+    review.addEventListener('toggle',async()=>{
+     if(!review.open||loaded||loading)return;loading=true;body.textContent='正在读取已完成测试的答题明细…';
+     try{
+      const response=await fetch(base+'/api/teacher/assessments/'+row.id+'?studentId='+encodeURIComponent(id),{credentials:'include'}),data=await response.json();
+      if(!response.ok)throw Error(data.error||'读取失败');
+      body.replaceChildren(root.WordAssessmentReport.renderReview(data.review));loaded=true;
+     }catch(error){body.textContent=error.message+'；收起后重新展开可重试。'}finally{loading=false}
+    });details.append(review);
+   }content.append(details);
   });cursor=data.nextCursor;more.hidden=cursor===null;status.textContent=content.children.length?'测评记录已加载。':'暂无测评记录。';
  }catch(error){if(run===epoch)status.textContent='测评记录读取失败：'+error.message+'。可点击页面刷新按钮重试。'}finally{if(run===epoch)more.disabled=false}
 }

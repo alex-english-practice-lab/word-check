@@ -26,3 +26,12 @@
 .assessment-skill h4{margin:0}.assessment-skill p{margin:.5rem 0}
 .assessment-readiness li{line-height:1.75;margin:.6rem 0}
 @media(max-width:700px){.assessment-skill-grid{grid-template-columns:1fr}}
+.assessment-report-section{margin:2rem 0;padding-top:1.4rem;border-top:1px solid #dce3ee}
+.assessment-report-section h3{font-size:1.3rem;line-height:1.5}.assessment-report-section h4{margin:.8rem 0 .4rem}
+.assessment-observation{padding:1rem 1.25rem;border-left:3px solid #627ba1;background:#f8fafc}
+.assessment-path{display:grid;gap:.5rem;padding-left:1.5rem}
+.assessment-report th,.assessment-report td{padding:.8rem;vertical-align:top;text-align:left}
+.assessment-report .table-scroll{max-width:100%;overflow-x:auto}
+.assessment-readiness th{white-space:nowrap}.assessment-readiness td:first-child{min-width:8rem}
+.assessment-teacher-review{margin-top:1.5rem}.assessment-teacher-review li{padding:.7rem 0;border-bottom:1px solid #dce3ee;overflow-wrap:anywhere}
+.assessment-teacher-review pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem}

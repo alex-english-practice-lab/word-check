@@ -27,7 +27,7 @@ export function metadata(bank,version){
 export function begin(bank,version,options={}){
  const extension=extensionPlan(options),excluded=new Set(extension.excludedWords);
  const eligible=bank.filter(q=>!excluded.has(q.word)),recognition=adaptive.begin(eligible,version,options),meta=metadata(eligible,version);
- return {algorithm:ALGORITHM,version:meta.version,meta,startedAt:recognition.startedAt,completedAt:null,
+ return {algorithm:ALGORITHM,version:meta.version,meta,recognitionPoolSize:bank.length,startedAt:recognition.startedAt,completedAt:null,
   phase:recognition.report?'application':'recognition',recognition,extension,report:null};
 }
 function finish(state,reason,now){state.extension.stopReason=reason;state.completedAt=now;state.phase='completed';state.report=report(state);return state}
@@ -39,6 +39,10 @@ export function report(state){
  return {...base,...diagnostics,algorithm:ALGORITHM,version:state.version,readinessVersion:state.extension.version,
   questionCount:state.recognition.answers.length+state.extension.answers.length,recognitionCount:state.recognition.answers.length,
   extensionCount:state.extension.answers.length,extensionStopReason:state.extension.stopReason,
+  applicationCount:state.extension.answers.filter(a=>state.extension.queue.find(q=>q.id===a.questionId)?.kind==='application').length,
+  familyCount:state.extension.answers.filter(a=>state.extension.queue.find(q=>q.id===a.questionId)?.kind==='family').length,
+  recognitionPoolSize:state.recognitionPoolSize??null,ruleVersion:state.extension.reportPolicyVersion||'readiness-heuristic-v3-original',
+  ruleSnapshot:{recognition:{...state.recognition.policy},extension:{...state.extension.policy},readiness:{...state.extension.reportPolicy}},
   durationSeconds:Math.max(0,Math.round((Date.parse(state.completedAt)-Date.parse(state.startedAt))/1000)),limitations:state.meta.limitations};
 }
 export function answer(state,input,now=new Date().toISOString()){

@@ -12,6 +12,9 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
   assert.equal(await page.locator('#assessmentPanel .p-option').first().getAttribute('aria-pressed'),'true');
   assert.equal(JSON.parse(fixture.db.prepare('SELECT state_json FROM vocabulary_assessments').get().state_json).recognition.answers.length,0);
   const C=await import('../backend/src/assessment-core.js');const row=fixture.db.prepare('SELECT * FROM vocabulary_assessments').get();let s=JSON.parse(row.state_json);
+  const reviewUrl=fixture.origin+'/api/teacher/assessments/'+row.id+'?studentId=11111111-1111-4111-8111-111111111111';
+  assert.equal((await page.request.get(reviewUrl)).status(),403);
+  assert.equal((await page.request.get(reviewUrl,{headers:{'Cf-Access-Jwt-Assertion':fixture.teacherToken}})).status(),409);
   const correct=()=>{const q=s.phase==='recognition'?s.recognition.queue[s.recognition.answers.length]:s.extension.queue[s.extension.answers.length];s=C.answer(s,{questionId:q.id,optionId:q.options.find(o=>o.correct).id})};
   while(s.phase==='recognition')correct();
   for(let n=0;n<12;n++){
@@ -29,6 +32,13 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
    }
    assert.ok(!/正确答案|基础词|派生词|配对关系/.test(await page.locator('#assessmentPanel').innerText()));correct();
   }
-  assert.deepEqual(errors,[]);console.log('PASS V4 question hierarchy, all types, standalone unknown, keyboard, unsubmitted draft restore, no leaks and 1280/390/320 layouts');
+  const bank=C.addIndependentBank(C.makeBank(require('../data/recognition_v3_pilot.json'),require('../data/assessment-frequency.v1.json')),require('../backend/data/assessment-independent.v1.json'),require('../backend/data/assessment-independent-frequency.v1.json'));
+  for(const name of ['assessment-legacy','assessment-adaptive-v2']){
+   const engine=await import('../backend/src/'+name+'.js');let old=engine.begin(bank,'historical');
+   while(!old.report)old=engine.answer(old,{questionId:old.queue[old.answers.length].id,optionId:null});
+   const text=await page.evaluate(report=>window.WordAssessmentReport.render(report).textContent,old.report);
+   assert.match(text,name==='assessment-legacy'?/旧版固定抽样报告/:/分层识别证据/);
+  }
+  assert.deepEqual(errors,[]);console.log('PASS V4 question hierarchy, all types, standalone unknown, keyboard, unsubmitted draft restore, no leaks, historical renderers and 1280/390/320 layouts');
  }finally{await browser?.close();await fixture.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

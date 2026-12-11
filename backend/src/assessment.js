@@ -30,6 +30,23 @@ export async function startAssessment(db,studentId,input){
   return view(await rowFor(db,studentId,input.id));
 }
 export async function getAssessment(db,studentId,id){return view(await rowFor(db,studentId,id))}
+// Called only behind requireTeacher. No review payload on student routes/history.
+export async function getAssessmentReview(db,studentId,id){
+  if(!uuid(studentId))throw new InputError('学生编号无效');
+  const row=await rowFor(db,studentId,id),state=JSON.parse(row.state_json);
+  if(!state.report)throw new InputError('测试完成后才能查看答题明细',409);
+  const stages=state.recognition?[['recognition',state.recognition],['extension',state.extension]]:[['recognition',state]];
+  const items=stages.flatMap(([stage,s])=>s.answers.map(a=>{
+    const q=s.queue.find(q=>q.id===a.questionId);
+    return {stage,sourceId:q.sourceId,word:q.word||'',prompt:q.prompt||'选择最符合的中文释义',context:q.context||'',
+      band:q.band||null,dimension:q.dimension||null,options:q.options.map(o=>o.text),
+      selected:a.optionId===null?null:q.options.find(o=>o.id===a.optionId)?.text,
+      correctAnswer:q.options.find(o=>o.correct)?.text,result:a.optionId===null?'unknown':a.correct?'correct':'wrong'};
+  }));
+  return {id:row.id,report:state.report,review:{items,algorithm:state.algorithm,version:state.version,
+    ruleVersion:state.extension?.reportPolicyVersion||state.algorithm+'-original',
+    rules:{recognition:state.recognition?.policy||state.policy||null,extension:state.extension?.policy||null,readiness:state.extension?.reportPolicy||null}}};
+}
 export async function submitAssessmentAnswer(db,studentId,id,input){
   if(!input||typeof input.questionId!=='string'||!(input.optionId===null||typeof input.optionId==='string'))throw new InputError('答案格式无效');
   // D1 conditional update serializes same-session submissions. A retry with the

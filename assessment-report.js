@@ -1,28 +1,71 @@
 (function(root){
 'use strict';
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);return node};
+const outcomes={promoted:'达到晋级条件：连续答对 4 题',consecutive_misses:'连续 3 题选错或不认识，停止识别',mixed_evidence:'达到每层 10 题上限，证据混合',insufficient_items:'配额内题目不足，停止识别',not_tested:'未测试，无证据'};
+const verdicts={enough:'本次样本未显示明显的词汇应用障碍',borderline:'本次样本显示部分词汇应用薄弱点',needs_support:'本次样本显示较多词汇识别或应用困难',inconclusive:'当前证据不足，暂不判断'};
+function recognitionProfile(report){
+ const bands=report.bands,leading=[];
+ for(const b of bands){if(b.outcome!=='promoted'||b.n<4)break;leading.push(b)}
+ const observed=leading.length?leading.map(b=>b.label).join('、')+'达到本次晋级条件。':'尚未形成从高频层开始的连续晋级证据。';
+ // A descriptive observed span, never a mastery boundary or statistical interval.
+ const valid=leading.length>=2&&bands.every((b,i)=>b.n>=4&&b.outcome!=='insufficient_items'&&(i<leading.length||b.outcome==='mixed_evidence'));
+ return {observed,range:valid?'本次连续晋级的观察范围：'+leading[0].label+' 至 '+leading.at(-1).label+'；不代表总体掌握范围，稳定识别边界仍待复核。':'当前证据不足，无法界定可靠的掌握层级区间。',rangeSupported:valid};
+}
+function reportView(report){
+ const app=report.application,f=report.familyProfile,recognition=recognitionProfile(report);
+ const applicationAnswered=app.reduce((n,d)=>n+d.n,0),familyAnswered=f.families.reduce((n,f)=>n+Number(f.base!=='not_tested')+Number(f.derived!=='not_tested'),0);
+ const observed=`快速识别 ${report.bands.reduce((n,b)=>n+b.correct,0)}/${report.recognitionCount} 答对；`+app.map(d=>`${d.label} ${d.correct}/${d.n}（计划 ${d.planned} 题）`).join('；')+`；词族完成 ${f.completed}/${f.planned} 组，其中两词均答对 ${f.bothRecognized} 组。`;
+ const gaps=app.filter(d=>d.n>d.correct),missing=app.filter(d=>d.n<d.planned);
+ const high=report.bands[0],priorities=[];
+ if(high.n>=3&&high.correct/high.n<=1/3)priorities.push({area:'基础词义复核',action:`高频层 ${high.correct}/${high.n} 答对，选错 ${high.wrong} 题、不认识 ${high.unknown} 题。先用另一组常见词短句核查核心义项，再加入同义改写。`});
+ const actions={context:'结合原句核查目标义项，再比较同一词的其他义项。',paraphrase:'练习题干与原文的语义对应，检查程度、范围、因果关系是否改变。',collocation:'用完整短句辨认并练习常见搭配，再换一组题核查是否为稳定弱项。'};
+ for(const d of [...gaps].sort((a,b)=>(b.n-b.correct)-(a.n-a.correct)))priorities.push({area:d.label,action:`本次 ${d.n} 题中，选错 ${d.n-d.correct-d.unknown} 题、不认识 ${d.unknown} 题。${actions[d.id]}一次错误不能直接确定原因。`});
+ const pairGaps=f.families.filter(x=>x.complete&&x.status!=='both_recognized');
+ if(pairGaps.length)priorities.push({area:'词族配对复核',action:`${pairGaps.map(x=>x.members.join(' → ')).join('；')}未全部答对。分别核查两词的词义和词性，再用新短句确认；不要直接归因为派生规则不熟。`});
+ if(missing.length)priorities.push({area:'补足应用证据',action:`${missing.map(d=>d.label).join('、')}尚未测足，先补测；未测题不代表不会。`});
+ if(f.incomplete)priorities.push({area:'补足词族证据',action:`${f.incomplete} 组配对尚未完成，先补测另一成员，不能据此认定整个词族薄弱。`});
+ if(!priorities.length)priorities.push({area:'真实阅读迁移',action:'进入一篇真实 IELTS Academic Reading Passage，记录影响理解与信息定位的关键词、搭配和同义改写，并检查阅读速度。'});
+ let judgment=gaps.length?`${gaps.map(d=>d.label).join('、')}出现未答对的题目，建议进一步核查；有限抽题不能确定这些维度的总体能力。`:'已完成的应用题未出现错误；这只描述本次样本，不能证明稳定掌握或整篇阅读准备充分。';
+ if(missing.length||f.incomplete)judgment+=' 应用或词族证据未完成，需补测。';
+ if(pairGaps.length)judgment+=` ${pairGaps.length} 组已完成词族配对未全部答对，需结合具体成员复核。`;
+ if(report.readiness.status==='inconclusive')judgment=report.readiness.explanation;
+ return {label:verdicts[report.readiness.status]||verdicts.inconclusive,observed,judgment,recognition,priorities:priorities.slice(0,3),applicationAnswered,familyAnswered,
+  next:gaps.length?`通过真实 IELTS Academic Reading Passage 核查${gaps.map(d=>d.label).join('、')}是否影响理解与信息定位。`:'通过真实 IELTS Academic Reading Passage 核查关键词理解、搭配、同义替换、定位和阅读速度。'};
+}
 function renderReadiness(report){
- const box=el('div');box.className='assessment-report assessment-readiness';
- const r=report.readiness,f=report.familyProfile;
+ const box=el('div');box.className='assessment-report assessment-readiness';const v=reportView(report),f=report.familyProfile;
  box.append(el('h2','Vocabulary Assessment Report'));
- const hero=el('div');hero.className='assessment-verdict';hero.dataset.status=r.status;
- hero.append(el('p','雅思词汇够不够用？'),el('h3',r.label),el('p',r.explanation),el('p',r.confidence+'。'+r.scope));box.append(hero);
- box.append(el('p',`已答 ${report.questionCount} 题：快速识别 ${report.recognitionCount} 题，应用与词族 ${report.extensionCount} 题 · ${Math.floor(report.durationSeconds/60)} 分 ${report.durationSeconds%60} 秒（含暂停）。`));
- box.append(el('h3','短板在哪'));
- const labels={supported:'本次表现较好',developing:'需要巩固',priority:'优先补强',insufficient:'未测足，暂不判断'};
- const cards=el('div');cards.className='assessment-skill-grid';
- report.application.forEach(d=>{const card=el('div');card.className='assessment-skill';card.append(el('h4',d.label),el('p',`${d.correct} / ${d.n} 答对 · ${labels[d.status]}`),el('p',`计划 ${d.planned} 题，不认识 ${d.unknown} 题`));cards.append(card)});box.append(cards);
- box.append(el('h3','受测词族识别量'));
- box.append(el('p',`计划 ${f.planned} 组，已完成 ${f.completed} 组；基础词与派生词都答对 ${f.bothRecognized} 组，部分识别 ${f.partial} 组，两词均未答对 ${f.notDemonstrated} 组，未测完 ${f.incomplete} 组。`));
- const familyList=el('ul'),part={correct:'答对',wrong:'选错',unknown:'不认识',not_tested:'未测试'};
- f.families.forEach(row=>familyList.append(el('li',`${row.members[0]} → ${row.members[1]}：基础词${part[row.base]}，派生词${part[row.derived]}`)));box.append(familyList,el('p',f.limitation));
- box.append(el('h3','优先补什么'));
- const priorities=el('ol');r.priorities.forEach(p=>priorities.append(el('li',p.area+'：'+p.action)));box.append(priorities);
- if(report.extensionStopReason==='consecutive_misses')box.append(el('p','应用与词族部分连续 3 题选错或不认识，已提前结束；未完成的题目不计为不会。'));
- box.append(el('p','还没有测：'+r.untested.join('、')+'。本报告不预测雅思分数。'));
- const detail=el('details');detail.append(el('summary','查看分层识别证据与范围说明'));
- const evidence=renderEvidence(report);evidence.className='assessment-evidence-detail';detail.append(evidence);box.append(detail);
- return box;
+ const section=(key,title)=>{const node=el('section');node.className='assessment-report-section';node.dataset.section=key;node.append(el('h3',title));box.append(node);return node};
+ const ready=section('readiness','1 · IELTS 阅读词汇准备度 · 初步评估');
+ ready.append(el('p','本次所测书面词汇识别与应用 · Preliminary Diagnostic Evidence'));
+ const observed=el('div');observed.className='assessment-observation';observed.append(el('h4','实际观察'),el('p',v.observed));ready.append(observed);
+ const hero=el('div');hero.className='assessment-verdict';hero.dataset.status=report.readiness.status;hero.append(el('h4','初步判断'),el('p',v.label),el('p',v.judgment));ready.append(hero);
+ ready.append(el('p','核心限制：每个应用维度仅计划两题，词族仅测选中的配对；不能确定总体能力，也不等于完整 IELTS Reading 准备度。不预测雅思分数。'),el('h4','下一步验证'),el('p',v.next));
+ ready.append(el('p','已答 '+report.questionCount+' 题：快速识别 '+report.recognitionCount+' 题 + 应用 '+v.applicationAnswered+' 题 + 词族 '+v.familyAnswered+' 题；'+Math.floor(report.durationSeconds/60)+' 分 '+report.durationSeconds%60+' 秒（含暂停）。'));
+ const recognition=section('recognition','2 · Vocabulary Recognition Profile · 分层识别');
+ recognition.append(el('p',v.recognition.observed),el('p',v.recognition.range),el('p','Zipf 是语料词形频率，不是题目难度或 K1–K10 词族层级。观察正确率仅描述本次已答题目，不能当作总体掌握率。'));
+ const path=el('ol');path.className='assessment-path';report.bands.forEach(b=>path.append(el('li',b.label+' → '+(outcomes[b.outcome]||'待复核'))));recognition.append(path);
+ const posNames={noun:'主题名词',verb:'动词',adjective:'形容词','abstract-noun':'抽象名词'};
+ const hint=el('p','表格可左右滑动，查看结果、停止原因与词性覆盖。');hint.className='assessment-scroll-hint';recognition.append(hint);
+ const wrap=el('div');wrap.className='table-scroll';wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','分层识别证据表，可左右滚动');
+ const table=el('table'),head=el('thead'),tr=el('tr');['词频层级','已答','答对','选错','不认识','观察正确率（非掌握率）','结果与原因','已测词性'].forEach(x=>tr.append(el('th',x)));head.append(tr);table.append(head);
+ const body=el('tbody');report.bands.forEach(b=>{const row=el('tr');[b.label,b.n,b.correct,b.wrong,b.unknown,b.n?b.correct+'/'+b.n+' · '+Math.round(b.correct/b.n*100)+'%':'未测试，无正确率',outcomes[b.outcome]||'待复核',b.partsOfSpeech.map(p=>posNames[p]||p).join('、')||'未测试'].forEach(x=>row.append(el('td',x)));body.append(row)});table.append(body);wrap.append(table);recognition.append(wrap);
+ recognition.append(el('p','连续四题答对仅表示达到本次晋级条件，不代表这一层词汇全部掌握。后续未测层不计零分，也不补推分数。'));
+ const pool=report.recognitionPoolSize;
+ recognition.append(el('p',(pool?'识别题库覆盖 '+pool+' 个词形的部分义项；':'此历史快照未单独记录原始题库总规模；')+'本次排除配对词后的候选池为 '+report.poolSize+' 个词项，实际可抽范围还受主题配额约束。题库规模不是认识的单词数。'));
+ const application=section('application','3 · Vocabulary Application · 书面应用');
+ const cards=el('div');cards.className='assessment-skill-grid';report.application.forEach(d=>{
+  const card=el('div');card.className='assessment-skill';
+  const description=d.n<d.planned?'另 '+(d.planned-d.n)+' 题未测；证据不足':d.correct===d.n?'本次两题均答对':d.correct===0?'本次两题未答对，建议优先复核':'出现一次未答对，建议进一步核查';
+  card.append(el('h4',d.label),el('p',d.correct+'/'+d.n+' 答对 · '+description),el('p','计划 '+d.planned+' 题；选错 '+(d.n-d.correct-d.unknown)+' 题；不认识 '+d.unknown+' 题；'+(d.n===d.planned?'抽样已完成':'抽样未完成')));cards.append(card);
+ });application.append(cards,el('h4','词族配对表现'));
+ application.append(el('p','计划 '+f.planned+' 组，已完成 '+f.completed+' 组；两词均答对 '+f.bothRecognized+' 组，仅其中一词答对 '+f.partial+' 组，两词均未答对 '+f.notDemonstrated+' 组，未完成配对 '+f.incomplete+' 组。'));
+ const familyList=el('ul'),part={correct:'答对',wrong:'选错',unknown:'不认识',not_tested:'未测试'};f.families.forEach(row=>familyList.append(el('li',row.members[0]+' → '+row.members[1]+'：基础词'+part[row.base]+'，派生词'+part[row.derived])));application.append(familyList,el('p',f.limitation));
+ if(report.extensionStopReason==='consecutive_misses')application.append(el('p','应用与词族部分连续 3 题选错或不认识，已提前结束；未完成题目不计为不会。'));else application.append(el('p','应用与词族部分已完成计划题目。'));
+ const teaching=section('priorities','4 · Teaching Priorities · 优先练习');const list=el('ol');v.priorities.forEach(p=>list.append(el('li',p.area+'：'+p.action)));teaching.append(list);
+ const scope=el('details');scope.dataset.section='scope';scope.append(el('summary','5 · Scope & Limitations · 范围与限制'));
+ scope.append(el('p','未完整测量：整篇文章理解、阅读速度、长篇信息定位、听觉词汇识别、口语写作的主动提取，以及全部英语词汇和词族。'),el('p','试测题尚未经充分独立审题、学生校准或正式测量学验证。阈值是启发式教学规则，不是经校准的考试标准；词族两成员不是独立词族样本。'));
+ report.limitations.forEach(t=>scope.append(el('p',t)));scope.append(el('p','算法：'+report.algorithm+'；题库：'+report.version+'；规则：'+(report.ruleVersion||'adaptive-readiness-v3 原始规则（历史快照）')+'；报告展示：v4。'));box.append(scope);return box;
 }
 function renderEvidence(report){
  const box=el('div');box.className='assessment-report';
@@ -61,5 +104,11 @@ function render(report){
  report.limitations.forEach(t=>details.append(el('p',t)));details.append(el('p',`题库版本：${report.version}；算法：${report.algorithm}`));box.append(details);
  return box;
 }
-root.WordAssessmentReport={render};
-})(window);
+function renderReview(review){
+ const box=el('div');box.append(el('p','仅复核已提交题目；错误原因需结合学生解释核查。未完成题不展示答案。'));
+ const items=el('ol');review.items.forEach(item=>{const row=el('li');row.append(el('h4',item.word||item.context),el('p',item.prompt));if(item.context&&item.word)row.append(el('p',item.context));row.append(el('p','选项：'+item.options.join(' / ')),el('p','学生选择：'+(item.selected??'不认识 / 不确定')+'；正确答案：'+item.correctAnswer+'；结果：'+({correct:'答对',wrong:'选错',unknown:'不认识'}[item.result])));items.append(row)});box.append(items);
+ const rules=el('details');rules.append(el('summary','冻结规则及版本（未经校准）'),el('p','算法：'+review.algorithm+'；题库：'+review.version+'；规则：'+review.ruleVersion),el('pre',JSON.stringify(review.rules,null,2)));box.append(rules);return box;
+}
+root.WordAssessmentReport={render,reportView,recognitionProfile,renderReview};
+if(typeof module!=='undefined')module.exports=root.WordAssessmentReport;
+})(typeof window!=='undefined'?window:globalThis);

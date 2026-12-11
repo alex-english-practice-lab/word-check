@@ -68,7 +68,7 @@ async function intro(){
  config=await api('/api/assessment/config');if(run!==epoch)return;
  content.replaceChildren(el('h2','Quick Assessment · 有限题库试测'));
  content.append(el('p',`先按词频快速识别：同层连续答对 4 题晋级，连续 3 次失误结束该阶段。再用最多 12 道短题确认雅思风格词汇应用和 3 组词族；追加阶段连续 3 次失误也会提前结束。全程最多 ${config.maxCount} 题，不限时。`));
- content.append(el('p','报告直接给出所测书面词汇应用是否初步够用、短板与优先练习项，不预测雅思分数。词族只统计实际受测配对组，不外推总量。'));
+ content.append(el('p','报告呈现 IELTS 阅读词汇准备度的初步证据、待核查项与优先练习建议，不预测雅思分数。词族只统计实际受测配对组，不外推总量。'));
  content.append(el('p',`范围：${config.poolSize} 个有限题库词项，包含独立编写的试测题；按真实词形频率分层，仅提供答题证据，不是完整英语词汇量测试。动物题每层最多 1 题、整场最多 2 题。`));
  const scope=el('details');scope.append(el('summary','题目来源、计数单位与测试限制'));config.limitations.forEach(t=>scope.append(el('p',t)));content.append(scope);
  const credit=el('a','词频来源与许可：wordfreq · Robyn Speer · CC BY-SA 4.0');credit.href='docs/ASSESSMENT-DATA.md';content.append(credit);

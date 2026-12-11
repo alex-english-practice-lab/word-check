@@ -41,6 +41,11 @@ async function main(){
   }
   assert.equal(session.report.questionCount,28);assert.equal(session.report.stopReason,'bank_ceiling');
   assert.equal(session.report.estimatedRecognized,undefined);assert.equal(session.report.readiness.status,'enough');assert.equal(session.report.familyProfile.bothRecognized,3);
+  assert.equal(session.report.recognitionCount+session.report.applicationCount+session.report.familyCount,28);
+  const {getAssessmentReview}=await import('../backend/src/assessment.js');
+  const trace=await getAssessmentReview(db,student,promotedId);assert.deepEqual(trace.report,session.report);assert.equal(trace.review.items.length,28);
+  assert.ok(trace.review.items.every(q=>q.correctAnswer&&q.selected===q.correctAnswer));
+  assert.equal((await mf.dispatchFetch('http://localhost/api/teacher/assessments/'+promotedId+'?studentId='+student,{headers:{Authorization:'Bearer '+accessToken}})).status,403);
   assert.equal((await call('/api/student/assessments')).assessments.length,2);
   for(const table of ['student_records','email_reports'])assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM '+table).first()).n,0);
   console.log('PASS workerd + D1: migrations, authenticated early stop and 28-answer application/family completion, retries/resume, reports/history and practice/email isolation');

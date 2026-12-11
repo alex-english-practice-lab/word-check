@@ -23,6 +23,14 @@ const prefix=process.env.ASSESSMENT_CAPTURE||'after';
   }
   save();await page.locator('#assessmentResume').click();await page.locator('.assessment-report').waitFor();
   for(const [label,width,height] of [['desktop',1280,900],['mobile',390,844]]){await page.setViewportSize({width,height});await page.screenshot({path:`test-artifacts/v4/${prefix}-report-${label}.png`,fullPage:true})}
+  if(prefix==='after'){
+   const gallery=['context','paraphrase','collocation','family','report'].map(kind=>['desktop','mobile'].map(size=>'<section><h2>'+kind+' · '+size+'</h2><div class="pair">'+['before','after'].map(stage=>'<figure><figcaption>'+stage+'</figcaption><a href="'+stage+'-'+kind+'-'+size+'.png"><img loading="lazy" src="'+stage+'-'+kind+'-'+size+'.png" alt="'+stage+' '+kind+' '+size+'"></a></figure>').join('')+'</div></section>').join('')).join('');
+   fs.writeFileSync('test-artifacts/v4/review.html','<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>V4 改动前后对照</title><style>body{font:16px system-ui;max-width:1200px;margin:2rem auto;padding:1rem;background:#f4f6fa;color:#20304c}.pair{display:grid;grid-template-columns:1fr 1fr;gap:1rem}figure{margin:0}img{max-width:100%;height:auto}section{margin:3rem 0}@media(max-width:700px){.pair{grid-template-columns:1fr}}</style><h1>V4 改动前后对照</h1><p>仅本地模拟截图；随机题目不同。点击图片查看原图。</p><p><a href="simulated-reports.html">查看九种模拟路径报告</a></p>'+gallery+'</html>');
+   const rows=await require('./assessment-scenarios.cjs').scenarios();
+   const rendered=await page.evaluate(rows=>rows.map(({name,report})=>'<article><h1>'+name+'</h1>'+window.WordAssessmentReport.render(report).outerHTML+'</article>').join(''),rows);
+   const css=fs.readFileSync('style.css','utf8')+'\n'+fs.readFileSync('assessment.css','utf8');
+   fs.writeFileSync('test-artifacts/v4/simulated-reports.html','<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>V4 模拟答题报告</title><style>'+css+'\narticle{max-width:960px;margin:2rem auto;padding:1rem;background:white}</style><body><p>模拟路径，仅用于功能验收，不是真实学生数据。</p>'+rendered+'</body></html>');
+  }
   console.log('PASS '+prefix+' screenshots: four question types and report, desktop/mobile');
  }finally{await browser?.close();await fixture.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

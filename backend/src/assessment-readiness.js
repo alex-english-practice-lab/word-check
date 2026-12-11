@@ -37,7 +37,7 @@ export function extensionPlan({random=Math.random,idFactory=()=>crypto.randomUUI
   prompt:q.prompt,context:q.context,...(q.word?{word:q.word}:{}),
   options:shuffle(q.choices.map((text,i)=>({text,correct:i===0})),random).map(o=>({id:idFactory(),...o}))}));
  return {queue,families:families.map(f=>({id:f.id,head:f.head,members:f.members.slice()})),excludedWords:words,
-  policy:{...EXTENSION_POLICY},reportPolicy:{...READINESS_POLICY},version:data.version,answers:[],missStreak:0,stopReason:null};
+  policy:{...EXTENSION_POLICY},reportPolicy:{...READINESS_POLICY},reportPolicyVersion:'readiness-heuristic-v3-original',version:data.version,answers:[],missStreak:0,stopReason:null};
 }
 function tally(questions,answers){const ids=new Set(questions.map(q=>q.id)),a=answers.filter(x=>ids.has(x.questionId));return {n:a.length,correct:a.filter(x=>x.correct).length,unknown:a.filter(x=>x.optionId===null).length}}
 export function readinessReport(recognition,extension){
