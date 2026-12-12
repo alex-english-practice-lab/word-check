@@ -91,3 +91,20 @@ test('email uses the completion snapshot and escaped identity; failures redact A
   await f.N.deliverAssessmentNotification(f.env,s.id,{fetcher:async()=>{throw Error('Bearer '+f.env.RESEND_API_KEY)}});assert.ok(!f.outbox(s.id).last_error.includes(f.env.RESEND_API_KEY));
  }finally{f.raw.close()}
 });
+
+test('completion emails match student and teacher facts across every scenario, without automated advice',async()=>{
+ const [N]=await ready,S=await import('../backend/src/assessment-summary.js'),rows=await require('./assessment-scenarios.cjs').scenarios();
+ const old=require('./fixtures/assessment-pre-quality.json').completed;rows.push({state:old,report:old.report});
+ for(const {state,report} of rows){
+  const copy=structuredClone(report),summary=S.studentSummary(report,state.completedAt),row={assessment_id:'example-assessment',student_name:'Example Student',completed_at:state.completedAt,report_json:JSON.stringify(report)};
+  const email=N.buildAssessmentEmail(row);
+  assert.ok(email.text.includes('总题数：'+summary.total));
+  assert.ok(email.text.includes('词汇识别：'+summary.recognition.correct+'/'+summary.recognition.answered));
+  assert.ok(email.text.includes('词汇应用：'+summary.application.correct+'/'+summary.application.answered));
+  const f=summary.families;
+  if(f.completed)assert.ok(email.text.includes('词族配对：'+f.bothRecognized+'/'+f.completed+' 组已完成配对两词均答对'));
+  else assert.match(email.text,/词族配对：尚无已完成配对/);
+  assert.ok(email.text.includes('计划 '+f.planned+' 组'));assert.ok(email.text.includes(N.completionTime(state.completedAt,'America/Vancouver')));assert.ok(email.text.includes(N.completionTime(state.completedAt,'Asia/Shanghai')));
+  assert.ok(email.html.includes('href="'+N.TEACHER_DASHBOARD_URL+'"'));assert.ok(!/初步观察：|下一步：|undefined|Zipf|correctAnswer|token=/.test(email.text));assert.deepEqual(report,copy);
+ }
+});

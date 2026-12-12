@@ -1,6 +1,8 @@
 import {digest} from './auth.js';
 import {emailReportConfiguration,sendResendEmail,emailRetryAt,safeEmailError} from './email-report.js';
 import {assessmentFacts} from './assessment-summary.js';
+// Public protected route, never a login token or a student-specific secret link.
+export const TEACHER_DASHBOARD_URL='https://word-check-classroom-api.alexli7official.workers.dev/teacher/dashboard';
 const changed=r=>r?.meta?.changes??r?.changes??0;
 const clean=x=>String(x??'').replace(/[\r\n\t]+/g,' ').trim();
 const escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -17,9 +19,9 @@ export function buildAssessmentEmail(row){
   `完成时间（温哥华）：${completionTime(row.completed_at,'America/Vancouver')}`,
   `完成时间（北京时间）：${completionTime(row.completed_at,'Asia/Shanghai')}`,'',
   '测评摘要',`总题数：${facts.total}`,`词汇识别：${facts.recognition.correct}/${facts.recognition.answered}`,`词汇应用：${application}`,`词族配对：${families}`,'',
-  '详细报告：请在 Word Check Teacher Dashboard 中查看。',`Assessment ID：${row.assessment_id}`,'',
+  '详细报告：Word Check Teacher Dashboard · '+TEACHER_DASHBOARD_URL,`Assessment ID：${row.assessment_id}`,'',
   '本邮件仅用于确认测评完成，不预测雅思成绩。详细记录与统计以云端教师后台为准。'];
- return {subject,text:lines.join('\n'),html:'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><body style="font:16px Arial,sans-serif;color:#20304c;line-height:1.6"><main style="max-width:720px;margin:auto"><h1 style="font-size:22px">Vocabulary Assessment — Completion Confirmation</h1>'+lines.slice(1).map(line=>line?'<p>'+escape(line)+'</p>':'<hr>').join('')+'</main></body></html>'};
+ return {subject,text:lines.join('\n'),html:'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><body style="font:16px Arial,sans-serif;color:#20304c;line-height:1.6"><main style="max-width:720px;margin:auto"><h1 style="font-size:22px">Vocabulary Assessment — Completion Confirmation</h1>'+lines.slice(1).map(line=>line.startsWith('详细报告：')?'<p>详细报告：<a href="'+TEACHER_DASHBOARD_URL+'">Word Check Teacher Dashboard</a></p>':line?'<p>'+escape(line)+'</p>':'<hr>').join('')+'</main></body></html>'};
 }
 // The SQL completion trigger writes the outbox atomically with the final answer.
 export async function deliverAssessmentNotification(env,assessmentId,{fetcher=fetch,clock=()=>Date.now()}={}){

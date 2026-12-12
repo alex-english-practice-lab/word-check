@@ -106,7 +106,7 @@ function render(report){
 }
 function renderReview(review){
  const box=el('div');box.append(el('p','仅复核已提交题目；错误原因需结合学生解释核查。未完成题不展示答案。'));
- const items=el('ol');review.items.forEach(item=>{const row=el('li');row.append(el('h4',item.word||item.context),el('p',item.prompt));if(item.context&&item.word)row.append(el('p',item.context));row.append(el('p','选项：'+item.options.join(' / ')),el('p','学生选择：'+(item.selected??'不认识 / 不确定')+'；正确答案：'+item.correctAnswer+'；结果：'+({correct:'答对',wrong:'选错',unknown:'不认识'}[item.result])));items.append(row)});box.append(items);
+ const items=el('ol');review.items.forEach(item=>{const row=el('li');row.append(el('h4',item.word||item.context),el('p',item.prompt));if(item.context&&item.word)row.append(el('p',item.context));row.append(el('p','选项：'+item.options.join(' / ')),el('p','学生选择：'+(item.selected??'不认识 / 不确定')+'；正确答案：'+item.correctAnswer+'；结果：'+({correct:'答对',wrong:'选错',unknown:'不认识'}[item.result])));row.append(el('small','题目：'+item.sourceId+' · 内容版本：'+(item.contentVersion||review.version)+' · 修订：'+(item.revision||1)));items.append(row)});box.append(items);
  const rules=el('details');rules.append(el('summary','冻结规则及版本（未经校准）'),el('p','算法：'+review.algorithm+'；题库：'+review.version+'；规则：'+review.ruleVersion),el('pre',JSON.stringify(review.rules,null,2)));box.append(rules);return box;
 }
 function renderStudentSummary(summary){

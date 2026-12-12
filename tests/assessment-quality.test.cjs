@@ -1,6 +1,12 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const source=require('../data/recognition_v3_pilot.json'),freq=require('../data/assessment-frequency.v1.json'),ind=require('../backend/data/assessment-independent.v1.json'),extra=require('../backend/data/assessment-independent-frequency.v1.json'),ext=require('../backend/data/assessment-readiness.v1.json'),revisions=require('../backend/data/assessment-recognition-revisions.v1.json');
 const ready=import('../backend/src/assessment-core.js');
+test('quality edits leave daily practice bytes and original measured frequency entries untouched',()=>{
+ const hash=x=>require('node:crypto').createHash('sha256').update(x).digest('hex');
+ assert.equal(hash(require('node:fs').readFileSync('data/recognition_v3_pilot.json')),'132d5cb210605b38e7489595198ad04e00249f52ac8fb333005b27d0207b0d2f');
+ assert.equal(hash(JSON.stringify(freq.entries)),'02fead48558c17bcf2d0e6bf80f59066e3a006e98c8289a2d2d1d3ee603fd1ce');
+ assert.equal(hash(JSON.stringify(extra.entries)),'5015167b614d3c37c00cbd51dce56e996a830d65a5ea0ab6bb045a46db367128');
+});
 test('quality bank has 352 unique targets, valid answers, versioned revisions and unchanged word frequencies',async()=>{
  const C=await ready,b=C.addIndependentBank(C.makeBank(source,freq),ind,extra);
  assert.equal(b.length,352);assert.equal(new Set(b.map(q=>q.word)).size,352);assert.equal(new Set(b.map(q=>q.id)).size,352);

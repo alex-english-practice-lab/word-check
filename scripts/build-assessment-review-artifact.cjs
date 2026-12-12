@@ -1,0 +1,8 @@
+// Offline review of local test artifacts. Does not run a test or contact a service.
+const fs=require('node:fs'),path=require('node:path');
+const dir=path.resolve(__dirname,'../test-artifacts/final-review');
+const panels=[['学生成绩 · 手机','student-mobile.png'],['学生成绩 · 桌面','student-desktop.png'],['教师完整报告 · 桌面','teacher-desktop.png'],['教师完整报告 · 手机','teacher-mobile.png']];
+const sections=panels.map(([title,file],i)=>`<section id="view-${i}"><h2>${title}</h2><img alt="${title}" src="data:image/png;base64,${fs.readFileSync(path.join(dir,file)).toString('base64')}"></section>`).join('');
+const email=fs.readFileSync(path.join(dir,'completion-email.html'),'utf8').match(/<main[\s\S]*<\/main>/)[0];
+fs.writeFileSync(path.join(dir,'FINAL-review.html'),`<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Word Check · 最终审核预览</title><style>body{font:16px/1.6 system-ui,sans-serif;background:#f4f6fb;color:#20304c;margin:0}header,section{max-width:1100px;margin:1.5rem auto;background:white;padding:1.4rem;border-radius:16px;overflow-wrap:anywhere}nav{display:flex;flex-wrap:wrap;gap:1rem}a{color:#2343bb}img{display:block;max-width:100%;height:auto;border:1px solid #e5e9f3}#view-0 img,#view-3 img{max-width:min(390px,100%)}h1{font-size:1.6rem}@media(max-width:600px){header,section{margin:.7rem;padding:1rem}}</style><header><h1>Word Check · 最终审核预览</h1><p>以下为本地测试生成的截图与模拟邮件，不是真实学生成绩。此文件可离线查看；不需要启动本地服务。</p><nav>${panels.map(([t],i)=>`<a href="#view-${i}">${t}</a>`).join('')}<a href="#mail">完成邮件示例</a><a href="student-scenarios.html">十种成绩路径</a></nav></header>${sections}<section id="mail"><h2>完成确认邮件 · 示例，未发送</h2>${email}</section></html>`);
+console.log(path.join(dir,'FINAL-review.html'));

@@ -1,5 +1,7 @@
 # Vocabulary Assessment — student summary and completion email v5
 
+Current final review: [question audit, objective student results and verification](ASSESSMENT-FINAL-REVIEW.md). The V5 feedback/advice design below is historical and is superseded by the final student-only score view.
+
 ## Current V5 (2026-12-11)
 
 See [V5 implementation, notification reliability and rollout notes](ASSESSMENT-V5.md).

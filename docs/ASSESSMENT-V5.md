@@ -1,5 +1,7 @@
 # Vocabulary Assessment V5 — student summary and completion notification
 
+Current final review: [question audit, objective student results and verification](ASSESSMENT-FINAL-REVIEW.md). The V5 feedback/advice design below is historical and is superseded by the final student-only score view.
+
 Based on PR #26 head `dfd666a`; local checkout was clean. No assessment bank,
 question count, sampling, advancement, stopping or grading policy changed.
 Development is split into student projection/UI, completion notifications, and
