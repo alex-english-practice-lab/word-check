@@ -44,6 +44,7 @@ function renderQuestion(q,progress){
 }
 function renderSession(value){
  current=value;remember(value.id);content.replaceChildren();
+ panel.classList.toggle('assessment-summary-mode',value.status==='completed'&&Boolean(value.completedAt&&value.report));
  if(value.status==='completed'&&value.completedAt&&value.report){content.append(root.WordAssessmentReport.renderStudentSummary(value.report),button('查看测试历史',intro,'assessmentHistory'));return}
  const progress=el('p',value.stage==='application'?`已提交 ${value.answered} 题 · 应用与词族确认 ${value.extensionAnswered+1} / ${value.extensionMax}`:value.stage==='adaptive'?`已提交 ${value.answered} 题 · 实时自适应 · 最多 ${value.maxCount} 题`:`已提交 ${value.answered} 题 · 旧版首轮 ${value.initialCount} 题 · 最多 ${value.maxCount} 题${value.stage==='followup'?' · 追加测试':''}`);progress.id='assessmentProgress';
  const word=renderQuestion(value.question,progress);
@@ -63,6 +64,7 @@ function renderSession(value){
  word.focus();
 }
 async function intro(){
+ panel.classList.remove('assessment-summary-mode');
  const run=++epoch;current=null;content.replaceChildren(el('p','正在读取测试范围…'));
  const who=identity();await who?.ready;
  config=await api('/api/assessment/config');if(run!==epoch)return;

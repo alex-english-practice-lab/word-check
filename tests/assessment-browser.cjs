@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('playwright');
 const {start}=require('./assessment-server.cjs');
 (async()=>{
- const fixture=await start();let browser;
+ const fixture=await start({mailMode:'retry'});let browser;
  try{
   browser=await chromium.launch({headless:true,...(process.env.WORD_CHECK_CHROMIUM?{executablePath:process.env.WORD_CHECK_CHROMIUM}:{})});
   const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -36,9 +36,9 @@ const {start}=require('./assessment-server.cjs');
    await page.getByRole('button',{name:'不认识 / 不确定',exact:true}).click();await page.locator('#assessmentSubmit').click();
    if(n<5)await page.locator('#assessmentProgress').filter({hasText:`已提交 ${n+1} 题`}).waitFor();
   }
-  await page.getByRole('heading',{name:'Vocabulary Assessment Report',exact:true}).waitFor();
-  assert.match(await page.locator('.assessment-report').innerText(),/IELTS 阅读词汇准备度/);
-  assert.match(await page.locator('.assessment-report').innerText(),/不外推英语总词族量/);
+  await page.getByRole('heading',{name:'你的词汇测评结果',exact:true}).waitFor();
+  assert.match(await page.locator('.assessment-student-summary').innerText(),/测评完成/);
+  assert.ok(!/Zipf|停止规则|词族配对/.test(await page.locator('.assessment-student-summary').innerText()));
   assert.equal(fixture.db.prepare('SELECT COUNT(*) n FROM student_records').get().n,0);
   assert.equal(fixture.db.prepare('SELECT COUNT(*) n FROM email_reports').get().n,0);
   assert.equal(fixture.db.prepare('SELECT COUNT(*) n FROM vocabulary_assessments WHERE completed_at IS NOT NULL').get().n,1);
@@ -46,7 +46,7 @@ const {start}=require('./assessment-server.cjs');
   await page.screenshot({path:'test-artifacts/assessment-report-mobile.png',fullPage:true});
   await page.setViewportSize({width:1280,height:900});await page.screenshot({path:'test-artifacts/assessment-report-desktop.png',fullPage:true});
   await page.locator('#assessmentHistory').click();await page.locator('#assessmentHistoryList').getByRole('button',{name:'查看报告'}).click();
-  await page.getByRole('heading',{name:'Vocabulary Assessment Report',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'你的词汇测评结果',exact:true}).waitFor();
   // A lost response exactly at promotion must restore the same next-tier item.
   await page.locator('#assessmentHistory').click();await page.locator('#assessmentStart').click();
   await page.locator('#assessmentWord').waitFor();await page.unroute('**/api/student/assessments/*/answers');
@@ -64,18 +64,19 @@ const {start}=require('./assessment-server.cjs');
    await page.locator('#assessmentPanel').getByRole('button',{name:q.options.find(o=>o.correct).text,exact:true}).click();
    await page.locator('#assessmentSubmit').click();
    if([3,15,17,27].includes(n)){
-    await page.locator('#assessmentMessage').filter({hasText:'重试'}).waitFor();await page.reload();
+    await page.locator('#assessmentMessage').filter({hasText:'重试'}).waitFor();
+    assert.equal(await page.locator('.assessment-student-summary').count(),0);
+    await page.reload();
     await page.locator('#assessmentHistoryList').getByRole('button',{name:n===27?'查看报告':'继续测试'}).first().click();
    }
    if(n<27)await page.locator('#assessmentProgress').filter({hasText:`已提交 ${n+1} 题`}).waitFor();
   }
-  await page.getByRole('heading',{name:'Vocabulary Assessment Report',exact:true}).waitFor();
-  const evidence=await page.locator('.assessment-report').innerText();assert.match(evidence,/已答 28 题/);assert.match(evidence,/本次样本未显示明显的词汇应用障碍/);assert.match(evidence,/词族配对表现/);assert.match(evidence,/优先练习/);assert.match(evidence,/不预测雅思分数/);assert.ok(!/约 \d+|猜测修正|抽样波动参考/.test(evidence));
-  await page.screenshot({path:'test-artifacts/assessment-promoted-desktop.png',fullPage:true});
-  assert.deepEqual(await page.locator('.assessment-report [data-section]').evaluateAll(nodes=>nodes.map(n=>n.dataset.section)),['readiness','recognition','application','priorities','scope']);
-  assert.ok(await page.locator('[data-section="recognition"] table').isVisible());
-  assert.equal(await page.locator('[data-section="recognition"] tbody tr').count(),4);
-  await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'test-artifacts/assessment-readiness-mobile.png',fullPage:true});
+  await page.getByRole('heading',{name:'你的词汇测评结果',exact:true}).waitFor();
+  const evidence=await page.locator('.assessment-student-summary').innerText();assert.match(evidence,/不能单独预测雅思成绩/);assert.match(evidence,/这次的表现/);assert.ok(!/Zipf|判定阈值|ruleSnapshot|词汇差|不够用/.test(evidence));
+  assert.deepEqual(await page.locator('.assessment-summary-stats dd').allTextContents(),['28','16/16','6/6']);
+  fs.mkdirSync('test-artifacts/v5',{recursive:true});
+  await page.screenshot({path:'test-artifacts/v5/student-desktop.png',fullPage:true});
+  await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'test-artifacts/v5/student-mobile.png',fullPage:true});
   await page.setViewportSize({width:1280,height:900});
   assert.equal(fixture.db.prepare('SELECT COUNT(*) n FROM student_records').get().n,0);
   await page.setExtraHTTPHeaders({'Cf-Access-Jwt-Assertion':fixture.teacherToken});
@@ -84,7 +85,13 @@ const {start}=require('./assessment-server.cjs');
   await page.locator('#teacherAssessments summary').filter({hasText:'已完成'}).first().click();
   await page.locator('#teacherAssessments .assessment-report').first().waitFor({state:'visible'});
   assert.match(await page.locator('#teacherAssessments').innerText(),/IELTS 阅读词汇准备度/);
-  assert.equal(await page.locator('#teacherAssessments .assessment-report').first().innerText(),evidence);
+  const full=page.locator('#teacherAssessments .assessment-report').first();
+  assert.ok(await full.locator('[data-section="recognition"] table').isVisible());
+  assert.deepEqual(await full.locator('[data-section]').evaluateAll(nodes=>nodes.map(n=>n.dataset.section)),['readiness','recognition','application','priorities','scope']);
+  assert.match(await full.innerText(),/快速识别 16 题 \+ 应用 6 题 \+ 词族 6 题/);
+  assert.match(await page.locator('.assessment-notification-status').first().innerText(),/Retry Pending/);assert.equal(fixture.mailRequests.length,2);
+  await page.screenshot({path:'test-artifacts/v5/teacher-desktop.png',fullPage:true});
+  await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:'test-artifacts/v5/teacher-mobile.png',fullPage:true});await page.setViewportSize({width:1280,height:900});
   await page.locator('.assessment-teacher-review > summary').first().click();
   await page.locator('.assessment-teacher-review').first().getByText(/学生选择：/).first().waitFor();
   assert.equal(await page.locator('.assessment-teacher-review').first().locator('ol > li').count(),28);

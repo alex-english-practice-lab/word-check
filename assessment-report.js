@@ -112,10 +112,10 @@ function renderReview(review){
 function renderStudentSummary(summary){
  const box=el('div');box.className='assessment-student-summary';
  if(summary?.view!=='student-summary-v1'||!summary.completedAt){box.append(el('p','正在确认保存结果，请恢复服务器进度。'));return box}
- box.append(el('h2','你的词汇测评结果'),el('h3','测评完成！'),el('p','你的答案已经保存，老师可以查看本次结果。'));
+ box.append(el('h1','你的词汇测评结果'),el('h2','测评完成！'),el('p','你的答案已经保存，老师可以查看本次结果。'));
  const stats=el('dl');stats.className='assessment-summary-stats';
  for(const [label,value] of [['完成题数',summary.total],['词汇识别',summary.recognition.correct+'/'+summary.recognition.answered],['词汇应用',summary.application?summary.application.correct+'/'+summary.application.answered:'未测试']]){const item=el('div');item.append(el('dt',label),el('dd',value));stats.append(item)}
- box.append(stats,el('p',summary.observationNote),el('h4','这次的表现'),el('p',summary.positive),el('h4','接下来可以练什么？'),el('p',summary.nextStep));
+ box.append(stats,el('p',summary.observationNote),el('h3','这次的表现'),el('p',summary.positive),el('h3','接下来可以练什么？'),el('p',summary.nextStep));
  const note=el('p',summary.limitation);note.className='assessment-summary-note';box.append(note);return box;
 }
 root.WordAssessmentReport={render,renderTeacherReport:render,renderStudentSummary,reportView,recognitionProfile,renderReview};

@@ -21,7 +21,7 @@ const prefix=process.env.ASSESSMENT_CAPTURE||'after';
     }
    }correct();
   }
-  save();await page.locator('#assessmentResume').click();await page.locator('.assessment-report').waitFor();
+  save();await page.locator('#assessmentResume').click();await page.locator('.assessment-student-summary').waitFor();
   for(const [label,width,height] of [['desktop',1280,900],['mobile',390,844]]){await page.setViewportSize({width,height});await page.screenshot({path:`test-artifacts/v4/${prefix}-report-${label}.png`,fullPage:true})}
   if(prefix==='after'){
    const gallery=['context','paraphrase','collocation','family','report'].map(kind=>['desktop','mobile'].map(size=>'<section><h2>'+kind+' · '+size+'</h2><div class="pair">'+['before','after'].map(stage=>'<figure><figcaption>'+stage+'</figcaption><a href="'+stage+'-'+kind+'-'+size+'.png"><img loading="lazy" src="'+stage+'-'+kind+'-'+size+'.png" alt="'+stage+' '+kind+' '+size+'"></a></figure>').join('')+'</div></section>').join('')).join('');

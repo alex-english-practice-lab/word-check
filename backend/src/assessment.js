@@ -62,7 +62,9 @@ export async function submitAssessmentAnswer(db,studentId,id,input,{onCompleted}
     if(next===state)return view(row);
     const result=await db.prepare('UPDATE vocabulary_assessments SET state_json=?,revision=revision+1,completed_at=? WHERE id=? AND student_id=? AND revision=?')
       .bind(JSON.stringify(next),next.completedAt,id,studentId,row.revision).run();
-    if((result.meta?.changes??result.changes)===1){
+    // D1 may include the outbox trigger's insert in meta.changes. The guarded
+    // primary-key UPDATE can affect at most one assessment; any positive count wins.
+    if((result.meta?.changes??result.changes)>0){
       if(!state.report&&next.report&&onCompleted){try{await onCompleted(id)}catch{console.error('Assessment notification scheduling failed',id)}}
       return {...studentView(publicSession(id,next)),expiresAt:row.expires_at};
     }

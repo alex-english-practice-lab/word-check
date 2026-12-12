@@ -9,8 +9,9 @@ test('student summaries expose only actual counts and one action, without teache
 });
 test('feedback stays specific when good, honest with errors, and neutral for early or incomplete evidence',async()=>{
  const [S,rows]=await ready,summary=name=>{const r=rows.find(r=>r.name===name);return S.studentSummary(r.report,r.state.completedAt)};
- assert.match(summary('all_correct').positive,/语境词义和同义替换的两题都答对/);
- assert.match(summary('one_collocation_error').nextStep,/搭配/);
+ assert.match(summary('all_correct').positive,/语境词义和同义替换各有两道题，你都答对/);
+ assert.match(summary('one_collocation_error').nextStep,/一道常见搭配题没答对/);
+ assert.match(summary('application_difficulties').nextStep,/两道语境词义题都还没答对/);
  assert.match(summary('all_unknown').positive,/初步信息/);assert.match(summary('all_unknown').nextStep,/常见词/);
  assert.match(summary('family_incomplete').positive,/初步信息/);assert.match(summary('family_incomplete').nextStep,/补测/);
  assert.equal(summary('all_unknown').application.answered,3);assert.equal(summary('family_incomplete').total,25);

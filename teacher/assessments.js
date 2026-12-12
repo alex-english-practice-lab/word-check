@@ -21,10 +21,11 @@ async function load(reset){
   note.textContent='独立测评，不计入抽背统计。'+(!config?.enabled?'完成邮件：Disabled · 未启用。':!config.configured?'完成邮件：Not Configured · 配置未完整。':'完成邮件已配置；每条记录的通知状态独立显示。');
   data.assessments.forEach(row=>{
    const details=document.createElement('details'),summary=document.createElement('summary');
-   summary.textContent=new Date(row.startedAt).toLocaleString('zh-CN')+' · '+(row.report?'已完成':'未完成 · 已答 '+row.answered+' 题');details.append(summary);
+   const when=new Date(row.completedAt||row.startedAt).toLocaleString('zh-CN');
+   summary.textContent=row.report?'已完成 · '+when:'未完成 · 开始于 '+when+' · 已答 '+row.answered+' 题';details.append(summary);
    const delivery=document.createElement('p');delivery.className='assessment-notification-status';
    delivery.textContent='教师通知：'+({pending:'Pending · 等待发送',sent:'Sent · 邮件服务已接受',retry_pending:'Retry Pending · 失败后等待重试',needs_review:'Failed · 幂等窗口已过，需人工核查',disabled:'Disabled · 未启用',not_configured:'Not Configured · 配置未完整',historical:'历史记录 · 不自动补发',not_due:'测评尚未完成，未创建通知'}[row.notification?.status]||'状态暂不可用');
-   if(row.notification?.emailSentAt)delivery.textContent+=' · '+new Date(row.notification.emailSentAt).toLocaleString('zh-CN');
+   if(row.notification?.emailSentAt)delivery.textContent+=' · 邮件服务接收时间 '+new Date(row.notification.emailSentAt).toLocaleString('zh-CN');
    details.append(delivery);
    if(row.report){
     details.append(root.WordAssessmentReport.renderTeacherReport(row.report));

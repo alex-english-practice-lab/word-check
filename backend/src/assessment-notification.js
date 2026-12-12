@@ -26,7 +26,7 @@ export function buildAssessmentEmail(row){
 export async function deliverAssessmentNotification(env,assessmentId,{fetcher=fetch,clock=()=>Date.now()}={}){
  const config=emailReportConfiguration(env);if(!config.configured)return {status:config.enabled?'not_configured':'disabled'};
  const time=new Date(clock()).toISOString(),token=crypto.randomUUID(),lease=new Date(clock()+120000).toISOString();
- const claimed=await env.DB.prepare("UPDATE assessment_notification_outbox SET status='sending',attempts=attempts+1,lease_token=?,lease_until=?,updated_at=? WHERE assessment_id=? AND notification_type='completion-v1' AND ((status='pending' AND next_attempt_at<=?) OR (status='sending' AND lease_until<=?))")
+ const claimed=await env.DB.prepare("UPDATE assessment_notification_outbox SET status='sending',attempts=attempts+1,lease_token=?,lease_until=?,updated_at=? WHERE assessment_id=? AND notification_type='completion-v1' AND ((status='pending' AND (attempts=0 OR next_attempt_at<=?)) OR (status='sending' AND lease_until<=?))")
   .bind(token,lease,time,assessmentId,time,time).run();
  if(!changed(claimed)){const row=await env.DB.prepare("SELECT status FROM assessment_notification_outbox WHERE assessment_id=? AND notification_type='completion-v1'").bind(assessmentId).first();return {status:row?.status||'missing'}}
  const row=await env.DB.prepare('SELECT * FROM assessment_notification_outbox WHERE assessment_id=? AND lease_token=?').bind(assessmentId,token).first();
@@ -51,7 +51,7 @@ export async function deliverAssessmentNotification(env,assessmentId,{fetcher=fe
 }
 export async function processAssessmentNotifications(env,{fetcher=fetch,limit=10,clock=()=>Date.now()}={}){
  const config=emailReportConfiguration(env);if(!config.configured)return {processed:0,status:config.enabled?'not_configured':'disabled'};
- const time=new Date(clock()).toISOString(),rows=(await env.DB.prepare("SELECT assessment_id FROM assessment_notification_outbox WHERE (status='pending' AND next_attempt_at<=?) OR (status='sending' AND lease_until<=?) ORDER BY next_attempt_at LIMIT ?").bind(time,time,limit).all()).results;
+ const time=new Date(clock()).toISOString(),rows=(await env.DB.prepare("SELECT assessment_id FROM assessment_notification_outbox WHERE (status='pending' AND (attempts=0 OR next_attempt_at<=?)) OR (status='sending' AND lease_until<=?) ORDER BY next_attempt_at LIMIT ?").bind(time,time,limit).all()).results;
  const results=[];for(const row of rows){try{results.push(await deliverAssessmentNotification(env,row.assessment_id,{fetcher,clock}))}catch{console.error('Assessment notification queue unavailable',row.assessment_id)}}
  return {processed:results.length,sent:results.filter(x=>x.status==='sent').length};
 }

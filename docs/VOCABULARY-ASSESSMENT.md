@@ -1,4 +1,12 @@
-# Vocabulary Assessment — diagnostic evidence UI v4
+# Vocabulary Assessment — student summary and completion email v5
+
+## Current V5 (2026-12-11)
+
+See [V5 implementation, notification reliability and rollout notes](ASSESSMENT-V5.md).
+Students receive a server-projected short summary; teachers retain full V4 detail.
+A separate atomic outbox records new completion notifications and reuses Resend.
+Grading and question selection remain unchanged. Production deployment and actual
+mailbox integration are separate, not performed by the local development tests.
 
 ## Current V4 presentation (2026-12-11)
 
