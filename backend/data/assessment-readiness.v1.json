@@ -1,7 +1,7 @@
 {
-  "version": "ielts-application-families-pilot-1-display-2",
+  "version": "ielts-application-families-pilot-2-quality",
   "origin": "AI-assisted original editorial questions; no official IELTS or VST items copied",
-  "reviewStatus": "Editorially checked, not independently teacher-reviewed or calibrated",
+  "reviewStatus": "All 24 items received AI-assisted editorial semantic review; not independent human review or learner calibration",
   "scope": "Short written IELTS-style vocabulary applications and paired base/derived sense recognition; no audio or productive assessment",
   "contentLicense": "Original project content; no third-party test redistribution rights claimed",
   "references": [
@@ -27,7 +27,8 @@
         "范围",
         "时间"
       ],
-      "word": "impact"
+      "word": "impact",
+      "revision": 1
     },
     {
       "id": "app_1",
@@ -41,7 +42,8 @@
         "需要预约的",
         "完全免费的"
       ],
-      "word": "restricted"
+      "word": "restricted",
+      "revision": 1
     },
     {
       "id": "app_2",
@@ -55,7 +57,8 @@
         "暂时的",
         "相反的"
       ],
-      "word": "significant"
+      "word": "significant",
+      "revision": 1
     },
     {
       "id": "app_3",
@@ -69,7 +72,8 @@
         "最短的",
         "收费的"
       ],
-      "word": "alternative"
+      "word": "alternative",
+      "revision": 1
     },
     {
       "id": "app_4",
@@ -78,11 +82,12 @@
       "context": "The number of available rental homes declined over the decade.",
       "prompt": "哪句话保留了原句的意思？",
       "choices": [
-        "Fewer homes were available to rent after ten years.",
+        "At the end of the decade, fewer homes were available for rent than at the beginning.",
         "More people bought homes during the decade.",
         "The price of renting a home fell over ten years.",
         "The size of rental homes decreased during the decade."
-      ]
+      ],
+      "revision": 2
     },
     {
       "id": "app_5",
@@ -95,7 +100,8 @@
         "People must obtain permission to attend the workshop.",
         "Everyone is required to attend the workshop.",
         "Only selected people may attend the workshop."
-      ]
+      ],
+      "revision": 1
     },
     {
       "id": "app_6",
@@ -108,7 +114,8 @@
         "The results contradict the earlier research.",
         "The results were copied from the earlier research.",
         "The results replace all earlier research."
-      ]
+      ],
+      "revision": 1
     },
     {
       "id": "app_7",
@@ -121,20 +128,22 @@
         "The policy requires homes to produce more energy.",
         "The policy makes energy cheaper for every household.",
         "The policy has already stopped all household energy use."
-      ]
+      ],
+      "revision": 1
     },
     {
       "id": "app_8",
       "dimension": "collocation",
       "topic": "research",
-      "context": "The team will ___ research into urban air pollution.",
-      "prompt": "选出最自然、符合句意的搭配。",
+      "context": "The team plans to study urban air pollution.",
+      "prompt": "哪句话使用了表示“开展研究”的搭配，最符合这个计划？",
       "choices": [
-        "conduct",
-        "commit",
-        "compose",
-        "construct"
-      ]
+        "The team will conduct research into urban air pollution.",
+        "The team will fund research into urban air pollution.",
+        "The team will review research into urban air pollution.",
+        "The team will publish research into urban air pollution."
+      ],
+      "revision": 2
     },
     {
       "id": "app_9",
@@ -147,7 +156,8 @@
         "rise",
         "do",
         "take"
-      ]
+      ],
+      "revision": 1
     },
     {
       "id": "app_10",
@@ -160,7 +170,8 @@
         "make",
         "give",
         "hold"
-      ]
+      ],
+      "revision": 1
     },
     {
       "id": "app_11",
@@ -173,7 +184,8 @@
         "consume",
         "exhaust",
         "collect"
-      ]
+      ],
+      "revision": 1
     }
   ],
   "families": [
@@ -197,7 +209,8 @@
             "公布",
             "收集",
             "预测"
-          ]
+          ],
+          "revision": 1
         },
         {
           "id": "family_analyse_derived",
@@ -210,7 +223,8 @@
             "结论",
             "建议",
             "预测"
-          ]
+          ],
+          "revision": 1
         }
       ]
     },
@@ -234,7 +248,8 @@
             "核实其来源",
             "记录其顺序",
             "扩大其范围"
-          ]
+          ],
+          "revision": 1
         },
         {
           "id": "family_interpret_derived",
@@ -247,7 +262,8 @@
             "对来源的核实",
             "对数量的估算",
             "对事实的否认"
-          ]
+          ],
+          "revision": 1
         }
       ]
     },
@@ -271,7 +287,8 @@
             "执行",
             "起草",
             "撤回"
-          ]
+          ],
+          "revision": 1
         },
         {
           "id": "family_assess_derived",
@@ -284,7 +301,8 @@
             "实施",
             "申请",
             "修改"
-          ]
+          ],
+          "revision": 1
         }
       ]
     },
@@ -308,7 +326,8 @@
             "关闭",
             "搬迁",
             "检查"
-          ]
+          ],
+          "revision": 1
         },
         {
           "id": "family_expand_derived",
@@ -321,7 +340,8 @@
             "暂停",
             "更换",
             "维修"
-          ]
+          ],
+          "revision": 1
         }
       ]
     },
@@ -345,7 +365,8 @@
             "储存",
             "生产",
             "运输"
-          ]
+          ],
+          "revision": 1
         },
         {
           "id": "family_consume_derived",
@@ -358,7 +379,8 @@
             "储存量",
             "生产量",
             "运输量"
-          ]
+          ],
+          "revision": 1
         }
       ]
     },
@@ -382,7 +404,8 @@
             "提出修改",
             "直接批准",
             "详细描述"
-          ]
+          ],
+          "revision": 1
         },
         {
           "id": "family_respond_derived",
@@ -395,10 +418,12 @@
             "目的",
             "内容",
             "时间"
-          ]
+          ],
+          "revision": 1
         }
       ]
     }
   ],
-  "displayVersion": 2
+  "displayVersion": 2,
+  "previousVersion": "ielts-application-families-pilot-1-display-2"
 }

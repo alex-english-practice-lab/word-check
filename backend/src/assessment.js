@@ -3,14 +3,14 @@ import frequencies from '../../data/assessment-frequency.v1.json' with {type:'js
 import independent from '../data/assessment-independent.v1.json' with {type:'json'};
 import independentFrequencies from '../data/assessment-independent-frequency.v1.json' with {type:'json'};
 import {InputError} from './identity.js';
-import {makeBank,addIndependentBank,metadata,begin,answer,publicSession,answerCount} from './assessment-core.js';
+import {makeBank,addIndependentBank,metadata,begin,answer,publicSession,answerCount,RECOGNITION_VERSION} from './assessment-core.js';
 import {studentSummary} from './assessment-summary.js';
 import {assessmentNotificationStates} from './assessment-notification.js';
 import {emailReportConfiguration} from './email-report.js';
 
 let bank;
 const getBank=()=>bank||(bank=addIndependentBank(makeBank(source,frequencies),independent,independentFrequencies));
-const version=frequencies.version+'+'+independent.version+'+'+independentFrequencies.version;
+const version=frequencies.version+'+'+RECOGNITION_VERSION+'+'+independent.version+'+'+independentFrequencies.version;
 const uuid=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 export const assessmentMetadata=()=>metadata(getBank(),version);
 async function rowFor(db,studentId,id){
@@ -42,7 +42,7 @@ export async function getAssessmentReview(db,studentId,id){
   const stages=state.recognition?[['recognition',state.recognition],['extension',state.extension]]:[['recognition',state]];
   const items=stages.flatMap(([stage,s])=>s.answers.map(a=>{
     const q=s.queue.find(q=>q.id===a.questionId);
-    return {stage,sourceId:q.sourceId,word:q.word||'',prompt:q.prompt||'选择最符合的中文释义',context:q.context||'',
+    return {stage,sourceId:q.sourceId,contentVersion:q.contentVersion||state.version,revision:q.revision||1,word:q.word||'',prompt:q.prompt||'选择最符合的中文释义',context:q.context||'',
       band:q.band||null,dimension:q.dimension||null,options:q.options.map(o=>o.text),
       selected:a.optionId===null?null:q.options.find(o=>o.id===a.optionId)?.text,
       correctAnswer:q.options.find(o=>o.correct)?.text,result:a.optionId===null?'unknown':a.correct?'correct':'wrong'};

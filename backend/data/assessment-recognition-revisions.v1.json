@@ -1,0 +1,347 @@
+{
+  "version": "recognition-quality-2",
+  "baseVersion": "recognition_v3_pilot:3 + daily-zipf-pilot-1",
+  "scope": "Assessment-only overlays; never mutate daily practice or historical snapshots",
+  "reviewStatus": "AI-assisted editorial semantic review; not independent human review or learner calibration",
+  "changes": [
+    {
+      "id": "r_260c5586274554",
+      "term": "diving",
+      "revision": 2,
+      "context": "She won a medal in the Olympic diving competition.",
+      "reason": "Olympic competition selects springboard/platform sport, not underwater activity.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_1ebc1c6794b2c3",
+      "term": "plain",
+      "revision": 2,
+      "context": "The village stands on a wide, flat plain.",
+      "reason": "Landform selected by stands on and wide flat, not adjective plain.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_2fcdb795980135",
+      "term": "fly",
+      "revision": 2,
+      "context": "A fly landed on the food.",
+      "reason": "Count noun landing on food excludes the verb fly.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_9858804a16d679",
+      "term": "seal",
+      "revision": 2,
+      "context": "A seal swam beside the boat.",
+      "reason": "Living swimmer excludes stamp/closure/sealing.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_ad0c2826c6260c",
+      "term": "coach",
+      "revision": 2,
+      "context": "We travelled between the two cities by coach.",
+      "reason": "Intercity travel selects passenger vehicle; Chinese bus distractor remains city service.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_29796f3c704ade",
+      "term": "train",
+      "revision": 2,
+      "context": "The train arrived at the station.",
+      "reason": "Arrival at station selects rail vehicle, not training.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_1a182002348ca7",
+      "term": "squash",
+      "revision": 2,
+      "context": "They play squash on an indoor court.",
+      "reason": "Playing on court selects sport, not food or compression.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_4152add36cfb14",
+      "term": "cricket",
+      "revision": 2,
+      "context": "They play cricket at the sports club.",
+      "reason": "Sports-club play selects sport, not insect.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_881349d06eba60",
+      "term": "bear",
+      "revision": 2,
+      "context": "A bear walked through the forest.",
+      "reason": "Animal walking in forest excludes tolerate/carry.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_4c10400cab5d31",
+      "term": "python",
+      "revision": 2,
+      "context": "The python lay beside its eggs.",
+      "reason": "Egg-laying animal excludes programming language.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_9bfac2caa8efd5",
+      "term": "fencing",
+      "revision": 2,
+      "context": "She won a medal in fencing.",
+      "reason": "Medal selects sport, not boundary fence.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_cf6b177353745e",
+      "term": "curling",
+      "revision": 2,
+      "context": "Our team won the curling match on the ice.",
+      "reason": "Team match on ice selects sport, not bending hair.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_763f2b3c8e5f45",
+      "term": "statistics",
+      "revision": 2,
+      "context": "She studies statistics at university.",
+      "reason": "University study specifies discipline, not numerical observations.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_bf4826cf33ae8e",
+      "term": "law",
+      "revision": 2,
+      "context": "He studies law at university.",
+      "reason": "University study selects law as discipline.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_22c8458f4baae8",
+      "term": "medicine",
+      "revision": 2,
+      "context": "She studies medicine at university.",
+      "reason": "University study selects medicine as discipline, not medication.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_40c092588bdfa2",
+      "term": "education",
+      "revision": 2,
+      "context": "She has a degree in education.",
+      "reason": "Degree specifies academic discipline.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_2f1d81c14d84cc",
+      "term": "finance",
+      "revision": 2,
+      "context": "She studies finance at university.",
+      "reason": "University study specifies academic discipline.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_38eadebddabf09",
+      "term": "management",
+      "revision": 2,
+      "context": "He studies management at university.",
+      "reason": "University study specifies academic discipline.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_4be9f3c10c07b1",
+      "term": "history",
+      "revision": 2,
+      "context": "She studies history at university.",
+      "reason": "University study specifies discipline, not personal past.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_7e0c29fa452938",
+      "term": "literature",
+      "revision": 2,
+      "context": "He studies literature at university.",
+      "reason": "University study selects literature, not product documentation.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_b923b3825a3924",
+      "term": "architecture",
+      "revision": 2,
+      "context": "She studies architecture at university.",
+      "reason": "University study selects discipline, not system architecture.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_e0d5d7259d7b56",
+      "term": "agriculture",
+      "revision": 2,
+      "context": "He studies agriculture at university.",
+      "reason": "University study supports the agricultural-science target.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_d077782e3ad0f4",
+      "term": "pyramid",
+      "revision": 2,
+      "context": "Draw a pyramid in the geometry exercise.",
+      "reason": "Geometry exercise specifies solid, not monument.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_ffd30a7f4a143a",
+      "term": "concrete",
+      "revision": 2,
+      "context": "The wall is made of concrete.",
+      "reason": "Material of wall excludes abstract/concrete adjective contrast.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_58c37097ae72fa",
+      "term": "glass",
+      "revision": 2,
+      "context": "The bottle is made of glass.",
+      "reason": "Material of bottle excludes drinking vessel.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_f0f2f16dca2c01",
+      "term": "square",
+      "revision": 2,
+      "context": "Draw a square on the paper.",
+      "reason": "Drawing specifies shape, not public square.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_663097e714de81",
+      "term": "country",
+      "revision": 2,
+      "context": "Japan is a country in Asia.",
+      "reason": "Named nation selects state, not countryside.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_7a642f8d943dbe",
+      "term": "bus",
+      "revision": 2,
+      "context": "The bus stops at every stop along this city route.",
+      "reason": "Local route with every stop distinguishes city bus from intercity coach.",
+      "severity": "Recommended"
+    },
+    {
+      "id": "r_9dce357966fdc8",
+      "term": "elk",
+      "revision": 2,
+      "context": "In American English, this animal is called an elk.",
+      "reason": "UK elk can mean moose (an existing distractor). Specify American usage and label the key 北美马鹿.",
+      "severity": "Blocking",
+      "correctText": "北美马鹿"
+    },
+    {
+      "id": "r_6c3201b556d78f",
+      "term": "equestrian",
+      "revision": 2,
+      "context": "She competes in equestrian events.",
+      "reason": "Adjective modifying events; correct translation must be 马术的 rather than a standalone sport noun.",
+      "severity": "Blocking",
+      "pos": "adjective",
+      "choices": [
+        "马术的",
+        "射箭的",
+        "击剑的",
+        "射击的"
+      ]
+    },
+    {
+      "id": "r_3069ed5f872027",
+      "term": "canoeing",
+      "revision": 2,
+      "severity": "Blocking",
+      "context": "They went canoeing on the lake.",
+      "replacements": {
+        "皮划艇运动": "帆板运动"
+      },
+      "reason": "Chinese 皮划艇 is an umbrella category that includes canoeing. Remove overlapping distractor; keep 划独木舟."
+    },
+    {
+      "id": "r_e0c3e39274db61",
+      "term": "sunny",
+      "revision": 2,
+      "severity": "Recommended",
+      "pos": "adjective",
+      "reason": "Correct part-of-speech metadata: weather adjective was incorrectly marked noun. No change to options or frequency."
+    },
+    {
+      "id": "r_21abc0eb8d7231",
+      "term": "cloudy",
+      "revision": 2,
+      "severity": "Recommended",
+      "pos": "adjective",
+      "reason": "Correct part-of-speech metadata: weather adjective was incorrectly marked noun. No change to options or frequency."
+    },
+    {
+      "id": "r_fb8fb91ff3966d",
+      "term": "rainy",
+      "revision": 2,
+      "severity": "Recommended",
+      "pos": "adjective",
+      "reason": "Correct part-of-speech metadata: weather adjective was incorrectly marked noun. No change to options or frequency."
+    },
+    {
+      "id": "r_18d438dabdb840",
+      "term": "windy",
+      "revision": 2,
+      "severity": "Recommended",
+      "pos": "adjective",
+      "reason": "Correct part-of-speech metadata: weather adjective was incorrectly marked noun. No change to options or frequency."
+    },
+    {
+      "id": "r_b8b503a48c0fbd",
+      "term": "snowy",
+      "revision": 2,
+      "severity": "Recommended",
+      "pos": "adjective",
+      "reason": "Correct part-of-speech metadata: weather adjective was incorrectly marked noun. No change to options or frequency."
+    },
+    {
+      "id": "r_d254de5eb4933f",
+      "term": "foggy",
+      "revision": 2,
+      "severity": "Recommended",
+      "pos": "adjective",
+      "reason": "Correct part-of-speech metadata: weather adjective was incorrectly marked noun. No change to options or frequency."
+    },
+    {
+      "id": "r_35b2cd3fad154e",
+      "term": "humid",
+      "revision": 2,
+      "severity": "Recommended",
+      "pos": "adjective",
+      "reason": "Correct part-of-speech metadata: weather adjective was incorrectly marked noun. No change to options or frequency."
+    },
+    {
+      "id": "r_180698fe103523",
+      "term": "dry",
+      "revision": 2,
+      "severity": "Recommended",
+      "pos": "adjective",
+      "reason": "Correct part-of-speech metadata: weather adjective was incorrectly marked noun. No change to options or frequency."
+    },
+    {
+      "id": "r_4c1029450b3e66",
+      "term": "stormy",
+      "revision": 2,
+      "severity": "Recommended",
+      "pos": "adjective",
+      "reason": "Correct part-of-speech metadata: weather adjective was incorrectly marked noun. No change to options or frequency."
+    },
+    {
+      "id": "r_46c6936aa74bbc",
+      "term": "freezing",
+      "revision": 2,
+      "severity": "Recommended",
+      "pos": "adjective",
+      "reason": "Correct part-of-speech metadata: weather adjective was incorrectly marked noun. No change to options or frequency."
+    }
+  ]
+}

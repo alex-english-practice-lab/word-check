@@ -1,7 +1,7 @@
 // Compose the frozen v2 adaptive engine with a brief application/family check.
 import * as adaptive from './assessment-adaptive-v2.js';
 import {extensionPlan,readinessReport,EXTENSION_VERSION,EXTENSION_POLICY} from './assessment-readiness.js';
-export {BANDS,POLICY,shuffle,makeBank,addIndependentBank} from './assessment-adaptive-v2.js';
+export {BANDS,POLICY,shuffle,makeBank,addIndependentBank,RECOGNITION_VERSION} from './assessment-adaptive-v2.js';
 export const ALGORITHM='adaptive-readiness-v3';
 // Immutable display-only fallback for v3 snapshots created before display v2.
 // Never parse a Chinese prompt or look up live bank answers to render old items.

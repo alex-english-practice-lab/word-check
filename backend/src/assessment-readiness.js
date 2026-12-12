@@ -31,7 +31,7 @@ export function extensionPlan({random=Math.random,idFactory=()=>crypto.randomUUI
  if(pools.some(p=>p.length!==EXTENSION_POLICY.perDimension))throw Error('Application pool overlaps selected families');
  const application=[];for(let n=0;n<EXTENSION_POLICY.perDimension;n++)for(const pool of pools)application.push({...pool[n],kind:'application'});
  const pairItems=role=>shuffle(families,random).map(f=>({...f.items.find(q=>q.role===role),kind:'family',familyId:f.id,familyHead:f.head}));
- const queue=[...application,...pairItems('base'),...pairItems('derived')].map(q=>({id:idFactory(),sourceId:q.id,kind:q.kind,
+ const queue=[...application,...pairItems('base'),...pairItems('derived')].map(q=>({id:idFactory(),sourceId:q.id,contentVersion:data.version,revision:q.revision||1,kind:q.kind,
   ...(q.dimension?{dimension:q.dimension}:{}),...(q.familyId?{familyId:q.familyId,familyHead:q.familyHead,role:q.role}:{}),
   displayVersion:2,displayKind:q.dimension==='paraphrase'?'paraphrase':q.dimension==='collocation'?'collocation':'context',
   prompt:q.prompt,context:q.context,...(q.word?{word:q.word}:{}),

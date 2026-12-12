@@ -1,5 +1,7 @@
 // Evidence-only adaptive pilot. Frequency is not calibrated item difficulty.
 import * as legacy from './assessment-legacy.js';
+import revisions from '../data/assessment-recognition-revisions.v1.json' with {type:'json'};
+export const RECOGNITION_VERSION=revisions.version;
 export const ALGORITHM = 'adaptive-evidence-v2';
 export const BANDS = legacy.BANDS;
 export const shuffle = legacy.shuffle;
@@ -14,7 +16,15 @@ function topic(category='') {
 }
 export function makeBank(source,frequencies) {
   const byId=new Map(source.questions.map(q=>[q.id,q]));
-  return legacy.makeBank(source,frequencies).map(q=>({...q,topic:topic(byId.get(q.id).category),pos:'noun',origin:'legacy-daily'}));
+  const overrides=new Map(revisions.changes.map(q=>[q.id,q]));
+  return legacy.makeBank(source,frequencies).map(q=>{
+    const change=overrides.get(q.id);
+    if(change&&change.term!==q.word)throw Error('Assessment revision target invalid');
+    return {...q,topic:topic(byId.get(q.id).category),pos:change?.pos||'noun',origin:'legacy-daily',
+      contentVersion:revisions.version,revision:change?.revision||1,...(change?.context?{context:change.context}:{}),
+      options:q.options.map(o=>({...o,text:change?.choices?change.choices[q.options.findIndex(x=>x.id===o.id)]:
+        o.id===q.correctId&&change?.correctText?change.correctText:change?.replacements?.[o.text]||o.text}))};
+  });
 }
 export function addIndependentBank(bank,source,frequencies) {
   const terms=new Set(bank.map(q=>q.word)),freq=new Map(frequencies.entries.map(e=>[e.term,e]));
@@ -24,7 +34,7 @@ export function addIndependentBank(bank,source,frequencies) {
     if(terms.has(q.term)||!f||f.id!==q.id||!Number.isFinite(f.zipf)||f.zipf<=0||!q.context||!q.topic||
       !['verb','adjective','abstract-noun'].includes(q.pos)||q.choices.length!==4||new Set(q.choices).size!==4)throw Error('Independent bank invalid');
     terms.add(q.term);
-    return {id:q.id,word:q.term,context:q.context,pos:q.pos,topic:q.topic,origin:source.version,
+    return {id:q.id,word:q.term,context:q.context,pos:q.pos,topic:q.topic,origin:source.version,contentVersion:source.version,revision:q.revision||1,
       band:BANDS.find(b=>f.zipf>=b.min).id,options:q.choices.map((text,i)=>({id:String(i),text})),correctId:'0'};
   });
   return [...bank,...extra];
@@ -43,7 +53,7 @@ export function metadata(bank,version) {
     ]};
 }
 function materialize(q,random,idFactory) {
-  return {id:idFactory(),sourceId:q.id,word:q.word,...(q.context?{context:q.context}:{}),pos:q.pos,topic:q.topic,band:q.band,
+  return {id:idFactory(),sourceId:q.id,contentVersion:q.contentVersion,revision:q.revision||1,word:q.word,...(q.context?{context:q.context}:{}),pos:q.pos,topic:q.topic,band:q.band,
     options:shuffle(q.options,random).map(o=>({id:idFactory(),text:o.text,correct:o.id===q.correctId}))};
 }
 // Frozen reserve order breaks ties reproducibly across refresh, retries and deploys.

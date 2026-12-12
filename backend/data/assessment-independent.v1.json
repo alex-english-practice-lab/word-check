@@ -1,8 +1,8 @@
 {
-  "version": "independent-senses-pilot-1",
+  "version": "independent-senses-pilot-2",
   "unit": "one lower-case word form, one tested sense",
   "contentOrigin": "AI-assisted original editorial items; no dictionary definitions or test questions copied",
-  "reviewStatus": "No independent teacher review or learner calibration",
+  "reviewStatus": "All 96 items received AI-assisted editorial semantic review; not independent human review or learner calibration",
   "questions": [
     {
       "id": "independent_know",
@@ -16,7 +16,8 @@
         "怀疑",
         "猜测"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_think",
@@ -30,7 +31,8 @@
         "记录",
         "争吵"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_want",
@@ -44,7 +46,8 @@
         "损坏",
         "借出"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_need",
@@ -58,7 +61,8 @@
         "提供",
         "节省"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_help",
@@ -72,7 +76,8 @@
         "阻止",
         "忽视"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_change",
@@ -86,7 +91,8 @@
         "隐藏",
         "预测"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_keep",
@@ -100,7 +106,8 @@
         "撕毁",
         "出售"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_seem",
@@ -114,7 +121,8 @@
         "假装",
         "保持"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_explain",
@@ -128,7 +136,8 @@
         "隐瞒",
         "执行"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_reduce",
@@ -142,7 +151,8 @@
         "承担",
         "估算"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_compare",
@@ -156,7 +166,8 @@
         "实施",
         "取消"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_protect",
@@ -170,7 +181,8 @@
         "检查",
         "销毁"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_improve",
@@ -184,7 +196,8 @@
         "购买",
         "宣传"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_allow",
@@ -198,7 +211,8 @@
         "要求",
         "强迫"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_refuse",
@@ -212,7 +226,8 @@
         "考虑",
         "转交"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_depend",
@@ -226,7 +241,8 @@
         "改变",
         "反映"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_infer",
@@ -240,7 +256,8 @@
         "抄录",
         "背诵"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_persist",
@@ -254,7 +271,8 @@
         "暂停",
         "转交"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_restrain",
@@ -268,7 +286,8 @@
         "解释",
         "掩饰"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_diminish",
@@ -282,7 +301,8 @@
         "反复",
         "扩大"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_reconcile",
@@ -296,7 +316,8 @@
         "罗列",
         "忽略"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_allocate",
@@ -310,7 +331,8 @@
         "冻结",
         "清点"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_scrutinize",
@@ -324,7 +346,8 @@
         "公开宣传",
         "彻底否决"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_obscure",
@@ -338,7 +361,8 @@
         "清晰概括",
         "明确强调"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_abrogate",
@@ -352,7 +376,8 @@
         "逐条解释",
         "暂缓讨论"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_gainsay",
@@ -366,7 +391,8 @@
         "转述或引用",
         "补充或扩展"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_inveigle",
@@ -380,7 +406,8 @@
         "惩罚",
         "警告"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_obfuscate",
@@ -394,7 +421,8 @@
         "使得到解决",
         "使更有说服力"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_reify",
@@ -403,12 +431,14 @@
       "topic": "cognition",
       "context": "The model can reify an abstract idea.",
       "choices": [
-        "使具体化",
-        "使合法化",
-        "使神圣化",
-        "使简单化"
+        "将抽象概念当作具体事物",
+        "将个别案例归纳为一般规则",
+        "将复杂概念简化为通俗说法",
+        "将未经证实的假设视为错误"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 2,
+      "previousVersion": "independent-senses-pilot-1"
     },
     {
       "id": "independent_adumbrate",
@@ -422,7 +452,8 @@
         "彻底否定",
         "严格执行"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_prevaricate",
@@ -436,7 +467,8 @@
         "明确地指控",
         "冷静地询问"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_excoriate",
@@ -450,7 +482,8 @@
         "秘密保护",
         "耐心安慰"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_good",
@@ -464,7 +497,8 @@
         "最终的",
         "私人的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_new",
@@ -478,7 +512,8 @@
         "昂贵的",
         "详细的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_small",
@@ -492,7 +527,8 @@
         "透明的",
         "坚硬的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_different",
@@ -506,7 +542,8 @@
         "成熟的",
         "错误的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_important",
@@ -520,7 +557,8 @@
         "定期的",
         "短暂的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_early",
@@ -534,7 +572,8 @@
         "乘客少的",
         "路程长的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_possible",
@@ -548,7 +587,8 @@
         "理想的",
         "最终的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_sure",
@@ -562,7 +602,8 @@
         "失望的",
         "生气的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_careful",
@@ -576,7 +617,8 @@
         "大声的",
         "重复的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_useful",
@@ -590,7 +632,8 @@
         "复杂的",
         "危险的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_familiar",
@@ -604,7 +647,8 @@
         "讨厌的",
         "保密的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_honest",
@@ -618,7 +662,8 @@
         "巧妙的",
         "含糊的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_narrow",
@@ -632,7 +677,8 @@
         "陡峭的",
         "泥泞的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_equal",
@@ -646,7 +692,8 @@
         "稳定的",
         "独立的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_patient",
@@ -660,7 +707,8 @@
         "冷漠的",
         "骄傲的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_recent",
@@ -674,7 +722,8 @@
         "虚构的",
         "频繁的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_plausible",
@@ -683,12 +732,14 @@
       "topic": "certainty",
       "context": "That is a plausible explanation.",
       "choices": [
-        "貌似合理的",
+        "看起来合理可信的",
         "完全无关的",
         "极其详细的",
         "令人愤怒的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 2,
+      "previousVersion": "independent-senses-pilot-1"
     },
     {
       "id": "independent_reluctant",
@@ -702,7 +753,8 @@
         "有义务的",
         "迫不及待的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_coherent",
@@ -716,7 +768,8 @@
         "简短的",
         "独创的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_ambiguous",
@@ -730,7 +783,8 @@
         "有礼貌的",
         "有韵律的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_fragile",
@@ -744,7 +798,8 @@
         "秘密的",
         "复杂的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_obsolete",
@@ -758,7 +813,8 @@
         "损坏的",
         "借来的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_meticulous",
@@ -772,7 +828,8 @@
         "急于求成的",
         "自以为是的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_implicit",
@@ -781,12 +838,14 @@
       "topic": "communication",
       "context": "The criticism was implicit.",
       "choices": [
-        "含蓄的",
+        "隐含的；未明确表达的",
         "尖锐的",
         "公开的",
         "不公正的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 2,
+      "previousVersion": "independent-senses-pilot-1"
     },
     {
       "id": "independent_recondite",
@@ -800,7 +859,8 @@
         "激烈的",
         "肤浅的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_jejune",
@@ -814,7 +874,8 @@
         "大胆新颖的",
         "深刻犀利的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_pusillanimous",
@@ -828,7 +889,8 @@
         "冷酷残忍的",
         "虚荣浮夸的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_inchoate",
@@ -842,7 +904,8 @@
         "高度保密的",
         "彻底失败的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_contumacious",
@@ -856,7 +919,8 @@
         "诚实可信的",
         "多愁善感的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_perspicacious",
@@ -870,7 +934,8 @@
         "性格温顺的",
         "身手敏捷的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_ineffable",
@@ -884,7 +949,8 @@
         "虚假装出的",
         "意料之中的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_inveterate",
@@ -898,7 +964,8 @@
         "谨慎保守的",
         "偶尔参与的"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_idea",
@@ -912,7 +979,8 @@
         "承诺",
         "证据"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_reason",
@@ -926,7 +994,8 @@
         "时长",
         "地点"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_problem",
@@ -940,7 +1009,8 @@
         "结果",
         "约定"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_information",
@@ -954,7 +1024,8 @@
         "资金",
         "人手"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_chance",
@@ -968,7 +1039,8 @@
         "愿望",
         "能力"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_result",
@@ -982,7 +1054,8 @@
         "原因",
         "标准"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_hope",
@@ -996,7 +1069,8 @@
         "记忆",
         "信任"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_truth",
@@ -1010,7 +1084,8 @@
         "条件",
         "理由"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_evidence",
@@ -1024,7 +1099,8 @@
         "猜测",
         "建议"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_purpose",
@@ -1038,7 +1114,8 @@
         "路线",
         "费用"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_effort",
@@ -1052,7 +1129,8 @@
         "许可",
         "经验"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_benefit",
@@ -1066,7 +1144,8 @@
         "风险",
         "原因"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_freedom",
@@ -1080,7 +1159,8 @@
         "财富",
         "传统"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_advice",
@@ -1094,7 +1174,8 @@
         "许可",
         "保证"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_risk",
@@ -1108,7 +1189,8 @@
         "目的",
         "期限"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_trust",
@@ -1122,7 +1204,8 @@
         "习惯",
         "利益"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_uncertainty",
@@ -1136,7 +1219,8 @@
         "不耐烦",
         "不诚实"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_prejudice",
@@ -1150,7 +1234,8 @@
         "规则",
         "动机"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_integrity",
@@ -1164,7 +1249,8 @@
         "勤奋",
         "幽默"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_discrepancy",
@@ -1178,7 +1264,8 @@
         "重复",
         "遗漏"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_autonomy",
@@ -1192,7 +1279,8 @@
         "知名度",
         "稳定性"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_scarcity",
@@ -1206,7 +1294,8 @@
         "分配",
         "储存"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_resilience",
@@ -1220,7 +1309,8 @@
         "影响力",
         "吸引力"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_consensus",
@@ -1234,7 +1324,8 @@
         "结盟",
         "妥协方案"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_obduracy",
@@ -1248,7 +1339,8 @@
         "虚荣",
         "健忘"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_perfidy",
@@ -1262,7 +1354,8 @@
         "鲁莽冲动",
         "好逸恶劳"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_turpitude",
@@ -1276,7 +1369,8 @@
         "道德说教",
         "道德责任"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_probity",
@@ -1290,7 +1384,8 @@
         "资历",
         "品位"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_mendacity",
@@ -1304,7 +1399,8 @@
         "过度自信",
         "不善交际"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_aporia",
@@ -1318,7 +1414,8 @@
         "明确的结论",
         "实际的案例"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_quiddity",
@@ -1332,7 +1429,8 @@
         "历史来源",
         "实际用途"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     },
     {
       "id": "independent_vacillation",
@@ -1346,7 +1444,9 @@
         "强烈愤怒",
         "漫不经心"
       ],
-      "reviewStatus": "ai-authored-unvalidated-pilot"
+      "reviewStatus": "ai-authored-unvalidated-pilot",
+      "revision": 1
     }
-  ]
+  ],
+  "previousVersion": "independent-senses-pilot-1"
 }

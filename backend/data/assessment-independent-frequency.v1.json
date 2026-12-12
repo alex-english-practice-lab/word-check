@@ -7,7 +7,7 @@
   "attribution": "Robyn Speer; SUBTLEX authors Marc Brysbaert et al.; see docs/assessment-data/wordfreq-notice.txt",
   "unit": "corpus word form, not lemma or word family",
   "modifications": "Extracted English best Zipf scores for independently authored single-word items; no ranks or family memberships inferred",
-  "questionSourceSha256": "5cf74a0170809ce07686928104fea0cd5378a64ddc42fa90d4ce817e70ab36bc",
+  "questionSourceSha256": "81c0bd4f95c7d609003c85c0f60149248feaefbf121fa0c2666fa332c3f1799f",
   "entries": [
     {
       "id": "independent_know",
@@ -489,5 +489,6 @@
       "term": "vacillation",
       "zipf": 1.71
     }
-  ]
+  ],
+  "contentRevisionNote": "Question wording reviewed in independent-senses-pilot-2; term/ID list and all original wordfreq values unchanged. Hash refreshed for new question file; frequency data not regenerated."
 }
