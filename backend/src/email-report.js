@@ -11,6 +11,20 @@ export function emailReportConfiguration(env){
  const enabled=env.REPORT_EMAIL_ENABLED==='true',to=env.REPORT_TO_EMAIL||env.TEACHER_EMAIL||'',from=env.REPORT_FROM_EMAIL||DEFAULT_FROM;
  return {enabled,configured:enabled&&Boolean(env.RESEND_API_KEY&&to&&from),to,from};
 }
+// Shared provider transport for practice reports and assessment confirmations.
+export async function sendResendEmail(env,payload,idempotencyKey,{fetcher=fetch}={}){
+ const response=await fetcher('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json','Idempotency-Key':idempotencyKey},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
+ let result={};try{result=await response.json()}catch{}
+ if(!response.ok||typeof result.id!=='string')throw Error(result.message||`Resend HTTP ${response.status}`);
+ return result.id;
+}
+export function emailRetryAt(attempts,time=Date.now()){
+ const delay=Math.min(360,Math.max(5,2**Math.min(attempts,8)));return new Date(time+delay*60000).toISOString();
+}
+export function safeEmailError(error,env){
+ let message=clean(error?.message||error);if(env.RESEND_API_KEY)message=message.split(env.RESEND_API_KEY).join('[redacted]');
+ return message.replace(/Bearer\s+\S+/gi,'Bearer [redacted]').slice(0,500);
+}
 
 function completed(kind,payload){
  if(kind==='check')return payload?.attempt?.status==='completed';
@@ -72,13 +86,11 @@ export async function deliverEmailReport(env,key,{fetcher=fetch}={}){
  const row=await loadRow(env.DB,key);
  try{
   const report=buildEmailReport(row),idempotencyKey='word-check/'+await digest(`${row.student_id}/${row.kind}/${row.record_id}`);
-  const response=await fetcher('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json','Idempotency-Key':idempotencyKey},body:JSON.stringify({from:config.from,to:[config.to],subject:report.subject,text:report.text,html:report.html})});
-  let result={};try{result=await response.json()}catch{}
-  if(!response.ok||typeof result.id!=='string')throw Error(result.message||`Resend HTTP ${response.status}`);
-  const sent=now();await env.DB.prepare("UPDATE email_reports SET status='sent',provider_id=?,last_error=NULL,lease_until=NULL,sent_at=?,updated_at=? WHERE student_id=? AND kind=? AND record_id=? AND status='sending'").bind(result.id,sent,sent,row.student_id,row.kind,row.record_id).run();
-  return {status:'sent',providerId:result.id};
+  const providerId=await sendResendEmail(env,{from:config.from,to:[config.to],subject:report.subject,text:report.text,html:report.html},idempotencyKey,{fetcher});
+  const sent=now();await env.DB.prepare("UPDATE email_reports SET status='sent',provider_id=?,last_error=NULL,lease_until=NULL,sent_at=?,updated_at=? WHERE student_id=? AND kind=? AND record_id=? AND status='sending'").bind(providerId,sent,sent,row.student_id,row.kind,row.record_id).run();
+  return {status:'sent',providerId};
  }catch(error){
-  const attempts=Number(row?.attempts||0)+1,delay=Math.min(360,Math.max(5,2**Math.min(attempts,8))),retryAt=new Date(Date.now()+delay*60000).toISOString(),message=clean(error?.message||error).slice(0,500);
+  const attempts=Number(row?.attempts||0)+1,retryAt=emailRetryAt(attempts),message=safeEmailError(error,env);
   await env.DB.prepare("UPDATE email_reports SET status='pending',next_attempt_at=?,lease_until=NULL,last_error=?,updated_at=? WHERE student_id=? AND kind=? AND record_id=? AND status='sending'").bind(retryAt,message,now(),key.studentId,key.kind,key.recordId).run();
   console.error('Email report delivery failed',key.kind,key.recordId,message);
   return {status:'pending',error:message};

@@ -4,6 +4,40 @@
 .assessment-panel .p-options{margin:1rem 0}
 .assessment-panel .p-option{margin:0;min-height:52px}
 #assessmentWord{font-size:clamp(2rem,6vw,3.5rem);overflow-wrap:anywhere}
+#assessmentWord.assessment-sentence{font-size:clamp(1.4rem,3.2vw,2.15rem);line-height:1.45}
+#assessmentWord{margin:.8rem 0}.assessment-question-label{font-size:.8rem!important;font-weight:700;letter-spacing:.06em;color:#52647e;margin:1.4rem 0 .25rem}
+#assessmentProgress{color:#52647e;margin:.25rem 0 1rem;font-size:.9rem}
+#assessmentPrompt{margin:.75rem 0}.assessment-context{padding:1rem 1.25rem;background:#f4f7fb;border-left:3px solid #9aafd1;border-radius:6px;line-height:1.75;margin:1rem 0;overflow-wrap:anywhere}
+#assessmentPanel .p-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+#assessmentPanel .p-option{white-space:normal;overflow-wrap:anywhere;text-align:left;line-height:1.5;width:100%}
+#assessmentPanel .assessment-unknown{grid-column:1/-1;text-align:center}
+#assessmentPanel button:focus-visible{outline:3px solid #376ac6;outline-offset:3px}
+@media(max-width:700px){#assessmentPanel .p-options{grid-template-columns:1fr}}
 #assessmentMessage:empty{display:none}
 .assessment-report table{min-width:650px}
 .assessment-report details{margin-top:1.5rem}
+.assessment-scroll-hint{display:none}
+@media(max-width:700px){.assessment-scroll-hint{display:block}}
+.assessment-verdict{padding:1rem 1.25rem;border:1px solid #d9e2f4;border-radius:14px;background:#f4f7ff;margin:1rem 0}
+.assessment-verdict h3{font-size:1.35rem;margin:.5rem 0}
+.assessment-verdict[data-status="needs_support"]{background:#fff8ef;border-color:#ead5b6}
+.assessment-skill-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.assessment-skill{padding:1rem;border:1px solid #d9e2f4;border-radius:10px}
+.assessment-skill h4{margin:0}.assessment-skill p{margin:.5rem 0}
+.assessment-readiness li{line-height:1.75;margin:.6rem 0}
+@media(max-width:700px){.assessment-skill-grid{grid-template-columns:1fr}}
+.assessment-report-section{margin:2rem 0;padding-top:1.4rem;border-top:1px solid #dce3ee}
+.assessment-report-section h3{font-size:1.3rem;line-height:1.5}.assessment-report-section h4{margin:.8rem 0 .4rem}
+.assessment-observation{padding:1rem 1.25rem;border-left:3px solid #627ba1;background:#f8fafc}
+.assessment-path{display:grid;gap:.5rem;padding-left:1.5rem}
+.assessment-report th,.assessment-report td{padding:.8rem;vertical-align:top;text-align:left}
+.assessment-report .table-scroll{max-width:100%;overflow-x:auto}
+.assessment-readiness th{white-space:nowrap}.assessment-readiness td:first-child{min-width:8rem}
+.assessment-teacher-review{margin-top:1.5rem}.assessment-teacher-review li{padding:.7rem 0;border-bottom:1px solid #dce3ee;overflow-wrap:anywhere}
+.assessment-teacher-review pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem}
+.assessment-student-summary{max-width:760px;margin:1rem 0}.assessment-student-summary h1{font-size:1.6rem}.assessment-student-summary h2{color:#176b3a;font-size:1.3rem;margin:1rem 0 .5rem}
+#assessmentPanel.assessment-summary-mode>h1,#assessmentPanel.assessment-summary-mode #assessmentRecover{display:none}
+.assessment-student-summary h3{font-size:1rem;margin:1rem 0 .25rem}.assessment-student-summary p{margin:.4rem 0;line-height:1.65}
+.assessment-summary-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;margin:1rem 0;padding:1rem;background:#f4f7ff;border-radius:12px;text-align:center}
+.assessment-summary-stats dt{font-size:.85rem;color:#52647e}.assessment-summary-stats dd{margin:.4rem 0 0;font-size:1.6rem;font-weight:700}
+.assessment-student-summary .assessment-summary-note{margin-top:1.3rem;color:#52647e;font-size:.9rem}

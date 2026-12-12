@@ -1,0 +1,429 @@
+{
+  "version": "ielts-application-families-pilot-2-quality",
+  "origin": "AI-assisted original editorial questions; no official IELTS or VST items copied",
+  "reviewStatus": "All 24 items received AI-assisted editorial semantic review; not independent human review or learner calibration",
+  "scope": "Short written IELTS-style vocabulary applications and paired base/derived sense recognition; no audio or productive assessment",
+  "contentLicense": "Original project content; no third-party test redistribution rights claimed",
+  "references": [
+    {
+      "url": "https://ielts.org/take-a-test/your-results/ielts-scoring-in-detail",
+      "use": "Construct reference only, not a vocabulary cutoff or score conversion"
+    },
+    {
+      "url": "https://www.wgtn.ac.nz/lals/resources/paul-nations-resources/vocabulary-tests",
+      "use": "Distinguish size, levels and family knowledge; no test items imported"
+    }
+  ],
+  "applications": [
+    {
+      "id": "app_0",
+      "dimension": "context",
+      "topic": "environment",
+      "context": "The report describes the impact of traffic on local air quality.",
+      "prompt": "这里 impact 最接近哪个意思？",
+      "choices": [
+        "影响",
+        "来源",
+        "范围",
+        "时间"
+      ],
+      "word": "impact",
+      "revision": 1
+    },
+    {
+      "id": "app_1",
+      "dimension": "context",
+      "topic": "education",
+      "context": "Access to the laboratory is restricted during maintenance.",
+      "prompt": "这里 restricted 表示什么？",
+      "choices": [
+        "受到限制的",
+        "得到鼓励的",
+        "需要预约的",
+        "完全免费的"
+      ],
+      "word": "restricted",
+      "revision": 1
+    },
+    {
+      "id": "app_2",
+      "dimension": "context",
+      "topic": "research",
+      "context": "The researchers found a significant difference between the two groups.",
+      "prompt": "这里 significant 最接近哪个意思？",
+      "choices": [
+        "显著的",
+        "偶然的",
+        "暂时的",
+        "相反的"
+      ],
+      "word": "significant",
+      "revision": 1
+    },
+    {
+      "id": "app_3",
+      "dimension": "context",
+      "topic": "transport",
+      "context": "The city introduced an alternative route for cyclists.",
+      "prompt": "这里 alternative 最接近哪个意思？",
+      "choices": [
+        "可供替代的",
+        "必须使用的",
+        "最短的",
+        "收费的"
+      ],
+      "word": "alternative",
+      "revision": 1
+    },
+    {
+      "id": "app_4",
+      "dimension": "paraphrase",
+      "topic": "housing",
+      "context": "The number of available rental homes declined over the decade.",
+      "prompt": "哪句话保留了原句的意思？",
+      "choices": [
+        "At the end of the decade, fewer homes were available for rent than at the beginning.",
+        "More people bought homes during the decade.",
+        "The price of renting a home fell over ten years.",
+        "The size of rental homes decreased during the decade."
+      ],
+      "revision": 2
+    },
+    {
+      "id": "app_5",
+      "dimension": "paraphrase",
+      "topic": "education",
+      "context": "Attendance at the workshop is optional.",
+      "prompt": "哪句话保留了原句的意思？",
+      "choices": [
+        "People can choose whether to attend the workshop.",
+        "People must obtain permission to attend the workshop.",
+        "Everyone is required to attend the workshop.",
+        "Only selected people may attend the workshop."
+      ],
+      "revision": 1
+    },
+    {
+      "id": "app_6",
+      "dimension": "paraphrase",
+      "topic": "research",
+      "context": "The findings are consistent with those of an earlier study.",
+      "prompt": "哪句话保留了原句的意思？",
+      "choices": [
+        "The results agree with the earlier research.",
+        "The results contradict the earlier research.",
+        "The results were copied from the earlier research.",
+        "The results replace all earlier research."
+      ],
+      "revision": 1
+    },
+    {
+      "id": "app_7",
+      "dimension": "paraphrase",
+      "topic": "environment",
+      "context": "The policy aims to reduce household energy consumption.",
+      "prompt": "哪句话保留了原句的意思？",
+      "choices": [
+        "The policy is intended to help homes use less energy.",
+        "The policy requires homes to produce more energy.",
+        "The policy makes energy cheaper for every household.",
+        "The policy has already stopped all household energy use."
+      ],
+      "revision": 1
+    },
+    {
+      "id": "app_8",
+      "dimension": "collocation",
+      "topic": "research",
+      "context": "The team plans to study urban air pollution.",
+      "prompt": "哪句话使用了表示“开展研究”的搭配，最符合这个计划？",
+      "choices": [
+        "The team will conduct research into urban air pollution.",
+        "The team will fund research into urban air pollution.",
+        "The team will review research into urban air pollution.",
+        "The team will publish research into urban air pollution."
+      ],
+      "revision": 2
+    },
+    {
+      "id": "app_9",
+      "dimension": "collocation",
+      "topic": "health",
+      "context": "Poor ventilation can ___ a risk to health.",
+      "prompt": "选出最自然、符合句意的搭配。",
+      "choices": [
+        "pose",
+        "rise",
+        "do",
+        "take"
+      ],
+      "revision": 1
+    },
+    {
+      "id": "app_10",
+      "dimension": "collocation",
+      "topic": "transport",
+      "context": "The city plans to ___ measures to improve road safety.",
+      "prompt": "选出最自然、符合句意的搭配。",
+      "choices": [
+        "take",
+        "make",
+        "give",
+        "hold"
+      ],
+      "revision": 1
+    },
+    {
+      "id": "app_11",
+      "dimension": "collocation",
+      "topic": "resources",
+      "context": "The company must ___ its limited resources among the three projects.",
+      "prompt": "选出最自然、符合句意的搭配。",
+      "choices": [
+        "allocate",
+        "consume",
+        "exhaust",
+        "collect"
+      ],
+      "revision": 1
+    }
+  ],
+  "families": [
+    {
+      "id": "family_analyse",
+      "head": "analyse",
+      "members": [
+        "analyse",
+        "analysis"
+      ],
+      "definition": "One editorially specified base verb and its related derived noun, not a complete word family",
+      "items": [
+        {
+          "id": "family_analyse_base",
+          "role": "base",
+          "word": "analyse",
+          "context": "The researchers will analyse the survey results.",
+          "prompt": "句中这个词是什么意思？",
+          "choices": [
+            "分析",
+            "公布",
+            "收集",
+            "预测"
+          ],
+          "revision": 1
+        },
+        {
+          "id": "family_analyse_derived",
+          "role": "derived",
+          "word": "analysis",
+          "context": "The analysis was included in the final report.",
+          "prompt": "句中这个词是什么意思？",
+          "choices": [
+            "分析",
+            "结论",
+            "建议",
+            "预测"
+          ],
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "family_interpret",
+      "head": "interpret",
+      "members": [
+        "interpret",
+        "interpretation"
+      ],
+      "definition": "One editorially specified base verb and its related derived noun, not a complete word family",
+      "items": [
+        {
+          "id": "family_interpret_base",
+          "role": "base",
+          "word": "interpret",
+          "context": "How should we interpret these findings?",
+          "prompt": "句中这个词是什么意思？",
+          "choices": [
+            "解释其含义",
+            "核实其来源",
+            "记录其顺序",
+            "扩大其范围"
+          ],
+          "revision": 1
+        },
+        {
+          "id": "family_interpret_derived",
+          "role": "derived",
+          "word": "interpretation",
+          "context": "The article offers a different interpretation of the evidence.",
+          "prompt": "句中这个词是什么意思？",
+          "choices": [
+            "对含义的解释",
+            "对来源的核实",
+            "对数量的估算",
+            "对事实的否认"
+          ],
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "family_assess",
+      "head": "assess",
+      "members": [
+        "assess",
+        "assessment"
+      ],
+      "definition": "One editorially specified base verb and its related derived noun, not a complete word family",
+      "items": [
+        {
+          "id": "family_assess_base",
+          "role": "base",
+          "word": "assess",
+          "context": "The committee will assess the proposal.",
+          "prompt": "句中这个词是什么意思？",
+          "choices": [
+            "评估",
+            "执行",
+            "起草",
+            "撤回"
+          ],
+          "revision": 1
+        },
+        {
+          "id": "family_assess_derived",
+          "role": "derived",
+          "word": "assessment",
+          "context": "The assessment will be published next week.",
+          "prompt": "句中这个词是什么意思？",
+          "choices": [
+            "评估",
+            "实施",
+            "申请",
+            "修改"
+          ],
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "family_expand",
+      "head": "expand",
+      "members": [
+        "expand",
+        "expansion"
+      ],
+      "definition": "One editorially specified base verb and its related derived noun, not a complete word family",
+      "items": [
+        {
+          "id": "family_expand_base",
+          "role": "base",
+          "word": "expand",
+          "context": "The college plans to expand its library.",
+          "prompt": "句中这个词是什么意思？",
+          "choices": [
+            "扩大",
+            "关闭",
+            "搬迁",
+            "检查"
+          ],
+          "revision": 1
+        },
+        {
+          "id": "family_expand_derived",
+          "role": "derived",
+          "word": "expansion",
+          "context": "The expansion of the service will begin in July.",
+          "prompt": "句中这个词是什么意思？",
+          "choices": [
+            "扩展",
+            "暂停",
+            "更换",
+            "维修"
+          ],
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "family_consume",
+      "head": "consume",
+      "members": [
+        "consume",
+        "consumption"
+      ],
+      "definition": "One editorially specified base verb and its related derived noun, not a complete word family",
+      "items": [
+        {
+          "id": "family_consume_base",
+          "role": "base",
+          "word": "consume",
+          "context": "The new machines consume less fuel.",
+          "prompt": "句中这个词是什么意思？",
+          "choices": [
+            "消耗",
+            "储存",
+            "生产",
+            "运输"
+          ],
+          "revision": 1
+        },
+        {
+          "id": "family_consume_derived",
+          "role": "derived",
+          "word": "consumption",
+          "context": "Fuel consumption was measured throughout the trial.",
+          "prompt": "句中这个词是什么意思？",
+          "choices": [
+            "消耗量",
+            "储存量",
+            "生产量",
+            "运输量"
+          ],
+          "revision": 1
+        }
+      ]
+    },
+    {
+      "id": "family_respond",
+      "head": "respond",
+      "members": [
+        "respond",
+        "response"
+      ],
+      "definition": "One editorially specified base verb and its related derived noun, not a complete word family",
+      "items": [
+        {
+          "id": "family_respond_base",
+          "role": "base",
+          "word": "respond",
+          "context": "How did the residents respond to the proposal?",
+          "prompt": "句中这个词是什么意思？",
+          "choices": [
+            "作出回应",
+            "提出修改",
+            "直接批准",
+            "详细描述"
+          ],
+          "revision": 1
+        },
+        {
+          "id": "family_respond_derived",
+          "role": "derived",
+          "word": "response",
+          "context": "The response to the survey was unexpected.",
+          "prompt": "句中这个词是什么意思？",
+          "choices": [
+            "回应",
+            "目的",
+            "内容",
+            "时间"
+          ],
+          "revision": 1
+        }
+      ]
+    }
+  ],
+  "displayVersion": 2,
+  "previousVersion": "ielts-application-families-pilot-1-display-2"
+}
