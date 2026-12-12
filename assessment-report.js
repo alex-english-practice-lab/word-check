@@ -111,12 +111,14 @@ function renderReview(review){
 }
 function renderStudentSummary(summary){
  const box=el('div');box.className='assessment-student-summary';
- if(summary?.view!=='student-summary-v1'||!summary.completedAt){box.append(el('p','正在确认保存结果，请恢复服务器进度。'));return box}
- box.append(el('h1','你的词汇测评结果'),el('h2','测评完成！'),el('p','你的答案已经保存，老师可以查看本次结果。'));
+ if(!['student-summary-v1','student-summary-v2'].includes(summary?.view)||!summary.completedAt){box.append(el('p','正在确认保存结果，请恢复服务器进度。'));return box}
+ box.append(el('h1','你的词汇测评结果'),el('h2','测评完成！'));
  const stats=el('dl');stats.className='assessment-summary-stats';
  for(const [label,value] of [['完成题数',summary.total],['词汇识别',summary.recognition.correct+'/'+summary.recognition.answered],['词汇应用',summary.application?summary.application.correct+'/'+summary.application.answered:'未测试']]){const item=el('div');item.append(el('dt',label),el('dd',value));stats.append(item)}
- box.append(stats,el('p',summary.observationNote),el('h3','这次的表现'),el('p',summary.positive),el('h3','接下来可以练什么？'),el('p',summary.nextStep));
- const note=el('p',summary.limitation);note.className='assessment-summary-note';box.append(note);return box;
+ const f=summary.families;
+ const paired=f?(f.completed?`${f.bothRecognized}/${f.completed} 组两词均答对`:'尚无完整配对')+
+   (f.completed<f.planned?`（已完成 ${f.completed}/${f.planned} 组）`:''):summary.view==='student-summary-v2'?'本版本未测试':'本记录无配对统计';
+ const family=el('p','词族配对：'+paired);family.className='assessment-family-score';box.append(stats,family);return box;
 }
 root.WordAssessmentReport={render,renderTeacherReport:render,renderStudentSummary,reportView,recognitionProfile,renderReview};
 if(typeof module!=='undefined')module.exports=root.WordAssessmentReport;

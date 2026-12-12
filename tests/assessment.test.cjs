@@ -95,7 +95,7 @@ test('completion persists an immutable report, is independent of bank updates an
  const {DB,call}=await setup();try{
   const id=crypto.randomUUID();let state=(await call('/api/student/assessments','POST',{id})).data,last;
   while(!state.report){last={questionId:state.question.id,optionId:null};state=(await call('/api/student/assessments/'+id+'/answers','POST',last)).data}
-  assert.equal(state.report.estimatedRecognized,undefined);assert.equal(state.report.view,'student-summary-v1');assert.equal(state.status,'completed');assert.equal(state.question,null);
+  assert.equal(state.report.estimatedRecognized,undefined);assert.equal(state.report.view,'student-summary-v2');assert.equal(state.status,'completed');assert.equal(state.question,null);
   assert.deepEqual((await call('/api/student/assessments/'+id+'/answers','POST',last)).data,state);
   assert.deepEqual((await call('/api/student/assessments/'+id)).data,state);
   assert.equal((await call('/api/student/assessments')).data.assessments[0].report.total,6);

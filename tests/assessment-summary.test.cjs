@@ -1,19 +1,24 @@
 const test=require('node:test'),assert=require('node:assert/strict'),{scenarios}=require('./assessment-scenarios.cjs');
 const ready=Promise.all([import('../backend/src/assessment-summary.js'),scenarios()]);
-test('student summaries expose only actual counts and one action, without teacher diagnostics',async()=>{
+test('student objective counts agree with submitted answers and teacher report without diagnostics or advice',async()=>{
  const [S,rows]=await ready;
- for(const {state,report} of rows){const copy=structuredClone(report),s=S.studentSummary(report,state.completedAt),facts=S.assessmentFacts(report,state.completedAt);
-  assert.equal(s.total,facts.total);assert.deepEqual(s.recognition,facts.recognition);assert.deepEqual(s.application,facts.application);assert.equal(s.completedAt,state.completedAt);
-  assert.equal(typeof s.nextStep,'string');assert.ok(!/Zipf|掌握同义替换|词汇差|不够用|Band|非常好/.test(JSON.stringify(s)));assert.ok(!/"(bands|rules|ruleSnapshot|familyProfile|correctAnswer|readiness|priorities)"/.test(JSON.stringify(s)));assert.deepEqual(report,copy);
+ for(const {state,report} of rows){const copy=structuredClone(report),summary=S.studentSummary(report,state.completedAt),a=state.extension.answers;
+  const application=a.filter(x=>state.extension.queue.find(q=>q.id===x.questionId).kind==='application');
+  assert.deepEqual(Object.keys(summary).sort(),['view','completedAt','total','recognition','application','families'].sort());
+  assert.equal(summary.view,'student-summary-v2');assert.equal(summary.total,state.recognition.answers.length+a.length);
+  assert.deepEqual(summary.recognition,{answered:state.recognition.answers.length,correct:state.recognition.answers.filter(a=>a.correct).length});
+  assert.deepEqual(summary.application,{answered:application.length,correct:application.filter(a=>a.correct).length});
+  const pairs=state.extension.families.map(f=>state.extension.queue.filter(q=>q.familyId===f.id).map(q=>a.find(a=>a.questionId===q.id)));
+  assert.equal(summary.families.completed,pairs.filter(p=>p.every(Boolean)).length);assert.equal(summary.families.bothRecognized,pairs.filter(p=>p.every(a=>a?.correct)).length);assert.equal(summary.families.planned,pairs.length);
+  assert.deepEqual(summary.families,{bothRecognized:report.familyProfile.bothRecognized,completed:report.familyProfile.completed,planned:report.familyProfile.planned});assert.deepEqual(report,copy);
  }
 });
-test('feedback stays specific when good, honest with errors, and neutral for early or incomplete evidence',async()=>{
+test('early and incomplete family counts distinguish completed from planned, and unfinished reports never show success',async()=>{
  const [S,rows]=await ready,summary=name=>{const r=rows.find(r=>r.name===name);return S.studentSummary(r.report,r.state.completedAt)};
- assert.match(summary('all_correct').positive,/语境词义和同义替换各有两道题，你都答对/);
- assert.match(summary('one_collocation_error').nextStep,/一道常见搭配题没答对/);
- assert.match(summary('application_difficulties').nextStep,/两道语境词义题都还没答对/);
- assert.match(summary('all_unknown').positive,/初步信息/);assert.match(summary('all_unknown').nextStep,/常见词/);
- assert.match(summary('family_incomplete').positive,/初步信息/);assert.match(summary('family_incomplete').nextStep,/补测/);
+ assert.deepEqual(summary('all_correct').families,{bothRecognized:3,completed:3,planned:3});
+ assert.deepEqual(summary('all_unknown').families,{bothRecognized:0,completed:0,planned:3});
+ assert.deepEqual(summary('family_incomplete').families,{bothRecognized:0,completed:0,planned:3});
+ assert.deepEqual(summary('family_partly_completed').families,{bothRecognized:0,completed:2,planned:3});
  assert.equal(summary('all_unknown').application.answered,3);assert.equal(summary('family_incomplete').total,25);
  assert.equal(S.studentSummary(null,null),null);assert.equal(S.studentSummary(rows[0].report,null),null);
 });

@@ -12,6 +12,16 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),{sta
   assert.equal(await page.locator('#assessmentPanel .p-option').first().getAttribute('aria-pressed'),'true');
   assert.equal(JSON.parse(fixture.db.prepare('SELECT state_json FROM vocabulary_assessments').get().state_json).recognition.answers.length,0);
   const C=await import('../backend/src/assessment-core.js');const row=fixture.db.prepare('SELECT * FROM vocabulary_assessments').get();let s=JSON.parse(row.state_json);
+  // Assessment-only sense contexts must reach the actual student screen.
+  const frozen=structuredClone(s);
+  for(const term of ['diving','plain','fly','seal','coach','train','squash']){
+   const q=[...frozen.recognition.queue,...frozen.recognition.reserve].find(q=>q.word===term);
+   const contextState=structuredClone(frozen);contextState.recognition.queue=[q];
+   fixture.db.prepare('UPDATE vocabulary_assessments SET state_json=? WHERE id=?').run(JSON.stringify(contextState),row.id);
+   await page.locator('#assessmentResume').click();await page.locator('#assessmentWord').filter({hasText:term}).waitFor();
+   assert.equal(await page.locator('.assessment-context').innerText(),q.context);
+  }
+  fixture.db.prepare('UPDATE vocabulary_assessments SET state_json=? WHERE id=?').run(JSON.stringify(frozen),row.id);
   const reviewUrl=fixture.origin+'/api/teacher/assessments/'+row.id+'?studentId=11111111-1111-4111-8111-111111111111';
   assert.equal((await page.request.get(reviewUrl)).status(),403);
   assert.equal((await page.request.get(reviewUrl,{headers:{'Cf-Access-Jwt-Assertion':fixture.teacherToken}})).status(),409);

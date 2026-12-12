@@ -8,6 +8,7 @@ async function scenarios(){
   ['one_collocation_error',(s,q)=>q.dimension==='collocation'&&s.extension.answers.length===2?false:true],
   ['application_difficulties',(s,q)=>q.kind==='application'?q.dimension==='paraphrase':true],
   ['family_incomplete',(s,q)=>q.kind==='family'?null:true],
+  ['family_partly_completed',(s,q)=>q.kind==='family'&&s.extension.answers.length>=8?null:true],
   ['foundation_conflict',s=>s.phase==='recognition'?null:true],
   ['all_unknown',()=>null],
   ['rare_mixed',(s,q)=>q.band==='rare'?s.recognition.answers.filter(a=>s.recognition.queue.find(q=>q.id===a.questionId).band==='rare').length%2===0:true],

@@ -31,7 +31,7 @@ async function main(){
    session=await call(url+'/answers',last);
    assert.deepEqual(await call(url+'/answers',last),session);
   }
-  assert.equal(session.report.total,6);assert.equal(session.report.view,'student-summary-v1');
+  assert.equal(session.report.total,6);assert.equal(session.report.view,'student-summary-v2');
   assert.deepEqual(await call(url),session);
   assert.equal((await call('/api/student/assessments')).assessments.length,1);
   const promotedId=crypto.randomUUID(),promotedUrl='/api/student/assessments/'+promotedId;

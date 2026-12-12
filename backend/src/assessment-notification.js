@@ -1,6 +1,6 @@
 import {digest} from './auth.js';
 import {emailReportConfiguration,sendResendEmail,emailRetryAt,safeEmailError} from './email-report.js';
-import {assessmentFacts,studentSummary} from './assessment-summary.js';
+import {assessmentFacts} from './assessment-summary.js';
 const changed=r=>r?.meta?.changes??r?.changes??0;
 const clean=x=>String(x??'').replace(/[\r\n\t]+/g,' ').trim();
 const escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9,16 +9,15 @@ export function completionTime(value,timeZone){
  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
 }
 export function buildAssessmentEmail(row){
- const report=JSON.parse(row.report_json),facts=assessmentFacts(report,row.completed_at),summary=studentSummary(report,row.completed_at),name=clean(row.student_name)||'学生';
+ const report=JSON.parse(row.report_json),facts=assessmentFacts(report,row.completed_at),name=clean(row.student_name)||'学生';
  const families=facts.families?(facts.families.completed?`${facts.families.bothRecognized}/${facts.families.completed} 组已完成配对两词均答对（计划 ${facts.families.planned} 组）`:`尚无已完成配对（计划 ${facts.families.planned} 组）`):'本版本未测试';
  const application=facts.application?`${facts.application.correct}/${facts.application.answered}`:'本版本未测试';
- const observation=report.application?report.application.map(d=>`${d.label} ${d.correct}/${d.n} 答对（计划 ${d.planned} 题，选错 ${d.n-d.correct-d.unknown}，不认识 ${d.unknown}）`).join('；')+'。未测题不计错，少量题目不能代表稳定掌握。':summary.positive;
  const subject=`[Word Check] Vocabulary Assessment 已完成 · ${name}`;
  const lines=['Vocabulary Assessment — Completion Confirmation',`学生：${name}`,'状态：Completed · 云端已保存',
   `完成时间（温哥华）：${completionTime(row.completed_at,'America/Vancouver')}`,
   `完成时间（北京时间）：${completionTime(row.completed_at,'Asia/Shanghai')}`,'',
   '测评摘要',`总题数：${facts.total}`,`词汇识别：${facts.recognition.correct}/${facts.recognition.answered}`,`词汇应用：${application}`,`词族配对：${families}`,'',
-  '初步观察：'+observation,'下一步：'+summary.nextStep,'','详细报告：请在 Word Check Teacher Dashboard 中查看。',`Assessment ID：${row.assessment_id}`,'',
+  '详细报告：请在 Word Check Teacher Dashboard 中查看。',`Assessment ID：${row.assessment_id}`,'',
   '本邮件仅用于确认测评完成，不预测雅思成绩。详细记录与统计以云端教师后台为准。'];
  return {subject,text:lines.join('\n'),html:'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><body style="font:16px Arial,sans-serif;color:#20304c;line-height:1.6"><main style="max-width:720px;margin:auto"><h1 style="font-size:22px">Vocabulary Assessment — Completion Confirmation</h1>'+lines.slice(1).map(line=>line?'<p>'+escape(line)+'</p>':'<hr>').join('')+'</main></body></html>'};
 }

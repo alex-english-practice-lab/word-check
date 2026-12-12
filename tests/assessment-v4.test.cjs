@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {reportView,recognitionProfile}=require('../assessment-report.js'),{scenarios}=require('./assessment-scenarios.cjs');
 const ready=scenarios();
-test('V4 retains original verdict thresholds and all nine simulated classifications',async()=>{
- const rows=await ready;assert.deepEqual(rows.map(x=>x.report.readiness.status),['enough','enough','needs_support','borderline','inconclusive','needs_support','enough','enough','enough']);
+test('V4 retains original verdict thresholds and all ten simulated classifications',async()=>{
+ const rows=await ready;assert.deepEqual(rows.map(x=>x.report.readiness.status),['enough','enough','needs_support','borderline','borderline','inconclusive','needs_support','enough','enough','enough']);
  const {READINESS_POLICY}=await import('../backend/src/assessment-readiness.js');
  assert.deepEqual(READINESS_POLICY,{minimumApplicationAnswers:3,weakApplicationRate:1/3,minimumFoundationAnswers:3,weakFoundationRate:1/3,enoughApplicationCorrect:5,enoughFamilies:2});
  assert.equal(rows.find(r=>r.name==='forty_four').report.questionCount,44);
