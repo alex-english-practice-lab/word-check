@@ -12,7 +12,7 @@ function database(){
   async all(){return {results:statement.all(...args)}},
   async run(){return {meta:{changes:statement.run(...args).changes}}}
  }}});
- return {prepare:wrap,async batch(statements){sqlite.exec('BEGIN');try{const results=[];for(const statement of statements)results.push(await statement.run());sqlite.exec('COMMIT');return results}catch(error){sqlite.exec('ROLLBACK');throw error}},close(){sqlite.close()}};
+ return {sqlite,prepare:wrap,async batch(statements){sqlite.exec('BEGIN');try{const results=[];for(const statement of statements)results.push(await statement.run());sqlite.exec('COMMIT');return results}catch(error){sqlite.exec('ROLLBACK');throw error}},close(){sqlite.close()}};
 }
 test('V3 seed is exact, idempotent and public versions omit drafts',async()=>{
  const api=await modulePromise,db=database();try{
@@ -163,4 +163,54 @@ test('local import extracts plain text, quoted CSV, TSV and V3 without executing
  assert.deepEqual(await read('a.txt','well-being – 幸福'),[['well-being','幸福']]);
  assert.deepEqual(await read('a.json','{"entries":[{"term_en":"word","sections":["topic"]}]}'),[['term_en','sections'],['word','topic']]);
  await assert.rejects(read('a.csv','"abc'));
+});
+
+test('topic tree is lossless, deduplicates IDs within each level and flags unmapped sections',async()=>{
+ const {topicIndex,review}=await import('../backend/src/daily-topics.js');
+ const original=require('../data/daily_v3_master.json').entries;
+ const before=JSON.stringify(original),index=topicIndex(original);
+ assert.equal(index.groups.length,10);
+ assert.deepEqual(new Set(index.groups.flatMap(g=>g.children.flatMap(c=>c.ids))),new Set(original.map(w=>w.id)));
+ assert.equal(JSON.stringify(original),before);
+ assert.equal(index.mapping.filter(m=>m.target===review).length,0);
+ const mixed=topicIndex([{id:'w',sections:['地貌｜Landforms','地貌','大洋','球拍运动','新分类','高频动作 Verbs']}]);
+ assert.equal(mixed.groups[0].count,1);
+ assert.equal(mixed.groups[0].children.length,2);
+ assert.equal(mixed.groups[2].count,1);
+ assert.equal(mixed.groups.at(-1).name,review);
+ assert.deepEqual(mixed.labels.w,['词性 · 动词']);
+ assert.equal(mixed.total,1);
+});
+test('topic-only merge, publish and rollback preserve links, student history, IDs and answers',async()=>{
+ const api=await modulePromise,db=database(),owner='teacher@example.test';
+ try{
+  for(const file of ['0001_students.sql','0002_assignments_records.sql'])
+   db.sqlite.exec(readFileSync(resolve(__dirname,'../backend/migrations',file),'utf8'));
+  db.sqlite.exec(`INSERT INTO students VALUES ('s','Student','active','then','then');
+   INSERT INTO assignments VALUES ('job','token','s','preset','then','later');
+   INSERT INTO student_records VALUES ('s','daily','record','{"wrong":["item"],"score":1}','hash','then','job');`);
+  const history=()=>db.sqlite.prepare('SELECT * FROM student_records JOIN assignments ON assignment_id=id').all();
+  const snapshot=history();
+  const seed=await api.initializeDaily(db,owner),old=await api.publicRelease(db,seed.releaseId);
+  const view=await api.teacherDaily(db),word=view.words.find(w=>w.id===view.questions[0].word_id);
+  const choices=view.topicIndex.choices;
+  const target=choices.find(t=>!view.topicIndex.groups.some(g=>g.children.some(c=>g.name+' / '+c.title===t&&c.ids.includes(word.id))));
+  const {id}=await api.createDailyDraft(db,owner);
+  const rows=[{term:word.term_en,meaning:word.meaning_zh,section:target}];
+  const merge=params=>api.mergeDaily(db,id,owner,{rows,link:true,...params});
+  assert.equal((await merge({revision:0})).count,1);
+  await merge({revision:0,save:true,count:1});
+  assert.equal((await merge({revision:1})).count,0);
+  assert.equal((await api.previewDailyDraft(db,id,owner)).newWords,0);
+  const next=await api.publishDaily(db,id,owner,{revision:1,note:'link',requestId:crypto.randomUUID()});
+  const data=await api.publicRelease(db,next.releaseId);
+  assert.deepEqual(data.recognition,old.recognition);
+  const ids=release=>release.master.entries.map(w=>[w.id,w.senses.map(s=>s.id)]);
+  assert.deepEqual(ids(data),ids(old));
+  assert.ok(data.master.entries.find(w=>w.id===word.id).sections.includes(target));
+  assert.deepEqual(history(),snapshot);
+  const restored=await api.restoreDaily(db,seed.releaseId,owner,{baseReleaseId:next.releaseId,note:'restore',requestId:crypto.randomUUID()});
+  assert.equal((await api.publicRelease(db,restored.releaseId)).digest,old.digest);
+  assert.deepEqual(history(),snapshot);
+ }finally{db.close()}
 });

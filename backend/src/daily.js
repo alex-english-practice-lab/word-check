@@ -1,3 +1,4 @@
+import {topicIndex,associated,destination} from './daily-topics.js';
 import masterBaseline from '../../data/daily_v3_master.json' with {type:'json'};
 import recognitionBaseline from '../../data/recognition_v3_pilot.json' with {type:'json'};
 import {InputError} from './identity.js';
@@ -101,7 +102,7 @@ export async function teacherDaily(db){
  const current=await currentDaily(db);if(!current.enabled)return current;
  const data=await release(db,current.releaseId),words=data.master.entries,questions=data.recognition.questions;
  const covered=new Set(questions.filter(q=>!q.disabled).map(q=>q.word_id));
- return {...current,topics:data.master.original_sections,words:words.filter(w=>!w.archived),archived:words.filter(w=>w.archived),questions,withoutQuestion:words.filter(w=>!w.archived&&!covered.has(w.id)).length};
+ return {...current,topics:data.master.original_sections,topicIndex:topicIndex(words.filter(w=>!w.archived)),words:words.filter(w=>!w.archived),archived:words.filter(w=>w.archived),questions,withoutQuestion:words.filter(w=>!w.archived&&!covered.has(w.id)).length};
 }
 export async function createDailyDraft(db,owner){
  const h=await head(db);if(!h)fail('请先初始化 V3 词库',409);
@@ -232,7 +233,7 @@ export async function mergeDaily(db,id,owner,input){
  const terms=draftIndex(base.master.entries,changes),rows=[];
  for(const [i,row] of input.rows.entries()){
   const term=clean(row?.term),meaning=clean(row?.meaning),section=clean(row?.section);
-  const report={line:i+1,term,meaning,section};rows.push(report);
+  const report={line:i+1,term,meaning,section,target:destination(section)};rows.push(report);
   if(!term||!section||term.length>120||section.length>120||meaning.length>300||[term,meaning,section].some(x=>/^[=+@]|[\u0000-\u0008]/.test(x))){
    report.status='invalid';report.reason='英文或分类为空、字段过长或格式不安全';continue;
   }
@@ -244,7 +245,7 @@ export async function mergeDaily(db,id,owner,input){
   }
   if(word.archived){report.status='archived';report.reason='请在归档区恢复或跳过';continue}
   const conflict=meaning&&![word.meaning_zh,...(word.senses||[]).map(s=>s.meaning_zh)].some(m=>key(m)===key(meaning));
-  const link=!word.sections.some(s=>key(s)===key(section));
+  const link=!associated(word,section);
   report.current=word.meaning_zh;
   report.status=conflict?'conflict':link?'topic':'duplicate';
   if(conflict&&row.approveSense!==true)continue;

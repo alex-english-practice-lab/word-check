@@ -8,7 +8,7 @@ summary{cursor:pointer;font-weight:bold;padding:.6rem 0}
 .dashboard input,dialog input,select,textarea{max-width:100%;box-sizing:border-box}
 .dashboard button,dialog button{margin:.25rem;min-height:2.4rem;padding:.45rem .8rem}
 dialog{width:min(90vw,600px);box-sizing:border-box}dialog::backdrop{background:#10244d77}
-#draftChanges>div,#results>div,#topics details>div,#pasteResult p{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;border-bottom:1px solid #edf0fa;padding:.25rem}
+#draftChanges>div,#results>div,#topics .words>div,#pasteResult p{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;border-bottom:1px solid #edf0fa;padding:.25rem}
 #draftChanges button:first-of-type,#topics button,#results button{margin-left:auto}
 #draftChanges,#pasteResult,#results{max-height:45vh;overflow:auto}
 #impact,.notice{color:#264bb3;font-weight:600;overflow-wrap:anywhere}
@@ -16,23 +16,35 @@ dialog{width:min(90vw,600px);box-sizing:border-box}dialog::backdrop{background:#
 #status:empty,#error:empty{display:none}
 .tools{position:sticky;top:0;z-index:2}details{scroll-margin-top:200px}
 @media(max-width:650px){.tools{position:static}.dashboard{padding:.5rem}.dashboard button{font-size:.9rem}}
+#groups>details{border-bottom:1px solid #e4e9f4}
+#groups summary{padding:.8rem .25rem;line-height:1.5;overflow-wrap:anywhere}
+#groups details details{margin-left:1rem;color:#29478a}
+#topics .words>div{color:#182945;cursor:pointer;overflow-wrap:anywhere}
+#topics .words>div:hover{background:#f3f6ff}
+#topics small,#results small{color:#586d91;font-size:.82rem}
+#mappingList{max-height:50vh;overflow:auto;overflow-wrap:anywhere}
+#audit summary{color:#586d91;font-size:.92rem}
+#groups summary span{float:right;color:#566581;font-weight:400;font-size:.9rem}
+#results:empty{display:none}
+@media(max-width:650px){#groups details details{margin-left:.4rem}.tools{position:static}#groups summary span{float:none;margin-left:.5rem}}
 </style>
 <section class="panel tools"><div id="summary">正在加载…</div><button id="initialize" hidden>导入内置 V3 初始版</button>
 <input id="search" type="search" placeholder="搜索英文、中文或 Topic" aria-label="查词" style="width:100%;margin:.5rem 0">
 <button id="batch">批量添加</button><button id="upload">上传词库</button><button id="review">查看草稿 / 发布</button>
 <p id="status" role="status"></p><p id="error" class="error" role="alert"></p></section>
 <div id="results"></div>
-<details class="panel" id="topics"><summary>全部 Topic</summary><div id="groups"></div></details>
-<dialog id="editor"><form id="editForm" hidden><h3 id="editTitle">编辑词条</h3><input id="wordId" type="hidden"><p><label>英文 <input id="wordTerm" required maxlength="120"></label> <label>中文主释义 <input id="wordMeaning" required maxlength="300"></label></p><p><label>第一个义项 <input id="wordSense" required maxlength="300"></label> <span class="small">修改义项会暂停关联旧题，待复核后重新编题。</span></p><p><label>其他义项（每行一个）<textarea id="otherSenses" rows="3" style="width:100%"></textarea></label></p><p><label>分类（逗号分隔） <input id="wordSections" required ></label></p><p class="error" id="editError"></p><button type="submit">加入草稿</button> <button id="archive" type="button">归档词条</button> <button id="cancelEdit" type="button">取消</button></form></dialog>
+<section class="panel" id="topics" aria-label="分类浏览"><div id="groups"></div>
+<details id="audit"><summary>查看分类映射</summary><div id="mappingList"></div></details></section>
+<dialog id="editor"><form id="editForm" hidden><h3 id="editTitle">编辑词条</h3><input id="wordId" type="hidden"><p><label>英文 <input id="wordTerm" required maxlength="120"></label> <label>中文主释义 <input id="wordMeaning" required maxlength="300"></label></p><p><label>第一个义项 <input id="wordSense" required maxlength="300"></label> <span class="small">修改义项会暂停关联旧题，待复核后重新编题。</span></p><p><label>其他义项（每行一个）<textarea id="otherSenses" rows="3" style="width:100%"></textarea></label></p><p><label>原分类与标签（每行一项）<textarea id="wordSections" rows="3" required style="width:100%"></textarea></label></p><label>追加分类 <select id="editTopic"></select></label><p class="error" id="editError"></p><button type="submit">加入草稿</button> <button id="archive" type="button">归档词条</button> <button id="cancelEdit" type="button">取消</button></form></dialog>
 <details class="panel"><summary>已归档词条</summary><div id="archived"></div></details>
 <details class="panel" id="bulk"><summary>批量添加与上传合并</summary>
 <input id="file" type="file" accept=".xlsx,.txt,.csv,.tsv,.json">
 <div id="mapping" hidden>工作表 <select id="sheet"></select><label><input id="header" type="checkbox">首行为标题</label>
 <label>英文<select id="en"></select></label><label>中文<select id="zh"></select></label><label>Topic<select id="category"></select></label></div>
 <textarea id="paste" rows="5" style="width:100%" placeholder="每行英文 – 中文，或粘贴英文、中文、分类三列"></textarea>
-<label>默认 Topic <input id="defaultCategory" list="choices" maxlength="120" placeholder="选择或输入新分类"></label><datalist id="choices"></datalist>
+<label>默认 Topic <input id="defaultCategory" list="choices" maxlength="120" placeholder="搜索大 Topic 或二级分类"></label><datalist id="choices"></datalist>
 <label><input type="checkbox" id="force">统一使用默认 Topic</label>
-<label><input type="checkbox" id="link">为同义词追加 Topic 关联</label>
+<label><input type="checkbox" id="link">为已有词条追加新 Topic 关联</label>
 <button id="previewPaste">检查重复并预览</button>
 <p id="counts" class="notice"></p><div id="pasteResult"></div>
 <button id="addPaste" hidden>确认合并到草稿</button></details>
@@ -43,4 +55,4 @@ dialog{width:min(90vw,600px);box-sizing:border-box}dialog::backdrop{background:#
 <p id="impact" role="status"></p></details>
 <details class="panel"><summary>高级工具 · 手工补识别题</summary><section class="panel" style="padding:1.5rem"><h2>补识别题</h2><p>选择词条及义项，填写四个互不重复的中文选项。答案固定为第一项，学生端会打乱展示顺序。</p><form id="questionForm"><input id="questionId" type="hidden"><label>词条 <select id="questionWord"></select></label> <label>所测义项 <select id="questionSense"></select></label><p><label>正确答案 <input id="answer" required></label> <label>干扰项 1 <input class="distractor" required></label> <label>干扰项 2 <input class="distractor" required></label> <label>干扰项 3 <input class="distractor" required></label></p><button type="submit">预览并加入草稿</button> <button id="questionClear" type="button">清空</button></form><div id="questionPreview"></div><details><summary>现有题目与待复核题目</summary><div id="questionList"></div></details></section></details>
 <details class="panel"><summary>版本历史与恢复</summary><div id="history"></div></details></main>
-<script src="/teacher/import.js?v=2"></script><script src="/teacher/daily.js?v=2"></script></body></html>
+<script src="/teacher/import.js?v=2"></script><script src="/teacher/daily.js?v=3"></script></body></html>
