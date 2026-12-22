@@ -40,8 +40,8 @@
  }
  function renderSenses(){const word=state.view?.words.find(w=>w.id===$('questionWord').value);const previous=$('questionSense').value;$('questionSense').replaceChildren();for(const sense of word?.senses||[])$('questionSense').add(new Option(sense.meaning_zh,sense.id));if(word?.senses.some(x=>x.id===previous))$('questionSense').value=previous}
  function editQuestion(q){$('questionId').value=q.id;$('questionWord').value=q.word_id;renderSenses();$('questionSense').value=q.tested_sense_id;$('answer').value=q.options.find(o=>o.id===q.correct_option_id)?.text||'';const others=q.options.filter(o=>o.id!==q.correct_option_id);document.querySelectorAll('.distractor').forEach((input,i)=>input.value=others[i]?.text||'');$('questionForm').scrollIntoView({block:'center'})}
- function edit(word){state.editDraftIndex=null;$('editError').textContent='';$('editor').showModal();$('editForm').hidden=false;$('archive').hidden=false;$('wordId').value=word.id;$('editTitle').textContent='编辑 '+word.term_en;$('wordTerm').value=word.term_en;$('wordMeaning').value=word.meaning_zh;$('wordSections').value=word.sections.join(', ');$('wordSense').value=word.senses[0]?.meaning_zh||word.meaning_zh;$('otherSenses').value=word.senses.slice(1).map(s=>s.meaning_zh).join('\n');$('editForm').scrollIntoView({block:'nearest'})}
- function editDraftWord(index){const word=state.draft.changes[index].value;state.editDraftIndex=index;$('editError').textContent='';$('editor').showModal();$('editForm').hidden=false;$('archive').hidden=true;$('wordId').value='';$('editTitle').textContent='补充草稿 '+word.term_en;$('wordTerm').value=word.term_en;$('wordMeaning').value=word.meaning_zh||'';$('wordSections').value=word.sections?.join(', ')||'';$('wordSense').value=word.senses?.[0]?.meaning_zh||'';$('otherSenses').value=word.senses?.slice(1).map(s=>s.meaning_zh).join('\n')||'';$('editForm').scrollIntoView({block:'nearest'})}
+ function edit(word){state.editDraftIndex=null;$('editTopic').value='';$('editError').textContent='';$('editor').showModal();$('editForm').hidden=false;$('archive').hidden=false;$('wordId').value=word.id;$('editTitle').textContent='编辑 '+word.term_en;$('wordTerm').value=word.term_en;$('wordMeaning').value=word.meaning_zh;$('wordSections').value=word.sections.join('\n');$('wordSense').value=word.senses[0]?.meaning_zh||word.meaning_zh;$('otherSenses').value=word.senses.slice(1).map(s=>s.meaning_zh).join('\n');$('editForm').scrollIntoView({block:'nearest'})}
+ function editDraftWord(index){const word=state.draft.changes[index].value;state.editDraftIndex=index;$('editTopic').value='';$('editError').textContent='';$('editor').showModal();$('editForm').hidden=false;$('archive').hidden=true;$('wordId').value='';$('editTitle').textContent='补充草稿 '+word.term_en;$('wordTerm').value=word.term_en;$('wordMeaning').value=word.meaning_zh||'';$('wordSections').value=word.sections?.join('\n')||'';$('wordSense').value=word.senses?.[0]?.meaning_zh||'';$('otherSenses').value=word.senses?.slice(1).map(s=>s.meaning_zh).join('\n')||'';$('editForm').scrollIntoView({block:'nearest'})}
  async function refresh(){state.view=await api('');render();const history=await api('/releases');$('history').replaceChildren();for(const item of history.releases){
    const row=node('div',`${item.created_at} · ${item.id.slice(0,8)} · ${item.word_count} 词 / ${item.question_count} 题 · ${item.note}`);row.style.margin='.5rem 0';
    const exportButton=node('button','导出 JSON');exportButton.className='secondary';exportButton.type='button';exportButton.addEventListener('click',()=>exportRelease(item).catch(showError));row.append(' ',exportButton);
@@ -62,7 +62,7 @@
  $('search').addEventListener('input',showWords);
  $('cancelEdit').addEventListener('click',()=>{$('editor').close();$('editForm').hidden=true;state.editDraftIndex=null});
  $('editForm').addEventListener('submit',async event=>{event.preventDefault();try{
-   const id=$('wordId').value,word=state.view.words.find(w=>w.id===id),sections=$('wordSections').value.split(',').map(x=>x.trim()).filter(Boolean);
+   const id=$('wordId').value,word=state.view.words.find(w=>w.id===id),sections=[...new Set([...$('wordSections').value.split(/\r?\n/),$('editTopic').value].map(x=>x.trim()).filter(Boolean))];
    const draftWord=state.editDraftIndex===null?null:state.draft.changes[state.editDraftIndex]?.value;
    const original=word||draftWord;if(!original)throw Error('找不到要编辑的词条');
    const meanings=[$('wordSense').value,...$('otherSenses').value.split(/\r?\n/)].map(x=>x.trim()).filter(Boolean);
@@ -81,35 +81,50 @@
  $('review').onclick=()=>openPanel('draft');
  function wordRow(word){
   const row=node('div',word.term_en+' · '+word.meaning_zh+(state.covered.has(word.id)?' · 有题':' · 暂无题'));
-  const b=node('button','编辑');b.className='secondary';b.onclick=()=>edit(word);row.append(b);return row;
+  const tags=state.view.topicIndex.labels[word.id]||[];
+  if(tags.length)row.append(node('small',tags.join(' · ')));
+  const b=node('button','编辑');b.className='secondary';b.setAttribute('aria-label','编辑 '+word.term_en);
+  row.onclick=()=>edit(word);row.append(b);return row;
  }
  function showWords(){
   const query=$('search').value.trim().toLowerCase();
   $('results').replaceChildren();
-  if(query)for(const w of state.view.words)if([w.term_en,w.meaning_zh,...w.sections].join(' ').toLowerCase().includes(query))$('results').append(wordRow(w));
+  if(query)for(const w of state.view.words)if([w.term_en,w.meaning_zh,...w.sections,...state.paths.get(w.id)].join(' ').toLowerCase().includes(query))$('results').append(wordRow(w));
  }
  function topics(){
   const view=state.view;
   state.covered=new Set(view.questions.filter(q=>!q.disabled).map(q=>q.word_id));
-  const major=new Set(view.topics),groups=new Map();
-  for(const w of view.words){
-   const matches=w.sections.filter(t=>major.has(t));
-   for(const t of new Set(matches.length?matches.concat((w.extraTopics||[]).filter(t=>w.sections.includes(t))):w.sections)){
-    if(!groups.has(t))groups.set(t,[]);
-    groups.get(t).push(w);
-   }
-  }
-  state.groups=groups;
-  $('choices').replaceChildren(...Array.from(groups.keys(),t=>new Option(t,t)));
+  const index=view.topicIndex;
+  if(state.index===index)return;
+  state.index=index;
+  const words=new Map(view.words.map(w=>[w.id,w]));
+  state.paths=new Map(view.words.map(w=>[w.id,[...(index.labels[w.id]||[])]]));
+  $('choices').replaceChildren(...index.choices.map(t=>new Option(t,t)));
+  $('editTopic').replaceChildren(new Option('不追加',''),...index.choices.map(t=>new Option(t,t)));
+  $('mappingList').replaceChildren(...index.mapping.map(m=>node('p',m.source+'（'+m.count+'） → '+m.target)));
   $('groups').replaceChildren();
-  if(!$('topics').open)return;
-  for(const [t,words] of groups){
-   const d=node('details',''),list=node('div','');
-   d.append(node('summary',t+' · '+words.length+' 词'),list);
-   d.ontoggle=()=>list.replaceChildren(...(d.open?words.map(wordRow):[]));$('groups').append(d);
+  function panel(name,count){
+   const d=node('details',''),title=node('summary',name);
+   title.append(node('span',count+' 词'));d.append(title);return d;
+  }
+  for(const group of index.groups){
+   const main=panel(group.name,group.count);
+   for(const child of group.children){
+    for(const id of child.ids)state.paths.get(id).push(group.name,child.title);
+   }
+   main.ontoggle=()=>{
+    while(main.children.length>1)main.lastElementChild.remove();
+    if(!main.open)return;
+    for(const child of group.children){
+     const sub=panel(child.title,child.ids.length),list=node('div','');
+     list.className='words';
+     sub.ontoggle=()=>list.replaceChildren(...(sub.open?child.ids.map(id=>wordRow(words.get(id))):[]));
+     sub.append(list);main.append(sub);
+    }
+   };
+   $('groups').append(main);
   }
  }
- $('topics').ontoggle=()=>{if(state.view?.enabled)topics()};
  let sheets=[],matrix=[],source=[],preview=null;
  function resetPreview(){preview=null;$('addPaste').hidden=true;$('counts').textContent='';$('pasteResult').replaceChildren()}
  function resetSource(){source=[];resetPreview()}
@@ -161,12 +176,12 @@
   const body={revision:state.draft.revision,rows:structuredClone(source),link:$('link').checked};
   const path='/drafts/'+state.draft.id+'/merge';
   const {rows,count}=await api(path,'POST',body);
-  if(JSON.stringify(body.rows)!==JSON.stringify(source)||body.revision!==state.draft.revision)return;
+  if(body.link!==$('link').checked||JSON.stringify(body.rows)!==JSON.stringify(source)||body.revision!==state.draft?.revision)return;
   const names={new:'新词',topic:'新关联',conflict:'义项待审',duplicate:'重复',invalid:'无效',archived:'已归档'};
   const skipped=node('details','');skipped.append(node('summary','查看跳过的行'));
   $('counts').textContent='共 '+rows.length+' 行 · '+Object.entries(names).map(([s,n])=>n+' '+rows.filter(r=>r.status===s).length).join(' · ')+' · 将合并 '+count+' 行';
   rows.forEach((r,i)=>{
-   const line=node('p',source[i].line+'. '+r.term+' · '+r.meaning+' · '+names[r.status]+' '+(r.reason||''));
+   const line=node('p',source[i].line+'. '+r.term+' · '+r.meaning+' · '+names[r.status]+' · '+r.target+' '+(r.reason||''));
    const field=node('input','');field.value=r.section;field.setAttribute('list','choices');field.placeholder='选择 Topic';
    field.oninput=()=>{preview=null;$('addPaste').hidden=true};field.onchange=()=>{source[i].section=field.value;checkImport().catch(showError)};line.append(field);
    if(r.status==='conflict'){
@@ -176,14 +191,14 @@
    }
    (['duplicate','archived'].includes(r.status)?skipped:$('pasteResult')).append(line);
   });
-  $('pasteResult').append(skipped);preview={body,path,count};$('addPaste').hidden=!count;
+  $('pasteResult').append(skipped);preview={body,path,count,rows};$('addPaste').hidden=!count;
  }
  $('previewPaste').onclick=()=>checkImport().catch(showError);
  $('addPaste').onclick=async()=>{
   if(!preview)return;
-  const {body,path,count}=preview;
-  const unknown=[...new Set(body.rows.map(r=>r.section).filter(t=>t&&!state.groups.has(t)))];
-  if(!confirm('确认合并 '+count+' 行到草稿？'+(unknown.length?' 请确认新分类或未匹配分类：'+unknown.join('、'):'')))return;
+  const {body,path,count,rows}=preview;
+  const unknown=[...new Set(rows.filter(r=>r.target==='待分类审核'&&(r.status==='new'||r.applied)).map(r=>r.section))];
+  if(!confirm('确认合并 '+count+' 行到草稿？'+(unknown.length?' 以下分类将进入待分类审核：'+unknown.join('、'):'')))return;
   $('addPaste').disabled=true;
   try{const draft=await api(path,'POST',{...body,count,save:true});saved(draft);resetSource();openPanel('draft')}
   catch(e){showError(e)}finally{$('addPaste').disabled=false}
