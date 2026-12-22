@@ -1,7 +1,7 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id);
- const state={view:null,draft:null,rows:[],checked:false,publishing:false,publishRequestId:null};
+ const state={view:null,draft:null,rows:[],checked:false,publishing:false,publishRequestId:null,editDraftIndex:null};
  const message=(value,error=false)=>{(error?$('error'):$('status')).textContent=value;if(error)$('status').textContent='';else $('error').textContent=''};
  async function api(path,method='GET',value){
   const response=await fetch('/api/teacher/daily'+path,{method,credentials:'same-origin',headers:value?{'Content-Type':'application/json'}:{},body:value?JSON.stringify(value):undefined,cache:'no-store'});
@@ -23,6 +23,12 @@
   }
   $('questionWord').replaceChildren();for(const word of view.words){const option=new Option(`${word.term_en} · ${word.meaning_zh}`,word.id);$('questionWord').add(option)}
   $('draftSummary').textContent=state.draft?`草稿 ${state.draft.id.slice(0,8)} · ${state.draft.changes.length} 项改动 · 基于 ${state.draft.baseReleaseId.slice(0,8)}`:'尚无草稿';
+  $('draftChanges').replaceChildren();state.draft?.changes.forEach((change,index)=>{
+   const label=change.kind==='word'?(change.value?.term_en||view.words.find(w=>w.id===change.id)?.term_en||change.id):change.value?.prompt_en||change.id;
+   const row=node('div',`${index+1}. ${change.action} · ${label}${change.kind==='word'&&!change.value?.meaning_zh&&change.action==='upsert'?' · 中文待补':''}`);
+   if(change.kind==='word'&&change.action==='upsert'&&!change.id){const button=node('button','补充/编辑');button.type='button';button.className='secondary';button.addEventListener('click',()=>editDraftWord(index));row.append(' ',button)}
+   const remove=node('button','移除');remove.type='button';remove.className='secondary';remove.addEventListener('click',()=>saveChanges(state.draft.changes.filter((_,i)=>i!==index)).catch(showError));row.append(' ',remove);$('draftChanges').append(row);
+  });
   renderSenses();
   $('questionList').replaceChildren();for(const q of view.questions.filter(x=>x.prompt_en.toLocaleLowerCase().includes(query)).slice(0,40)){
    const row=node('div',`${q.prompt_en} · ${q.options.find(o=>o.id===q.correct_option_id)?.text||''} · ${q.disabled?'待复核':'可用'}`);
@@ -33,7 +39,8 @@
  }
  function renderSenses(){const word=state.view?.words.find(w=>w.id===$('questionWord').value);const previous=$('questionSense').value;$('questionSense').replaceChildren();for(const sense of word?.senses||[])$('questionSense').add(new Option(sense.meaning_zh,sense.id));if(word?.senses.some(x=>x.id===previous))$('questionSense').value=previous}
  function editQuestion(q){$('questionId').value=q.id;$('questionWord').value=q.word_id;renderSenses();$('questionSense').value=q.tested_sense_id;$('answer').value=q.options.find(o=>o.id===q.correct_option_id)?.text||'';const others=q.options.filter(o=>o.id!==q.correct_option_id);document.querySelectorAll('.distractor').forEach((input,i)=>input.value=others[i]?.text||'');$('questionForm').scrollIntoView({block:'center'})}
- function edit(word){$('editForm').hidden=false;$('wordId').value=word.id;$('editTitle').textContent='编辑 '+word.term_en;$('wordTerm').value=word.term_en;$('wordMeaning').value=word.meaning_zh;$('wordSections').value=word.sections.join(', ');$('wordSense').value=word.senses[0]?.meaning_zh||word.meaning_zh;$('editForm').scrollIntoView({block:'nearest'})}
+ function edit(word){state.editDraftIndex=null;$('editForm').hidden=false;$('archive').hidden=false;$('wordId').value=word.id;$('editTitle').textContent='编辑 '+word.term_en;$('wordTerm').value=word.term_en;$('wordMeaning').value=word.meaning_zh;$('wordSections').value=word.sections.join(', ');$('wordSense').value=word.senses[0]?.meaning_zh||word.meaning_zh;$('otherSenses').value=word.senses.slice(1).map(s=>s.meaning_zh).join('\n');$('editForm').scrollIntoView({block:'nearest'})}
+ function editDraftWord(index){const word=state.draft.changes[index].value;state.editDraftIndex=index;$('editForm').hidden=false;$('archive').hidden=true;$('wordId').value='';$('editTitle').textContent='补充草稿 '+word.term_en;$('wordTerm').value=word.term_en;$('wordMeaning').value=word.meaning_zh||'';$('wordSections').value=word.sections?.join(', ')||'';$('wordSense').value=word.senses?.[0]?.meaning_zh||'';$('otherSenses').value=word.senses?.slice(1).map(s=>s.meaning_zh).join('\n')||'';$('editForm').scrollIntoView({block:'nearest'})}
  async function refresh(){state.view=await api('');render();const history=await api('/releases');$('history').replaceChildren();for(const item of history.releases){
    const row=node('div',`${item.created_at} · ${item.id.slice(0,8)} · ${item.word_count} 词 / ${item.question_count} 题 · ${item.note}`);row.style.margin='.5rem 0';
    const exportButton=node('button','导出 JSON');exportButton.className='secondary';exportButton.type='button';exportButton.addEventListener('click',()=>exportRelease(item).catch(showError));row.append(' ',exportButton);
@@ -44,23 +51,30 @@
   const saved=localStorage.getItem('wordcheck.daily.teacherDraft');if(saved){try{const draft=await api('/drafts/'+saved);if(draft.state==='open'&&draft.baseReleaseId===state.view.releaseId){state.draft=draft;render();return draft}}catch(_){/* Make a new draft. */}}
   state.draft=await api('/drafts','POST',{});localStorage.setItem('wordcheck.daily.teacherDraft',state.draft.id);render();return state.draft;
  }
- async function add(changes){await getDraft();state.draft=await api('/drafts/'+state.draft.id,'PATCH',{revision:state.draft.revision,changes:[...state.draft.changes,...changes]});state.checked=false;state.publishRequestId=null;render();message(`${changes.length} 项已保存到草稿，学生尚不可见`)}
+ async function saveChanges(changes){await getDraft();state.draft=await api('/drafts/'+state.draft.id,'PATCH',{revision:state.draft.revision,changes});state.checked=false;state.publishRequestId=null;render();message('草稿已保存，学生尚不可见')}
+ async function add(changes){await getDraft();return saveChanges([...state.draft.changes,...changes])}
  async function restore(item){let target;try{target=await api('/releases/'+item.id)}catch(error){showError(error);return}const words=target.master.entries.filter(w=>!w.archived).length,questions=target.recognition.questions.filter(q=>!q.disabled).length;
   if(!confirm(`恢复 ${item.id.slice(0,8)}：词条 ${state.view.words.length} → ${words}，可用题 ${state.view.questions.filter(q=>!q.disabled).length} → ${questions}。将创建新版本，历史保留。确认？`))return;
   try{const result=await api('/releases/'+item.id+'/restore','POST',{baseReleaseId:state.view.releaseId,requestId:crypto.randomUUID(),note:'恢复版本 '+item.id.slice(0,8)});state.draft=null;localStorage.removeItem('wordcheck.daily.teacherDraft');await refresh();message('已恢复为新版本 '+result.releaseId.slice(0,8))}catch(error){showError(error)}}
  $('initialize').addEventListener('click',async()=>{try{message('正在导入初始词库…');await api('/initialize','POST',{});await refresh();message('初始词库已导入')}catch(error){showError(error)}});
  $('search').addEventListener('input',render);
- $('cancelEdit').addEventListener('click',()=>{$('editForm').hidden=true});
+ $('cancelEdit').addEventListener('click',()=>{$('editForm').hidden=true;state.editDraftIndex=null});
  $('editForm').addEventListener('submit',async event=>{event.preventDefault();try{
    const id=$('wordId').value,word=state.view.words.find(w=>w.id===id),sections=$('wordSections').value.split(',').map(x=>x.trim()).filter(Boolean);
-   const senses=[...word.senses];senses[0]={...senses[0],meaning_zh:$('wordSense').value.trim()};
-   await add([{kind:'word',action:'upsert',id,value:{term_en:$('wordTerm').value,meaning_zh:$('wordMeaning').value,sections,senses}}]);$('editForm').hidden=true;
+   const draftWord=state.editDraftIndex===null?null:state.draft.changes[state.editDraftIndex]?.value;
+   const original=word||draftWord;if(!original)throw Error('找不到要编辑的词条');
+   const meanings=[$('wordSense').value,...$('otherSenses').value.split(/\r?\n/)].map(x=>x.trim()).filter(Boolean);
+   if(!meanings.length)throw Error('至少填写一个义项');
+   const senses=meanings.map((meaning_zh,i)=>({...original.senses?.[i],meaning_zh}));
+   const change={kind:'word',action:'upsert',...(id?{id}:{}),value:{...original,term_en:$('wordTerm').value.trim(),meaning_zh:$('wordMeaning').value.trim(),sections,senses}};
+   if(state.editDraftIndex!==null){const changes=[...state.draft.changes];changes[state.editDraftIndex]=change;await saveChanges(changes)}else await add([change]);
+   $('editForm').hidden=true;state.editDraftIndex=null;
   }catch(error){showError(error)}});
  $('archive').addEventListener('click',async()=>{try{await add([{kind:'word',action:'archive',id:$('wordId').value}]);$('editForm').hidden=true}catch(error){showError(error)}});
  $('questionWord').addEventListener('change',renderSenses);
  $('questionClear').addEventListener('click',()=>{$('questionForm').reset();$('questionId').value='';renderSenses();$('questionPreview').textContent=''});
- $('previewPaste').addEventListener('click',async()=>{try{const {rows}=await api('/paste','POST',{text:$('paste').value,category:$('defaultCategory').value});state.rows=rows;$('pasteResult').replaceChildren();for(const row of rows)$('pasteResult').append(node('p',`${row.line}. ${row.term||row.raw} · ${row.status}${row.reason?' · '+row.reason:''}`));$('addPaste').hidden=!rows.some(x=>x.status==='new'&&x.meaning);message(`已核对 ${rows.length} 行；缺中文或有冲突的行不会加入草稿`)}catch(error){showError(error)}});
- $('addPaste').addEventListener('click',async()=>{try{const changes=state.rows.filter(x=>x.status==='new'&&x.meaning).map(x=>({kind:'word',action:'upsert',value:{term_en:x.term,meaning_zh:x.meaning,sections:[x.section],source:'teacher',senses:[{meaning_zh:x.meaning}]}}));if(!changes.length)throw Error('没有可添加的新词');await add(changes);$('addPaste').hidden=true}catch(error){showError(error)}});
+ $('previewPaste').addEventListener('click',async()=>{try{const {rows}=await api('/paste','POST',{text:$('paste').value,category:$('defaultCategory').value});state.rows=rows;$('pasteResult').replaceChildren();for(const row of rows)$('pasteResult').append(node('p',`${row.line}. ${row.term||row.raw} · ${row.status}${row.reason?' · '+row.reason:''}`));$('addPaste').hidden=!rows.some(x=>x.status==='new');message(`已核对 ${rows.length} 行；缺中文的词可以暂存，补齐后再发布；冲突行不会加入草稿`)}catch(error){showError(error)}});
+ $('addPaste').addEventListener('click',async()=>{try{const changes=state.rows.filter(x=>x.status==='new').map(x=>({kind:'word',action:'upsert',value:{term_en:x.term,meaning_zh:x.meaning,sections:[x.section],source:'teacher',senses:[{meaning_zh:x.meaning}]}}));if(!changes.length)throw Error('没有可添加的新词');await add(changes);$('addPaste').hidden=true}catch(error){showError(error)}});
  $('questionForm').addEventListener('submit',async event=>{event.preventDefault();try{
    const word=state.view.words.find(w=>w.id===$('questionWord').value),options=[$('answer').value,...Array.from(document.querySelectorAll('.distractor'),x=>x.value)].map(text=>({id:'o_'+crypto.randomUUID().replaceAll('-','').slice(0,14),text:text.trim()}));
    if(new Set(options.map(o=>o.text.normalize('NFKC').toLocaleLowerCase())).size!==4)throw Error('四个选项必须不同');

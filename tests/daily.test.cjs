@@ -71,6 +71,24 @@ test('new question rejects repeated options and invalid references',async()=>{
   await assert.rejects(()=>api.previewDailyDraft(db,draft.id,'teacher@example.test'),error=>error.status===422);
  }finally{db.close()}
 });
+test('incomplete pasted word stays in draft until Chinese and senses are completed',async()=>{
+ const api=await modulePromise,db=database();try{
+  await api.initializeDaily(db,'teacher@example.test');
+  const rows=api.previewPaste('rain garden\t\tEnvironment','Environment',(await api.teacherDaily(db)).words);
+  assert.equal(rows[0].status,'new');assert.match(rows[0].reason,/中文/);
+  const draft=await api.createDailyDraft(db,'teacher@example.test');
+  const incomplete={kind:'word',action:'upsert',value:{term_en:rows[0].term,meaning_zh:'',sections:[rows[0].section],senses:[{meaning_zh:''}]}};
+  const saved=await api.saveDailyDraft(db,draft.id,'teacher@example.test',{revision:0,changes:[incomplete]});
+  assert.equal(saved.changes.length,1);
+  await assert.rejects(()=>api.previewDailyDraft(db,draft.id,'teacher@example.test'),/中文/);
+  const complete={...incomplete,value:{...incomplete.value,meaning_zh:'雨水花园',senses:[{meaning_zh:'雨水花园'},{meaning_zh:'吸收雨水的花园'}]}};
+  await api.saveDailyDraft(db,draft.id,'teacher@example.test',{revision:1,changes:[complete]});
+  assert.equal((await api.previewDailyDraft(db,draft.id,'teacher@example.test')).wordDelta,1);
+  const published=await api.publishDaily(db,draft.id,'teacher@example.test',{revision:2,note:'Complete garden',requestId:crypto.randomUUID()});
+  const word=(await api.publicRelease(db,published.releaseId)).master.entries.find(w=>w.term_en==='rain garden');
+  assert.deepEqual(word.senses.map(x=>x.meaning_zh),['雨水花园','吸收雨水的花园']);
+ }finally{db.close()}
+});
 test('public reads never expose candidates, drafts or teacher write routes',async()=>{
  const api=await modulePromise,{handle}=await import('../backend/src/index.js'),db=database();try{
   const env={DB:db,FRONTEND_ORIGIN:'https://school.test'};

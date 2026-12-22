@@ -55,6 +55,7 @@ export function previewPaste(text,category,existing){
   if(!term||term.length>120||!section||section.length>120){status='invalid';reason='英文或分类缺失/过长'}
   else if(seen.has(key(term))){status='duplicate';reason='本批次重复'}
   else if(match){status=match.archived?'archived':(!meaning||match.senses?.some(s=>key(s.meaning_zh)===key(meaning))?'existing':'conflict');reason=match.archived?'归档项需先恢复':status==='conflict'?'释义不同，需人工处理':''}
+  else if(!meaning)reason='中文待补；可暂存草稿，发布前补齐';
   seen.add(key(term));return [{line:index+1,raw,term,meaning,section,existingId:match?.id||null,status,reason}];
  });
 }
