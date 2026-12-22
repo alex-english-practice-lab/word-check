@@ -89,6 +89,13 @@ test('incomplete pasted word stays in draft until Chinese and senses are complet
   assert.deepEqual(word.senses.map(x=>x.meaning_zh),['雨水花园','吸收雨水的花园']);
  }finally{db.close()}
 });
+test('paste accepts spaced dashes while retaining hyphens inside English terms',async()=>{
+ const api=await modulePromise;
+ const rows=api.previewPaste('plague – 瘟疫\ndisease - 疾病\ninfection — 感染\nwell-being – 福祉\nwell-being – 福利\nplain word','公共卫生',[]);
+ assert.deepEqual(rows.map(x=>x.status),['new','new','new','new','duplicate','new']);
+ assert.deepEqual(rows.slice(0,4).map(x=>[x.term,x.meaning]),[['plague','瘟疫'],['disease','疾病'],['infection','感染'],['well-being','福祉']]);
+ assert.equal(rows[5].term,'plain word');assert.equal(rows[5].meaning,'');
+});
 test('public reads never expose candidates, drafts or teacher write routes',async()=>{
  const api=await modulePromise,{handle}=await import('../backend/src/index.js'),db=database();try{
   const env={DB:db,FRONTEND_ORIGIN:'https://school.test'};

@@ -49,7 +49,7 @@ export function previewPaste(text,category,existing){
  const byKey=new Map(existing.map(w=>[key(w.term_en),w])),seen=new Set();
  return lines.flatMap((raw,index)=>{
   if(!raw.trim())return [];
-  const cells=raw.split('\t');if(cells.length>3)return [{line:index+1,raw,status:'invalid',reason:'最多三列'}];
+  const cells=raw.includes('\t')?raw.split('\t'):(()=>{const separator=/\s+[–—-]\s+/u.exec(raw);return separator?[raw.slice(0,separator.index),raw.slice(separator.index+separator[0].length)]:[raw]})();if(cells.length>3)return [{line:index+1,raw,status:'invalid',reason:'最多三列'}];
   const term=clean(cells[0]),meaning=clean(cells[1]),section=clean(cells[2]||category),match=byKey.get(key(term));
   let status='new',reason='';
   if(!term||term.length>120||!section||section.length>120){status='invalid';reason='英文或分类缺失/过长'}
