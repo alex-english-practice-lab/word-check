@@ -5,7 +5,7 @@
   const C = window.WordCheckPracticeCore;
   const state = { recognition: [], synonym: [], entries: [], queue: [], answers: [],
     index: 0, active: false, graded: false, selected: new Set(),
-    mode: 'recognition', options: [], sourceLabel: '', startedAt: '', attemptId: '', lastMisses: [] };
+    mode: 'recognition', options: [], sourceLabel: '', startedAt: '', attemptId: '', lastMisses: [], releaseId: null };
   function text(id, value) { $(id).textContent = String(value); }
   function visible(id) { for (const name of ['setup', 'quiz', 'results']) $(name).hidden = name !== id; window.scrollTo(0,0); }
   function modeLabel() { return state.mode === 'recognition' ? '词义四选一' : '同义词多选'; }
@@ -20,17 +20,14 @@
   }
   async function load() {
     try {
-      const [master, rec, syn] = await Promise.all([
-        fetchJson('data/daily_v3_master.json'),
-        fetchJson('data/recognition_v3_pilot.json'),
-        fetchJson('data/synonyms_v3_questions.json')
-      ]);
+      const [{master, recognition:rec, label:releaseLabel, releaseId}, syn] = await Promise.all([window.WordDailyContent.load({fetchJson,core:C,storage:window.localStorage,apiBase:window.WordCheckStudentConfig?.apiBase}),fetchJson('data/synonyms_v3_questions.json')]);
       if (!Array.isArray(master.entries) || !master.entries.length) throw new Error('主词库内容为空');
       C.validateQuestions(rec, C.TYPES.recognition, master);
       C.validateQuestions(syn, C.TYPES.synonym);
-      state.entries = master.entries; state.recognition = rec.questions; state.synonym = syn.questions;
+      state.entries = master.entries; state.recognition = rec.questions; state.synonym = syn.questions; state.releaseId = releaseId;
       text('loadStatus', `${state.entries.length} 词 · ${state.recognition.length} 识别题 · ${state.synonym.length} 近义词题`);
       text('entryCount', `${state.entries.length} 词`);
+      text('loadStatus', `${releaseLabel} · ${state.entries.length} 词 · ${state.recognition.length} 识别题 · ${state.synonym.length} 同义题`);
       populateCategories(); renderWords(); updateSetup();
     } catch (e) { loadError(e.message || '未知错误'); console.error('Word Check V3 load failed', e); }
   }
@@ -161,7 +158,7 @@
     if (!state.active) return;
     state.active = false;
     const attempt = { id: state.attemptId, library_id: state.mode === 'recognition' ? 'daily-common-v3' : 'synonym-core-v3',
-      source: 'free_practice', question_type: practiceType(), started_at: state.startedAt,
+      source: 'free_practice', question_type: practiceType(), release_id: state.mode === 'recognition' ? state.releaseId : null, started_at: state.startedAt,
       completed_at: new Date().toISOString(), finished: state.answers.length === state.queue.length,
       planned_question_ids: state.queue.map(x => x.question.id),
       answers: state.answers.slice() };
