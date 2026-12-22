@@ -1,0 +1,117 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs');
+const {DatabaseSync}=require('node:sqlite');
+const {pathToFileURL}=require('node:url');
+const {resolve}=require('node:path');
+const modulePromise=import(pathToFileURL(resolve(__dirname,'../backend/src/daily.js')));
+function database(){
+ const sqlite=new DatabaseSync(':memory:');sqlite.exec(readFileSync(resolve(__dirname,'../backend/migrations/0006_daily_library.sql'),'utf8'));
+ const wrap=sql=>({async all(){return {results:sqlite.prepare(sql).all()}},bind(...args){const statement=sqlite.prepare(sql);return {
+  async first(){return statement.get(...args)||null},
+  async all(){return {results:statement.all(...args)}},
+  async run(){return {meta:{changes:statement.run(...args).changes}}}
+ }}});
+ return {prepare:wrap,async batch(statements){sqlite.exec('BEGIN');try{const results=[];for(const statement of statements)results.push(await statement.run());sqlite.exec('COMMIT');return results}catch(error){sqlite.exec('ROLLBACK');throw error}},close(){sqlite.close()}};
+}
+test('V3 seed is exact, idempotent and public versions omit drafts',async()=>{
+ const api=await modulePromise,db=database();try{
+  const first=await api.initializeDaily(db,'teacher@example.test');
+  assert.deepEqual(first.counts,{words:1172,questions:309});
+  const second=await api.initializeDaily(db,'teacher@example.test');assert.equal(second.releaseId,first.releaseId);assert.equal(second.alreadyInitialized,true);
+  const content=await api.publicRelease(db,first.releaseId);assert.equal(content.master.entries.length,1172);assert.equal(content.recognition.questions.length,309);
+  const stable=value=>Array.isArray(value)?value.map(stable):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(k=>[k,stable(value[k])])):value;
+  const sorted=value=>[...value].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+  const bytes=JSON.stringify(stable([{...content.master,entries:sorted(content.master.entries)},{...content.recognition,questions:sorted(content.recognition.questions)}]));
+  assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),content.digest);
+  assert.deepEqual(new Set(content.master.entries.map(x=>x.id)),new Set(require('../data/daily_v3_master.json').entries.map(x=>x.id)));
+  assert.equal((await api.currentDaily(db)).releaseId,first.releaseId);
+  await assert.rejects(()=>api.publicRelease(db,crypto.randomUUID()),error=>error.status===404);
+ }finally{db.close()}
+});
+test('paste checks duplicates, conflict and short phrase; publication and restore preserve history',async()=>{
+ const api=await modulePromise,db=database();try{
+  const base=await api.initializeDaily(db,'teacher@example.test');
+  const view=await api.teacherDaily(db),rows=api.previewPaste('flood\t洪水\t天气、自然与环境\ndrought\t干旱\t天气、自然与环境\nmortality rate\t死亡率\t社会与统计\nmortality rate\t死亡率', '社会与统计',view.words);
+  assert.deepEqual(rows.map(x=>x.status),['existing','existing','new','duplicate']);
+  let draft=await api.createDailyDraft(db,'teacher@example.test');
+  draft=await api.saveDailyDraft(db,draft.id,'teacher@example.test',{revision:0,changes:[{kind:'word',action:'upsert',value:{term_en:rows[2].term,meaning_zh:rows[2].meaning,sections:[rows[2].section],senses:[{meaning_zh:rows[2].meaning}]}}]});
+  assert.equal((await api.teacherDaily(db)).words.length,1172);
+  assert.equal((await api.previewDailyDraft(db,draft.id,'teacher@example.test')).wordDelta,1);
+  await assert.rejects(()=>api.saveDailyDraft(db,draft.id,'teacher@example.test',{revision:0,changes:[]}),error=>error.status===409);
+  const publishKey=crypto.randomUUID(),next=await api.publishDaily(db,draft.id,'teacher@example.test',{revision:1,note:'Add mortality rate',requestId:publishKey});
+  assert.equal((await api.publishDaily(db,draft.id,'teacher@example.test',{revision:1,note:'Add mortality rate',requestId:publishKey})).releaseId,next.releaseId);
+  assert.equal(next.words,1173);assert.equal(next.questions,309);
+  const updated=await api.publicRelease(db,next.releaseId);assert.equal(updated.master.entries.find(x=>x.term_en==='mortality rate').meaning_zh,'死亡率');
+  const restoreKey=crypto.randomUUID(),restored=await api.restoreDaily(db,base.releaseId,'teacher@example.test',{baseReleaseId:next.releaseId,note:'restore baseline',requestId:restoreKey});
+  assert.equal((await api.restoreDaily(db,base.releaseId,'teacher@example.test',{baseReleaseId:next.releaseId,note:'restore baseline',requestId:restoreKey})).releaseId,restored.releaseId);
+  assert.equal(restored.words,1172);assert.equal((await api.listDailyReleases(db)).length,3);
+ }finally{db.close()}
+});
+test('archiving a tested word disables its old question, and stale drafts cannot publish',async()=>{
+ const api=await modulePromise,db=database();try{
+  await api.initializeDaily(db,'teacher@example.test');
+  const view=await api.teacherDaily(db),q=view.questions[0],word=view.words.find(w=>w.id===q.word_id);
+  const one=await api.createDailyDraft(db,'teacher@example.test'),two=await api.createDailyDraft(db,'teacher@example.test');
+  for(const draft of [one,two])await api.saveDailyDraft(db,draft.id,'teacher@example.test',{revision:0,changes:[{kind:'word',action:'archive',id:word.id}]});
+  const impact=await api.previewDailyDraft(db,one.id,'teacher@example.test');assert.ok(impact.questionDelta<0);
+  const release=await api.publishDaily(db,one.id,'teacher@example.test',{revision:1,note:'Archive word',requestId:crypto.randomUUID()});
+  const data=await api.publicRelease(db,release.releaseId);assert.ok(!data.master.entries.some(w=>w.id===word.id));assert.ok(!data.recognition.questions.some(x=>x.word_id===word.id));
+  await assert.rejects(()=>api.publishDaily(db,two.id,'teacher@example.test',{revision:1,note:'stale',requestId:crypto.randomUUID()}),error=>error.status===409);
+  const restore=await api.createDailyDraft(db,'teacher@example.test');await api.saveDailyDraft(db,restore.id,'teacher@example.test',{revision:0,changes:[{kind:'word',action:'restore',id:word.id}]});
+  assert.equal((await api.previewDailyDraft(db,restore.id,'teacher@example.test')).questionDelta,0);
+  await assert.rejects(()=>api.getDailyDraft(db,restore.id,'other@example.test'),error=>error.status===404);
+ }finally{db.close()}
+});
+test('new question rejects repeated options and invalid references',async()=>{
+ const api=await modulePromise,db=database();try{
+  await api.initializeDaily(db,'teacher@example.test');const view=await api.teacherDaily(db),word=view.words[0],draft=await api.createDailyDraft(db,'teacher@example.test');
+  const options=Array.from({length:4},(_,i)=>({id:'o_'+i,text:i===0?'中文':'重复'}));
+  await api.saveDailyDraft(db,draft.id,'teacher@example.test',{revision:0,changes:[{kind:'question',action:'upsert',value:{word_id:word.id,tested_sense_id:word.senses[0].id,prompt_en:word.term_en,options,correct_option_id:options[0].id}}]});
+  await assert.rejects(()=>api.previewDailyDraft(db,draft.id,'teacher@example.test'),error=>error.status===422);
+ }finally{db.close()}
+});
+test('incomplete pasted word stays in draft until Chinese and senses are completed',async()=>{
+ const api=await modulePromise,db=database();try{
+  await api.initializeDaily(db,'teacher@example.test');
+  const rows=api.previewPaste('rain garden\t\tEnvironment','Environment',(await api.teacherDaily(db)).words);
+  assert.equal(rows[0].status,'new');assert.match(rows[0].reason,/中文/);
+  const draft=await api.createDailyDraft(db,'teacher@example.test');
+  const incomplete={kind:'word',action:'upsert',value:{term_en:rows[0].term,meaning_zh:'',sections:[rows[0].section],senses:[{meaning_zh:''}]}};
+  const saved=await api.saveDailyDraft(db,draft.id,'teacher@example.test',{revision:0,changes:[incomplete]});
+  assert.equal(saved.changes.length,1);
+  await assert.rejects(()=>api.previewDailyDraft(db,draft.id,'teacher@example.test'),/中文/);
+  const complete={...incomplete,value:{...incomplete.value,meaning_zh:'雨水花园',senses:[{meaning_zh:'雨水花园'},{meaning_zh:'吸收雨水的花园'}]}};
+  await api.saveDailyDraft(db,draft.id,'teacher@example.test',{revision:1,changes:[complete]});
+  assert.equal((await api.previewDailyDraft(db,draft.id,'teacher@example.test')).wordDelta,1);
+  const published=await api.publishDaily(db,draft.id,'teacher@example.test',{revision:2,note:'Complete garden',requestId:crypto.randomUUID()});
+  const word=(await api.publicRelease(db,published.releaseId)).master.entries.find(w=>w.term_en==='rain garden');
+  assert.deepEqual(word.senses.map(x=>x.meaning_zh),['雨水花园','吸收雨水的花园']);
+ }finally{db.close()}
+});
+test('public reads never expose candidates, drafts or teacher write routes',async()=>{
+ const api=await modulePromise,{handle}=await import('../backend/src/index.js'),db=database();try{
+  const env={DB:db,FRONTEND_ORIGIN:'https://school.test'};
+  const call=async(path,method='GET',body)=>{const response=await handle(new Request('https://api.test'+path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined}),env);return {status:response.status,data:await response.json()}};
+  assert.deepEqual((await call('/api/daily/current')).data,{enabled:false});
+  assert.equal((await call('/api/teacher/daily/initialize','POST',{})).status,403);
+  const current=await api.initializeDaily(db,'teacher@example.test');
+  const draft=await api.createDailyDraft(db,'teacher@example.test');
+  assert.equal((await call('/api/teacher/daily/drafts/'+draft.id)).status,403);
+  assert.equal((await call('/api/daily/releases/'+draft.id)).status,404);
+  assert.equal((await call('/api/daily/releases/'+current.releaseId)).data.master.entries.length,1172);
+  env.DAILY_READ_ENABLED='false';assert.deepEqual((await call('/api/daily/current')).data,{enabled:false});
+ }finally{db.close()}
+});
+test('homepage and practice loader verify a complete release, then use cached or static fallback',async()=>{
+ const api=await modulePromise,db=database();try{
+  const {load}=require('../daily-content.js'),core=require('../practice-core.js'),release=await api.initializeDaily(db,'teacher@example.test'),published=await api.publicRelease(db,release.releaseId),store=new Map();
+  const storage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)};
+  const files={'data/daily_v3_master.json':require('../data/daily_v3_master.json'),'data/recognition_v3_pilot.json':require('../data/recognition_v3_pilot.json')};
+  const fetchJson=async path=>path.endsWith('/current')?{enabled:true,releaseId:release.releaseId}:path.includes('/releases/')?published:files[path];
+  const first=await load({fetchJson,core,storage,apiBase:'https://api.test'});assert.equal(first.label.startsWith('发布版'),true);
+  const cached=await load({fetchJson:async path=>{if(path.includes('/api/'))throw Error('offline');return files[path]},core,storage,apiBase:'https://api.test'});assert.equal(cached.label.startsWith('离线缓存版'),true);
+  store.set('wordcheck.daily.lastRelease.v1','{"corrupt":true}');
+  const staticVersion=await load({fetchJson:async path=>{if(path.includes('/api/'))throw Error('offline');return files[path]},core,storage,apiBase:'https://api.test'});assert.equal(staticVersion.releaseId,null);
+ }finally{db.close()}
+});

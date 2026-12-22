@@ -3,6 +3,7 @@ import {issueSession,requireStudent,revokeStudent,requireTeacher,diagnoseTeacher
 import {createAssignment,openAssignment,putRecord,listRecords,listTeacherRecords,listTeacherAssignments,updateAssignment} from './records.js';
 import {emailReportConfiguration,queueEmailReport,deliverEmailReport,processPendingEmailReports} from './email-report.js';
 import {assessmentMetadata,startAssessment,getAssessment,submitAssessmentAnswer,listAssessments} from './assessment.js';
+import {initializeDaily,currentDaily,publicRelease,teacherDaily,createDailyDraft,getDailyDraft,saveDailyDraft,previewDailyDraft,publishDaily,listDailyReleases,exportDailyRelease,restoreDaily,previewPaste} from './daily.js';
 function json(value,status=200,headers={}){return new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers}})}
 async function body(request,max=4096){
  if(!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json'))throw new InputError('请提交 JSON');
@@ -21,7 +22,7 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
   // A same-origin teacher dashboard avoids third-party Access cookies. The
   // Worker checks the same signed Access assertion as the teacher API before
   // serving its HTML, script and stylesheet, even if an Access path is missed.
-  if(['/teacher','/teacher/','/teacher/dashboard','/teacher/dashboard.html','/teacher/dashboard.js','/teacher/dashboard.css','/teacher/assessments.js','/teacher/setup','/teacher/setup.html'].includes(path)||path.startsWith('/teacher/setup-assets/')){
+  if(['/teacher','/teacher/','/teacher/dashboard','/teacher/dashboard.html','/teacher/dashboard.js','/teacher/dashboard.css','/teacher/assessments.js','/teacher/daily','/teacher/daily.html','/teacher/daily.js','/teacher/setup','/teacher/setup.html'].includes(path)||path.startsWith('/teacher/setup-assets/')){
    await requireTeacher(request,env,fetcher);
    if(!env.ASSETS)throw new InputError('教师页面尚未配置',503);
    if(['/teacher','/teacher/'].includes(path))return Response.redirect(new URL('/teacher/dashboard',request.url),302);
@@ -37,6 +38,9 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
    if(database?.ok!==1)throw new InputError('数据库暂不可用',503);
    return json({ok:true},200,cors);
   }
+  if(path==='/api/daily/current'&&request.method==='GET')return json(env.DAILY_READ_ENABLED==='false'?{enabled:false}:await currentDaily(env.DB),200,cors);
+  const publicDailyMatch=/^\/api\/daily\/releases\/([0-9a-f-]{36})$/i.exec(path);
+  if(publicDailyMatch&&request.method==='GET')return json(await publicRelease(env.DB,publicDailyMatch[1]),200,cors);
   if(path==='/api/student/select'&&request.method==='POST'){
    if(!env.SELECT_LIMITER?.limit)throw new InputError('身份查询暂不可用',503);
    const ip=request.headers.get('CF-Connecting-IP')||'unknown';if(!(await env.SELECT_LIMITER.limit({key:ip})).success)throw new InputError('尝试次数过多，请稍后重试',429);
@@ -78,7 +82,28 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
   }
   if(path.startsWith('/api/teacher/')){
    if(path==='/api/teacher/auth-diagnostic'&&request.method==='GET')return json(await diagnoseTeacher(request,env,fetcher),200,cors);
-   await requireTeacher(request,env,fetcher);
+   const teacher=await requireTeacher(request,env,fetcher);
+   if(path.startsWith('/api/teacher/daily/')&&request.method!=='GET'&&env.DAILY_WRITE_ENABLED==='false')throw new InputError('词库发布暂时停用',503);
+   if(path==='/api/teacher/daily'&&request.method==='GET')return json(await teacherDaily(env.DB),200,cors);
+   if(path==='/api/teacher/daily/initialize'&&request.method==='POST')return json(await initializeDaily(env.DB,teacher.email),200,cors);
+   if(path==='/api/teacher/daily/drafts'&&request.method==='POST')return json(await createDailyDraft(env.DB,teacher.email),201,cors);
+   if(path==='/api/teacher/daily/paste'&&request.method==='POST'){
+    const input=await body(request,40000),view=await teacherDaily(env.DB);
+    if(!view.enabled)throw new InputError('请先初始化词库',409);
+    return json({rows:previewPaste(input.text,input.category,[...view.words,...view.archived])},200,cors);
+   }
+   if(path==='/api/teacher/daily/releases'&&request.method==='GET')return json({releases:await listDailyReleases(env.DB)},200,cors);
+   const dailyExport=/^\/api\/teacher\/daily\/releases\/([0-9a-f-]{36})$/i.exec(path);
+   if(dailyExport&&request.method==='GET')return json(await exportDailyRelease(env.DB,dailyExport[1]),200,cors);
+   const dailyRestore=/^\/api\/teacher\/daily\/releases\/([0-9a-f-]{36})\/restore$/i.exec(path);
+   if(dailyRestore&&request.method==='POST')return json(await restoreDaily(env.DB,dailyRestore[1],teacher.email,await body(request)),200,cors);
+   const dailyDraft=/^\/api\/teacher\/daily\/drafts\/([0-9a-f-]{36})(?:\/(preview|publish))?$/i.exec(path);
+   if(dailyDraft){
+    if(!dailyDraft[2]&&request.method==='GET')return json(await getDailyDraft(env.DB,dailyDraft[1],teacher.email),200,cors);
+    if(!dailyDraft[2]&&request.method==='PATCH')return json(await saveDailyDraft(env.DB,dailyDraft[1],teacher.email,await body(request,120000)),200,cors);
+    if(dailyDraft[2]==='preview'&&request.method==='POST')return json(await previewDailyDraft(env.DB,dailyDraft[1],teacher.email),200,cors);
+    if(dailyDraft[2]==='publish'&&request.method==='POST')return json(await publishDaily(env.DB,dailyDraft[1],teacher.email,await body(request)),200,cors);
+   }
    if(path==='/api/teacher/assessments'&&request.method==='GET'){
     const query=new URL(request.url).searchParams;
     return json(await listAssessments(env.DB,query.get('studentId'),query.get('before')),200,cors);
