@@ -1,11 +1,46 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>日常词库 · Word Check</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/teacher/dashboard.css"></head>
 <body class="home-page"><header><a class="brand" href="/teacher/setup">Word Check</a><a href="/teacher/dashboard">学生记录</a></header>
 <main class="dashboard"><div class="page-heading"><div><span class="eyebrow">TEACHER · DAILY VOCABULARY</span><h1>日常词库</h1></div></div>
-<p id="status" role="status"></p><p id="error" class="error" role="alert"></p>
-<section class="panel" style="padding:1.5rem"><h2>当前发布版</h2><p id="summary">正在加载…</p><button id="initialize" type="button" hidden>导入内置 V3 初始版</button><p>草稿只有教师可见；发布后学生新一轮练习才会读取更新的词表。</p></section>
-<section class="panel" style="padding:1.5rem"><h2>查词与编辑</h2><label>搜索英文或中文 <input id="search" type="search" style="width:100%" placeholder="例如 drought"></label><div id="results"></div>
-<form id="editForm" hidden><h3 id="editTitle">编辑词条</h3><input id="wordId" type="hidden"><p><label>英文 <input id="wordTerm" required maxlength="120"></label> <label>中文主释义 <input id="wordMeaning" required maxlength="300"></label></p><p><label>第一个义项 <input id="wordSense" required maxlength="300"></label> <span class="small">修改义项会暂停关联旧题，待复核后重新编题。</span></p><p><label>其他义项（每行一个）<textarea id="otherSenses" rows="3" style="width:100%"></textarea></label></p><p><label>分类（逗号分隔） <input id="wordSections" required style="min-width:18rem"></label></p><button type="submit">加入草稿</button> <button id="archive" type="button">归档词条</button> <button id="cancelEdit" type="button">取消</button></form><details><summary>已归档词条</summary><div id="archived"></div></details></section>
-<section class="panel" style="padding:1.5rem"><h2>批量添加</h2><p>每行可写「英文 – 中文」，或从表格粘贴「英文、中文、分类」三列。重复项默认跳过；释义冲突须单独编辑。</p><label>默认分类 <input id="defaultCategory" maxlength="120"></label><p><textarea id="paste" rows="7" style="width:100%;box-sizing:border-box" placeholder="flood&#9;洪水&#9;天气、自然与环境"></textarea></p><button id="previewPaste" type="button">核对粘贴内容</button><div id="pasteResult"></div><button id="addPaste" type="button" hidden>把有效新词加入草稿</button></section>
-<section class="panel" style="padding:1.5rem"><h2>补识别题</h2><p>选择词条及义项，填写四个互不重复的中文选项。答案固定为第一项，学生端会打乱展示顺序。</p><form id="questionForm"><input id="questionId" type="hidden"><label>词条 <select id="questionWord"></select></label> <label>所测义项 <select id="questionSense"></select></label><p><label>正确答案 <input id="answer" required></label> <label>干扰项 1 <input class="distractor" required></label> <label>干扰项 2 <input class="distractor" required></label> <label>干扰项 3 <input class="distractor" required></label></p><button type="submit">预览并加入草稿</button> <button id="questionClear" type="button">清空</button></form><div id="questionPreview"></div><details><summary>现有题目与待复核题目</summary><div id="questionList"></div></details></section>
-<section class="panel" style="padding:1.5rem"><h2>发布草稿</h2><p id="draftSummary">尚无草稿</p><div id="draftChanges"></div><button id="checkDraft" type="button">检查发布影响</button> <button id="publish" type="button" disabled>发布已核对内容</button><p><label>版本说明 <input id="note" maxlength="500" placeholder="例如补充本周生词" style="min-width:24rem"></label></p></section>
-<section class="panel" style="padding:1.5rem"><h2>版本历史</h2><div id="history"></div></section></main><script src="/teacher/daily.js?v=1"></script></body></html>
+<style>
+.dashboard{max-width:1050px;margin:auto;padding:1rem;display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
+.dashboard .panel,dialog{padding:1.1rem;border:1px solid #dae2f4;border-radius:16px;background:white}
+summary{cursor:pointer;font-weight:bold;padding:.6rem 0}
+.dashboard input,dialog input,select,textarea{max-width:100%;box-sizing:border-box}
+.dashboard button,dialog button{margin:.25rem;min-height:2.4rem;padding:.45rem .8rem}
+dialog{width:min(90vw,600px);box-sizing:border-box}dialog::backdrop{background:#10244d77}
+#draftChanges>div,#results>div,#topics details>div,#pasteResult p{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;border-bottom:1px solid #edf0fa;padding:.25rem}
+#draftChanges button:first-of-type,#topics button,#results button{margin-left:auto}
+#draftChanges,#pasteResult,#results{max-height:45vh;overflow:auto}
+#impact,.notice{color:#264bb3;font-weight:600;overflow-wrap:anywhere}
+.error,#impact.error{color:#ae2424}
+#status:empty,#error:empty{display:none}
+.tools{position:sticky;top:0;z-index:2}details{scroll-margin-top:200px}
+@media(max-width:650px){.tools{position:static}.dashboard{padding:.5rem}.dashboard button{font-size:.9rem}}
+</style>
+<section class="panel tools"><div id="summary">正在加载…</div><button id="initialize" hidden>导入内置 V3 初始版</button>
+<input id="search" type="search" placeholder="搜索英文、中文或 Topic" aria-label="查词" style="width:100%;margin:.5rem 0">
+<button id="batch">批量添加</button><button id="upload">上传词库</button><button id="review">查看草稿 / 发布</button>
+<p id="status" role="status"></p><p id="error" class="error" role="alert"></p></section>
+<div id="results"></div>
+<details class="panel" id="topics"><summary>全部 Topic</summary><div id="groups"></div></details>
+<dialog id="editor"><form id="editForm" hidden><h3 id="editTitle">编辑词条</h3><input id="wordId" type="hidden"><p><label>英文 <input id="wordTerm" required maxlength="120"></label> <label>中文主释义 <input id="wordMeaning" required maxlength="300"></label></p><p><label>第一个义项 <input id="wordSense" required maxlength="300"></label> <span class="small">修改义项会暂停关联旧题，待复核后重新编题。</span></p><p><label>其他义项（每行一个）<textarea id="otherSenses" rows="3" style="width:100%"></textarea></label></p><p><label>分类（逗号分隔） <input id="wordSections" required ></label></p><p class="error" id="editError"></p><button type="submit">加入草稿</button> <button id="archive" type="button">归档词条</button> <button id="cancelEdit" type="button">取消</button></form></dialog>
+<details class="panel"><summary>已归档词条</summary><div id="archived"></div></details>
+<details class="panel" id="bulk"><summary>批量添加与上传合并</summary>
+<input id="file" type="file" accept=".xlsx,.txt,.csv,.tsv,.json">
+<div id="mapping" hidden>工作表 <select id="sheet"></select><label><input id="header" type="checkbox">首行为标题</label>
+<label>英文<select id="en"></select></label><label>中文<select id="zh"></select></label><label>Topic<select id="category"></select></label></div>
+<textarea id="paste" rows="5" style="width:100%" placeholder="每行英文 – 中文，或粘贴英文、中文、分类三列"></textarea>
+<label>默认 Topic <input id="defaultCategory" list="choices" maxlength="120" placeholder="选择或输入新分类"></label><datalist id="choices"></datalist>
+<label><input type="checkbox" id="force">统一使用默认 Topic</label>
+<label><input type="checkbox" id="link">为同义词追加 Topic 关联</label>
+<button id="previewPaste">检查重复并预览</button>
+<p id="counts" class="notice"></p><div id="pasteResult"></div>
+<button id="addPaste" hidden>确认合并到草稿</button></details>
+<details class="panel" id="draft"><summary id="draftSummary">查看草稿 / 发布</summary>
+<div id="draftChanges"></div>
+<p><label>版本说明（必填） <input id="note" maxlength="500" placeholder="例如补充本周生词"></label></p>
+<button id="checkDraft">检查发布影响</button><button id="publish" disabled>发布已核对内容</button>
+<p id="impact" role="status"></p></details>
+<details class="panel"><summary>高级工具 · 手工补识别题</summary><section class="panel" style="padding:1.5rem"><h2>补识别题</h2><p>选择词条及义项，填写四个互不重复的中文选项。答案固定为第一项，学生端会打乱展示顺序。</p><form id="questionForm"><input id="questionId" type="hidden"><label>词条 <select id="questionWord"></select></label> <label>所测义项 <select id="questionSense"></select></label><p><label>正确答案 <input id="answer" required></label> <label>干扰项 1 <input class="distractor" required></label> <label>干扰项 2 <input class="distractor" required></label> <label>干扰项 3 <input class="distractor" required></label></p><button type="submit">预览并加入草稿</button> <button id="questionClear" type="button">清空</button></form><div id="questionPreview"></div><details><summary>现有题目与待复核题目</summary><div id="questionList"></div></details></section></details>
+<details class="panel"><summary>版本历史与恢复</summary><div id="history"></div></details></main>
+<script src="/teacher/import.js?v=2"></script><script src="/teacher/daily.js?v=2"></script></body></html>

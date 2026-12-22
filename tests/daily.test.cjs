@@ -122,3 +122,45 @@ test('homepage and practice loader verify a complete release, then use cached or
   const staticVersion=await load({fetchJson:async path=>{if(path.includes('/api/'))throw Error('offline');return files[path]},core,storage,apiBase:'https://api.test'});assert.equal(staticVersion.releaseId,null);
  }finally{db.close()}
 });
+
+test('server merge compares published, archived, pending and same-batch entries and rechecks revision',async()=>{
+ const api=await modulePromise,db=database(),owner='teacher@example.test';
+ try{
+  await api.initializeDaily(db,owner);
+  const view=await api.teacherDaily(db),[a,b]=view.words;
+  const {id}=await api.createDailyDraft(db,owner);
+  await api.saveDailyDraft(db,id,owner,{revision:0,changes:[{kind:'word',action:'archive',id:b.id}]});
+  const merge=body=>api.mergeDaily(db,id,owner,body);
+  const rows=[{term:a.term_en,meaning:a.meaning_zh,section:a.sections[0]},
+    {term:b.term_en,meaning:b.meaning_zh,section:'test'},
+    {term:'Rain garden',meaning:'雨水花园',section:'test'},
+    {term:'Ｒain  GARDEN',meaning:'雨水花园',section:'test'},
+    {term:a.term_en,meaning:'其他翻译',section:'test'},
+    {term:a.term_en,meaning:a.meaning_zh,section:'test'},
+    {term:'=abc',section:'test'}];
+  const p=await merge({revision:1,rows});
+  assert.deepEqual(p.rows.map(x=>x.status),['duplicate','archived','new','duplicate','conflict','topic','invalid']);
+  assert.equal(p.count,1);
+  assert.equal((await api.getDailyDraft(db,id,owner)).changes.length,1);
+  await merge({revision:1,rows,save:true,count:1});
+  assert.equal((await merge({revision:2,rows})).count,0);
+  await assert.rejects(merge({revision:1,rows,save:true,count:1}),e=>e.status===409);
+  rows[4].approveSense=true;
+  await merge({revision:2,rows,link:true,save:true,count:1});
+  const impact=await api.previewDailyDraft(db,id,owner);
+  assert.equal(impact.newWords,1);assert.equal(impact.newSenses,2);
+  await api.publishDaily(db,id,owner,{revision:3,note:'merge',requestId:crypto.randomUUID()});
+  const updated=(await api.teacherDaily(db)).words.find(w=>w.id===a.id);
+  assert.ok(updated.sections.includes('test'));assert.equal(updated.senses[0].id,a.senses[0].id);
+  assert.equal(updated.senses.at(-1).meaning_zh,'其他翻译');
+ }finally{db.close()}
+});
+test('local import extracts plain text, quoted CSV, TSV and V3 without executing formulas',async()=>{
+ const imp=require('../teacher/import.js');
+ const read=async(name,text)=>(await imp.file(new File([text],name)))[0].read();
+ assert.deepEqual(await read('a.csv','word,meaning\n"ice, water","冰,水"'),[['word','meaning'],['ice, water','冰,水']]);
+ assert.deepEqual(await read('a.tsv','a\tb'),[['a','b']]);
+ assert.deepEqual(await read('a.txt','well-being – 幸福'),[['well-being','幸福']]);
+ assert.deepEqual(await read('a.json','{"entries":[{"term_en":"word","sections":["topic"]}]}'),[['term_en','sections'],['word','topic']]);
+ await assert.rejects(read('a.csv','"abc'));
+});
