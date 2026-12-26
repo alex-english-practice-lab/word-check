@@ -161,7 +161,7 @@ async function main(){
   await mobileTeacher.unroute('**/data/ielts.v1.json');await mobileTeacher.locator('#retryLoad').click();await ready(mobileTeacher);
   assert.ok(await mobileTeacher.locator('#createPreset').isEnabled());await mobileTeacher.close();
   log('mobile v6 Single mode, hints, timeout/next and failed-library link guard');
-  const v3=await browser.newPage({viewport:{width:1280,height:900}}),v3Errors=[];v3.on('pageerror',e=>v3Errors.push(e.message));await v3.goto(origin+'/word-check/practice.html');await v3.waitForFunction(()=>!document.getElementById('start').disabled);assert.match(await v3.locator('#loadStatus').innerText(),/1172 词 · 309 识别题 · 46 近义词题/);assert.match(await v3.locator('#selectionSummary').innerText(),/309 题/);
+  const v3=await browser.newPage({viewport:{width:1280,height:900}}),v3Errors=[];v3.on('pageerror',e=>v3Errors.push(e.message));await v3.goto(origin+'/word-check/practice.html');await v3.waitForFunction(()=>!document.getElementById('start').disabled);assert.match(await v3.locator('#loadStatus').innerText(),/1172 词 · 309 识别题 · 46 同义题/);assert.match(await v3.locator('#selectionSummary').innerText(),/309 题/);
   await v3.setViewportSize({width:1280,height:768});
   const setupPanelBox=await v3.locator('.p-setup-panel').boundingBox(),startButtonBox=await v3.locator('#start').boundingBox(),previewPanelBox=await v3.locator('.p-preview-below').boundingBox();
   assert.ok(startButtonBox.y+startButtonBox.height<=768,'all setup controls must fit in the initial desktop viewport');

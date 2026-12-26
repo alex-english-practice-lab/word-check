@@ -3,7 +3,7 @@ const ready=Promise.all([import('../backend/src/assessment-notification.js'),imp
 const student='11111111-1111-4111-8111-111111111111';
 async function fixture({migration=true}={}){
  const [N,W,A,rows]=await ready,raw=new DatabaseSync(':memory:');raw.exec('PRAGMA foreign_keys=ON');
- for(const file of fs.readdirSync('backend/migrations').sort().filter(f=>migration||!f.startsWith('0006')))raw.exec(fs.readFileSync('backend/migrations/'+file,'utf8'));
+ for(const file of fs.readdirSync('backend/migrations').sort().filter(f=>migration||!f.startsWith('0007')))raw.exec(fs.readFileSync('backend/migrations/'+file,'utf8'));
  const prep=(sql,args=[])=>({bind:(...v)=>prep(sql,v),first:async()=>raw.prepare(sql).get(...args)||null,all:async()=>({results:raw.prepare(sql).all(...args)}),run:async()=>raw.prepare(sql).run(...args)});
  const DB={prepare:prep},now=new Date().toISOString();raw.prepare('INSERT INTO students(id,display_name,created_at,updated_at) VALUES(?,?,?,?)').run(student,'Demo Student',now,now);
  const {accessToken}=await A.issueSession(DB,student),env={DB,REPORT_EMAIL_ENABLED:'true',RESEND_API_KEY:'re_test_never_real',REPORT_TO_EMAIL:'teacher@example.test'};
@@ -25,7 +25,7 @@ test('only a persisted completion queues once; retries, history, config and reco
 });
 test('outbox trigger and final result commit atomically, without backfilling existing completed history',async()=>{
  const f=await fixture({migration:false});try{
-  const old=f.seed();old.finish();f.raw.exec(fs.readFileSync('backend/migrations/0006_assessment_notifications.sql','utf8'));assert.equal(f.outbox(old.id),undefined);
+  const old=f.seed();old.finish();f.raw.exec(fs.readFileSync('backend/migrations/0007_assessment_notifications.sql','utf8'));assert.equal(f.outbox(old.id),undefined);
   const current=f.seed();f.raw.exec("CREATE TRIGGER fail_outbox BEFORE INSERT ON assessment_notification_outbox BEGIN SELECT RAISE(ABORT,'forced failure'); END;");
   assert.throws(current.finish,/forced failure/);assert.equal(f.raw.prepare('SELECT completed_at FROM vocabulary_assessments WHERE id=?').get(current.id).completed_at,null);assert.equal(f.outbox(current.id),undefined);
   f.raw.exec('DROP TRIGGER fail_outbox');current.finish();assert.equal(f.outbox(current.id).completed_at,current.state.completedAt);assert.equal(f.outbox(old.id),undefined);

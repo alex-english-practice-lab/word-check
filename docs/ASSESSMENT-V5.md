@@ -35,7 +35,7 @@ and email counts all originate from the same completed snapshot.
 
 ## Transactional notification outbox
 
-Migration `0006_assessment_notifications.sql` creates a separate
+Migration `0007_assessment_notifications.sql` creates a separate
 `assessment_notification_outbox`, with primary key
 `(assessment_id, notification_type)`; type is `completion-v1`. Its foreign keys
 reference `vocabulary_assessments` and `students`, never `student_records`.
@@ -162,7 +162,7 @@ screenshots and the sample email. None requires production credentials.
 
 ## Rollout boundary and remaining checks
 
-Only after separate deployment approval: apply migration 0006 to the intended
+Only after separate deployment approval: apply migration 0007 to the intended
 environment before deploying this Worker; retain existing Access protection and
 five-minute cron; configure/verify the existing report-mail secrets and a permitted
 Resend sender. Use a designated staging student and teacher inbox to validate

@@ -11,7 +11,26 @@ const assistanceLabel=document.createElement('label');assistanceLabel.className=
 const spellingButton=document.createElement('button');spellingButton.id='checkSpelling';spellingButton.type='button';spellingButton.className='secondary';spellingButton.textContent='检查当前拼写';$('hint').before(spellingButton);$('hint').textContent='提示下一个字母';
 const checkedStat=document.createElement('div');checkedStat.innerHTML='<strong id="checked"></strong><span>检查后答对</span>';$('assisted').parentElement.before(checkedStat);$('assisted').nextElementSibling.textContent='字母辅助答对';$('results').querySelector('.stats').classList.add('spelling-stats');
 document.querySelector('.quiz-footnote').textContent='两类辅助分别统计 · Enter 提交答案 / 下一题';
-function renderAssistance(){const letters=hints?C.letterHint(queue[index].word,hints).text:'';$('hintDisplay').textContent=[spellingMessage,letters].filter(Boolean).join(' · ')}
+let revealed=[],hintTarget='',hintText='';
+function renderAssistance(){
+ const slot=$('hintDisplay');
+ slot.replaceChildren();
+ if(spellingMessage)slot.textContent=spellingMessage;
+ else if(hintText){
+  const mask=document.createElement('code');
+  mask.textContent=hintText;
+  const pos=revealed.at(-1);
+  slot.append('第 '+(pos+1)+' 位是 '+hintTarget[pos],mask);
+ }
+}
+function currentSpelling(){
+ const entry=queue[index],typed=$('answer').value;
+ if(C.accepts(entry,typed))return C.normalize(typed);
+ if(hintTarget)return hintTarget;
+ return C.normalize([entry.word,...(entry.variants||[])].reduce((best,item)=>
+  C.spellingPosition(item,typed).prefix>C.spellingPosition(best,typed).prefix?item:best));
+}
+function focusAnswer(){$('answer').focus({preventScroll:true})}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const namedGroups=()=>activeLibrary?.selectionMode==='named';
 const listName=number=>activeLibrary?.lists.find(list=>list.number===number)?.name||'List '+number;
@@ -169,11 +188,39 @@ $('createPreset').onclick=async()=>{
  finally{button.textContent='生成学生练习链接';button.disabled=$('start').disabled||(sourceKind==='spelling'&&(activeLibrary?.source.type!=='builtin'||libraryLoadFailed))}
 };
 $('copyPreset').onclick=async()=>{try{await navigator.clipboard.writeText($('presetLink').value)}catch{$('presetLink').select();document.execCommand('copy')}$('copyPreset').textContent='已复制'};
-function renderQuestion(){const w=queue[index];hints=0;spellingChecks=0;spellingMessage='';graded=false;const prompt=questionPrompts[index];currentSense=prompt.meaning;$('quizMode').textContent=mode==='full'?'音标 + 释义':'单个释义';$('progressText').textContent=`${index+1} / ${queue.length}`;$('progressBar').style.width=`${index/queue.length*100}%`;$('questionList').textContent=namedGroups()?listName(w.list):`LIST ${String(w.list).padStart(2,'0')}`;$('phonetic').hidden=mode==='single';$('phonetic').textContent=w.phonetic||'未提供音标';$('meaning').textContent=mode==='single'?currentSense:w.senses.join('；');$('pos').textContent=prompt.pos;$('pos').hidden=!prompt.pos;$('initialCue').hidden=!prompt.initialShown;$('initialCue').textContent=prompt.initialShown?'首字母：'+prompt.initial:'';$('answer').value='';$('answer').disabled=false;$('hintDisplay').textContent='';$('feedback').textContent='';$('feedback').className='';$('checkSpelling').hidden=assistanceMode==='none';$('checkSpelling').disabled=assistanceMode==='none';$('hint').hidden=assistanceMode!=='both';$('hint').disabled=assistanceMode!=='both'||C.letterHint(w.word,0).max===0;$('submit').hidden=false;$('skip').hidden=false;$('next').hidden=true;$('answer').focus();startTimer()}
-$('checkSpelling').onclick=()=>{if(graded||assistanceMode==='none')return;const typed=$('answer').value.trim();if(!typed){spellingMessage='请先输入自己的拼写。';renderAssistance();$('answer').focus();return}spellingChecks++;const w=queue[index],match=C.spellingPosition([w.word,...(w.variants||[])].find(candidate=>C.normalize(candidate)===C.normalize(typed))||w.word,typed);spellingMessage=match.matched?'当前拼写匹配，请点击右下角检查答案提交。':`前 ${match.prefix} 个字符正确，后续拼写需要检查。${match.expectedLength===match.actualLength?'':`长度不同：当前 ${match.actualLength} 个字符。`}`;renderAssistance();$('answer').focus()};
-$('hint').onclick=()=>{if(graded||assistanceMode!=='both')return;const result=C.letterHint(queue[index].word,hints+1);if(hints>=result.max)return;hints++;renderAssistance();$('hint').disabled=hints>=result.max;$('answer').focus()};
-function grade(skip=false,reason=''){if(graded||!active)return;let typed=$('answer').value.trim();if(!typed&&!skip){$('answer').setCustomValidity('请先输入答案，或选择“不会，查看答案”。');$('answer').reportValidity();return}stopTimer(reason!=='timeout');$('answer').setCustomValidity('');let w=queue[index],ok=!skip&&C.accepts(w,typed),status=ok?(hints?'letter_assisted':spellingChecks?'checked':'correct'):'wrong';answers.push({entry:w,typed,hints,spellingChecks,status,reason,prompt:currentSense,initialShown:questionPrompts[index].initialShown===true,initial:questionPrompts[index].initial||''});window.WordCheckLearning?.onCheckAnswer({index,typed,hints,spellingChecks,skip,reason});graded=true;$('answer').disabled=true;$('hint').disabled=true;$('checkSpelling').disabled=true;$('submit').hidden=true;$('skip').hidden=true;$('feedback').className='feedback '+(status==='letter_assisted'||status==='checked'?'assisted':status);$('feedback').innerHTML=`<strong>${ok?{correct:'独立答对，记得很牢！',checked:'检查后答对',letter_assisted:'字母辅助答对'}[status]:(reason==='timeout'?'本题超时':skip?'这个词再练一次':'拼写还差一点')}</strong><br>正确答案：<strong>${esc(w.word)}</strong>${!ok?'<br>'+esc(w.senses.join('；')):''}`;if(!ok&&mode==='single')$('feedback').insertAdjacentHTML('beforeend','<br><small>按词表原词判分；若写出其他同义词，可由老师另行判断。</small>');$('next').textContent=index===queue.length-1?'查看本轮结果':'下一题';$('next').hidden=false;$('next').focus()}
-$('answer').oninput=()=>{$('answer').setCustomValidity('');spellingMessage='';if(active&&!graded)renderAssistance()};$('answerForm').onsubmit=e=>{e.preventDefault();grade()};$('skip').onclick=()=>grade(true,'skip');$('next').onclick=()=>{if(!graded)return;if(++index>=queue.length)finish();else renderQuestion()};
+function renderQuestion(){const w=queue[index];hints=0;revealed=[];hintTarget='';hintText='';spellingChecks=0;spellingMessage='';graded=false;const prompt=questionPrompts[index];currentSense=prompt.meaning;$('quizMode').textContent=mode==='full'?'音标 + 释义':'单个释义';$('progressText').textContent=`${index+1} / ${queue.length}`;$('progressBar').style.width=`${index/queue.length*100}%`;$('questionList').textContent=namedGroups()?listName(w.list):`LIST ${String(w.list).padStart(2,'0')}`;$('phonetic').hidden=mode==='single';$('phonetic').textContent=w.phonetic||'未提供音标';$('meaning').textContent=mode==='single'?currentSense:w.senses.join('；');$('pos').textContent=prompt.pos;$('pos').hidden=!prompt.pos;$('initialCue').hidden=!prompt.initialShown;$('initialCue').textContent=prompt.initialShown?'首字母：'+prompt.initial:'';$('answer').value='';$('answer').disabled=false;$('hintDisplay').textContent='';$('feedback').textContent='';$('feedback').className='';$('checkSpelling').hidden=assistanceMode==='none';$('checkSpelling').disabled=assistanceMode==='none';$('hint').hidden=assistanceMode!=='both';$('hint').disabled=assistanceMode!=='both'||C.letterHint(w.word,0).max===0;$('submit').hidden=false;$('skip').hidden=false;$('next').hidden=true;focusAnswer();startTimer()}
+$('checkSpelling').onclick=()=>{
+ if(graded||assistanceMode==='none')return;
+ const typed=$('answer').value.trim();
+ if(!typed)spellingMessage='请先输入自己的拼写。';
+ else{
+  spellingChecks++;
+  const match=C.spellingPosition(currentSpelling(),typed);
+  spellingMessage=match.matched?'拼写匹配，可以提交。':
+   match.prefix===match.expectedLength?'从第 '+(match.prefix+1)+' 位起多输入了字符。':
+   '前 '+match.prefix+' 位正确，请检查第 '+(match.prefix+1)+' 位。';
+ }
+ renderAssistance();focusAnswer();
+};
+$('hint').onclick=()=>{
+ if(graded||assistanceMode!=='both')return;
+ const target=currentSpelling();
+ const result=C.nextLetterHint(target,$('answer').value,revealed,questionPrompts[index].initialShown);
+ if(result.message){
+  spellingMessage=result.message;
+  spellingChecks++;
+ }else{
+  hintTarget=target;
+  revealed.push(result.position);
+  hints=revealed.length;
+  spellingMessage='';
+  hintText=result.text;
+  $('hint').disabled=hints>=result.max;
+ }
+ renderAssistance();focusAnswer();
+};
+function grade(skip=false,reason=''){if(graded||!active)return;let typed=$('answer').value.trim();if(!typed&&!skip){$('answer').setCustomValidity('请先输入答案，或选择“不会，查看答案”。');$('answer').reportValidity();return}stopTimer(reason!=='timeout');$('answer').setCustomValidity('');let w=queue[index],ok=!skip&&C.accepts(w,typed),status=ok?(hints?'letter_assisted':spellingChecks?'checked':'correct'):'wrong';answers.push({entry:w,typed,hints,spellingChecks,status,reason,prompt:currentSense,initialShown:questionPrompts[index].initialShown===true,initial:questionPrompts[index].initial||''});window.WordCheckLearning?.onCheckAnswer({index,typed,hints,spellingChecks,skip,reason});graded=true;$('hintDisplay').replaceChildren();$('answer').disabled=true;$('hint').disabled=true;$('checkSpelling').disabled=true;$('submit').hidden=true;$('skip').hidden=true;$('feedback').className='feedback '+(status==='letter_assisted'||status==='checked'?'assisted':status);$('feedback').innerHTML=`<strong>${ok?{correct:'独立答对，记得很牢！',checked:'检查后答对',letter_assisted:'字母辅助答对'}[status]:(reason==='timeout'?'本题超时':skip?'这个词再练一次':'拼写还差一点')}</strong><br>正确答案：<strong>${esc(w.word)}</strong>${!ok?'<br>'+esc(w.senses.join('；')):''}`;if(!ok&&mode==='single')$('feedback').insertAdjacentHTML('beforeend','<br><small>按词表原词判分；若写出其他同义词，可由老师另行判断。</small>');$('next').textContent=index===queue.length-1?'查看本轮结果':'下一题';$('next').hidden=false;$('next').focus()}
+$('answer').oninput=()=>{$('answer').setCustomValidity('');spellingMessage='';if(hintTarget)hintText=hintTarget.split('').map((c,i)=>revealed.includes(i)||!/[a-z]/.test(c)?c:'_').join('');if(active&&!graded)renderAssistance()};$('answerForm').onsubmit=e=>{e.preventDefault();grade()};$('skip').onclick=()=>grade(true,'skip');$('next').onclick=()=>{if(!graded)return;if(++index>=queue.length)finish();else renderQuestion()};
 $('exit').onclick=()=>{if(window.confirm('结束本轮并查看已完成题目的结果？'))finish()};
 function finish(){stopTimer();active=false;window.WordCheckLearning?.onCheckFinish();show('results');$('resultTitle').textContent=answers.length===queue.length?'本轮检查完成':'本轮已结束';$('resultScope').textContent=`${isDemo?'示例词表 · ':''}${scope} · ${mode==='full'?'音标 + 释义':legacyPrompt?'单个释义（旧版题干）':showFirstLetter?'单个释义 · 词性 + 首字母':'单个释义 · 词性'}${timeLimit?` · 每题 ${timeLimit} 秒`:''}${hintsAllowed?'':' · 不提供提示'} · 已完成 ${answers.length} / ${queue.length} 题`;$('independent').textContent=answers.filter(a=>a.status==='correct').length;$('checked').textContent=answers.filter(a=>a.status==='checked').length;$('assisted').textContent=answers.filter(a=>a.status==='letter_assisted').length;$('incorrect').textContent=answers.filter(a=>a.status==='wrong').length;$('review').innerHTML=answers.map(a=>`<tr><td><strong>${esc(a.entry.word)}</strong><small>${esc(listName(a.entry.list))}</small></td><td class="review-answer">${esc(a.typed||'未作答')}</td><td><span class="pill ${a.status==='checked'||a.status==='letter_assisted'?'assisted':a.status}">${a.reason==='timeout'?'超时':{correct:'独立答对',checked:'检查后答对',letter_assisted:'字母辅助答对',wrong:'待复习'}[a.status]}</span>${a.spellingChecks?'<small>拼写检查 '+a.spellingChecks+' 次</small>':''}${a.hints?'<small>字母提示 '+a.hints+' 次</small>':''}${a.initialShown?'<small>题干提供首字母 '+esc(a.initial)+'</small>':''}</td><td>${esc(a.entry.senses.join('；'))}</td></tr>`).join('')||'<tr><td colspan="4">本轮尚未完成任何题目。</td></tr>';$('retry').disabled=!answers.some(a=>a.status!=='correct')}
 $('restart').onclick=()=>{if(window.WordCheckLearning?.restartCheck())return;if(presetSession){const pool=presetSession.recipe?(presetSession.recipe.v===P.SCOPED_RANDOM_VERSION?P.sampleScopedRandom(presetSession.recipe,words,C):P.sampleRandom(presetSession.recipe,words,C)):presetSession.pool;begin(pool,presetSession.mode,presetSession.scope,presetSession.options);}else{show('setup');updateSelection()}};$('retry').onclick=()=>begin(answers.filter(a=>a.status!=='correct').map(a=>a.entry),mode,scope+' · 巩固练习',{timeLimit,hintsAllowed,assistanceMode,showFirstLetter,legacyPrompt});
