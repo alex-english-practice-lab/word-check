@@ -7,7 +7,9 @@
 .toggle-setting{display:flex;align-items:flex-start;gap:10px;margin-top:16px;cursor:pointer}.toggle-setting input{accent-color:var(--blue);margin-top:4px}.toggle-setting strong{font-size:14px}.toggle-setting small{display:block;color:var(--muted);font-size:12px;line-height:1.6;margin-top:3px}.timer{font-variant-numeric:tabular-nums;min-width:58px;text-align:center}.timer-low{background:#fff0ed;color:#9a4235}#hint[hidden]+#submit{margin-left:auto}
 .quiz-primary-slot{width:164px;height:48px;flex:0 0 164px;margin-left:auto;position:relative}.quiz-primary-slot .primary{position:absolute;inset:0;width:100%;height:48px}#quiz .next-row{min-height:48px}
 /* Keep spelling controls in one card. Feedback expands below the actions. */
-body:has(#quiz:not([hidden])) :is(header,.page-heading,footer){display:none}
+body:has(#quiz:not([hidden])) :is(header:not(.has-student-identity),header .brand,.page-heading,footer){display:none}
+body:has(#quiz:not([hidden])) header.has-student-identity{min-height:0;height:auto;padding:3px 12px;background:transparent;border:0}
+body:has(#quiz:not([hidden])) header.has-student-identity + main{padding-top:4px}
 body:has(#quiz:not([hidden])) main{padding:clamp(8px,4dvh,44px) 12px 0}
 #quiz .question-card{padding:clamp(12px,3dvh,28px) clamp(14px,4vw,40px)}
 #quiz .quiz-top{margin:0 0 8px;gap:6px}

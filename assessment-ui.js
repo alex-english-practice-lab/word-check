@@ -26,37 +26,53 @@ async function api(path,body){
 }
 async function act(action){
  if(busy)return;busy=true;back.disabled=true;message.textContent='正在保存或读取…';
- const buttons=[...content.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
+ const buttons=[...content.querySelectorAll('button')].map(b=>[b,b.disabled]);buttons.forEach(([b])=>b.disabled=true);
  try{await action();message.textContent=''}catch(error){message.textContent=error.message+'；若刚提交过答案，请重试提交或恢复测试。'}
- finally{busy=false;back.disabled=false;buttons.filter(b=>b.isConnected).forEach(b=>b.disabled=false)}
+ finally{busy=false;back.disabled=false;buttons.filter(([b])=>b.isConnected).forEach(([b,disabled])=>b.disabled=disabled)}
 }
 function button(text,action,id){const b=el('button',text);b.type='button';b.className='secondary';if(id)b.id=id;b.onclick=()=>act(action);return b}
+function renderQuestion(q,progress){
+ const kind=q.displayKind||'context',sentence=kind!=='context'||!q.word;
+ const label=el('p','VOCABULARY ASSESSMENT · '+({context:'语境词义',paraphrase:'同义替换',collocation:'常见搭配'}[kind]||'词汇识别'));
+ label.className='assessment-question-label';
+ const word=el('h2',q.focus||q.word||q.context);word.id='assessmentWord';word.tabIndex=-1;
+ if(sentence)word.className='assessment-sentence';
+ const prompt=el('p',q.prompt||'选择最符合的中文释义；不确定请选择“不认识 / 不确定”。');prompt.id='assessmentPrompt';
+ content.append(label,progress,word,prompt);
+ if(q.context&&q.context!==word.textContent){const context=el('div',q.context);context.className='assessment-context';content.append(context)}
+ return word;
+}
 function renderSession(value){
  current=value;remember(value.id);content.replaceChildren();
- if(value.report){content.append(root.WordAssessmentReport.render(value.report),el('p','结果已保存至当前学生档案；不计入抽背、错题或作业统计。'),button('查看测试历史',intro,'assessmentHistory'));return}
- const progress=el('p',`已提交 ${value.answered} 题 · 首轮 ${value.initialCount} 题 · 最多 ${value.maxCount} 题${value.stage==='followup'?' · 追加测试':''}`);progress.id='assessmentProgress';
- const word=el('h2',value.question.word);word.id='assessmentWord';word.tabIndex=-1;
- content.append(progress,el('p','选择最符合的中文释义；不确定请选择“不认识”。提交后不显示对错。'),word);
- const group=el('div');group.className='p-options';group.setAttribute('role','group');group.setAttribute('aria-label','中文释义选项');
- let selected;const choices=[...value.question.options,{id:null,text:'不认识 / 不确定'}];
+ panel.classList.toggle('assessment-summary-mode',value.status==='completed'&&Boolean(value.completedAt&&value.report));
+ if(value.status==='completed'&&value.completedAt&&value.report){content.append(root.WordAssessmentReport.renderStudentSummary(value.report),button('查看测试历史',intro,'assessmentHistory'));return}
+ const progress=el('p',value.stage==='application'?`已提交 ${value.answered} 题 · 应用与词族确认 ${value.extensionAnswered+1} / ${value.extensionMax}`:value.stage==='adaptive'?`已提交 ${value.answered} 题 · 实时自适应 · 最多 ${value.maxCount} 题`:`已提交 ${value.answered} 题 · 旧版首轮 ${value.initialCount} 题 · 最多 ${value.maxCount} 题${value.stage==='followup'?' · 追加测试':''}`);progress.id='assessmentProgress';
+ const word=renderQuestion(value.question,progress);
+ const group=el('div');group.className='p-options';group.setAttribute('role','group');group.setAttribute('aria-label',value.stage==='application'?'词汇应用选项':'中文释义选项');
+ const draftKey=KEY+'.draft.'+value.id;
+ let selected;try{const draft=JSON.parse(storage()?.getItem(draftKey)||'null');if(draft?.questionId===value.question.id&&(draft.optionId===null||value.question.options.some(o=>o.id===draft.optionId)))selected=draft.optionId}catch{}
+ const choices=[...value.question.options,{id:null,text:'不认识 / 不确定'}];
  const submit=button('提交并继续',async()=>{
    if(selected===undefined)return;
-   renderSession(await api('/api/student/assessments/'+value.id+'/answers',{questionId:value.question.id,optionId:selected}));
- },'assessmentSubmit');submit.className='primary';submit.disabled=true;
- choices.forEach((o,i)=>{const b=el('button',o.text);b.type='button';b.className='p-option';b.setAttribute('aria-pressed','false');b.dataset.choice=String(i);
-   b.onclick=()=>{if(busy)return;selected=o.id;group.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));submit.disabled=false};group.append(b)});
+   const result=await api('/api/student/assessments/'+value.id+'/answers',{questionId:value.question.id,optionId:selected});
+   try{storage()?.removeItem(draftKey)}catch{}renderSession(result);
+ },'assessmentSubmit');submit.className='primary';submit.disabled=selected===undefined;
+ choices.forEach((o,i)=>{const b=el('button',o.text);b.type='button';b.className='p-option'+(o.id===null?' assessment-unknown':'');b.setAttribute('aria-pressed',String(selected===o.id));b.dataset.choice=String(i);
+   b.onclick=()=>{if(busy)return;selected=o.id;try{storage()?.setItem(draftKey,JSON.stringify({questionId:value.question.id,optionId:selected}))}catch{}group.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));submit.disabled=false};group.append(b)});
  content.append(group,submit,button('恢复服务器进度',async()=>renderSession(await api('/api/student/assessments/'+value.id)),'assessmentResume'));
  content.append(el('p','每题提交后自动保存，可稍后从这里继续。未完成测试 24 小时后过期；未完成记录不生成估计。'));
  word.focus();
 }
 async function intro(){
+ panel.classList.remove('assessment-summary-mode');
  const run=++epoch;current=null;content.replaceChildren(el('p','正在读取测试范围…'));
  const who=identity();await who?.ready;
  config=await api('/api/assessment/config');if(run!==epoch)return;
  content.replaceChildren(el('h2','Quick Assessment · 有限题库试测'));
- content.append(el('p',`首轮 ${config.initialCount} 题，按表现追加至最多 ${config.maxCount} 题。目标约 5–8 分钟，不限时。`));
- content.append(el('p',`范围：${config.poolSize} 个现有日常题库词项，按真实词频分层；不是完整英语词汇量测试。`));
- config.limitations.forEach(t=>content.append(el('p',t)));
+ content.append(el('p',`先按词频快速识别：同层连续答对 4 题晋级，连续 3 次失误结束该阶段。再用最多 12 道短题确认雅思风格词汇应用和 3 组词族；追加阶段连续 3 次失误也会提前结束。全程最多 ${config.maxCount} 题，不限时。`));
+ content.append(el('p','完成后显示本次实际成绩，老师可在教师报告中查看详细证据。不预测雅思分数；词族只统计受测基础词与派生词配对，不代表整个词族掌握或总词族量。'));
+ content.append(el('p',`范围：${config.poolSize} 个有限题库词项，包含独立编写的试测题；按真实词形频率分层，仅提供答题证据，不是完整英语词汇量测试。动物题每层最多 1 题、整场最多 2 题。`));
+ const scope=el('details');scope.append(el('summary','题目来源、计数单位与测试限制'));config.limitations.forEach(t=>scope.append(el('p',t)));content.append(scope);
  const credit=el('a','词频来源与许可：wordfreq · Robyn Speer · CC BY-SA 4.0');credit.href='docs/ASSESSMENT-DATA.md';content.append(credit);
  if(!who.token){content.append(el('p','请使用已有 Student ID 进入，测评结果将保存在该学生档案中。Guest 暂不支持本测评。'));
    const login=el('button','输入 Student ID');login.onclick=()=>document.getElementById('identitySwitch')?.click();content.append(login);return}

@@ -1,0 +1,3617 @@
+{
+  "sourceCommit": "6e50feaa9f228c7ef465f860ee90570ef83da70b",
+  "inProgress": {
+    "algorithm": "adaptive-readiness-v3",
+    "version": "daily-zipf-pilot-1+independent-senses-pilot-1+independent-wordfreq-3.1.1-pilot-1+ielts-application-families-pilot-1-display-2",
+    "meta": {
+      "version": "daily-zipf-pilot-1+independent-senses-pilot-1+independent-wordfreq-3.1.1-pilot-1+ielts-application-families-pilot-1-display-2",
+      "algorithm": "adaptive-readiness-v3",
+      "calibrated": false,
+      "unit": "词形的单个受测义项",
+      "scope": "有限题库的词义识别证据",
+      "poolSize": 352,
+      "bands": [
+        {
+          "id": "high",
+          "label": "较高词频 · Zipf ≥ 5",
+          "min": 5,
+          "poolSize": 38,
+          "posCounts": {
+            "noun": 9,
+            "verb": 9,
+            "adjective": 9,
+            "abstract-noun": 11
+          }
+        },
+        {
+          "id": "mid",
+          "label": "中等词频 · 4 ≤ Zipf < 5",
+          "min": 4,
+          "poolSize": 129,
+          "posCounts": {
+            "noun": 107,
+            "verb": 7,
+            "adjective": 7,
+            "abstract-noun": 8
+          }
+        },
+        {
+          "id": "low",
+          "label": "较低词频 · 3 ≤ Zipf < 4",
+          "min": 3,
+          "poolSize": 143,
+          "posCounts": {
+            "noun": 123,
+            "verb": 7,
+            "adjective": 8,
+            "abstract-noun": 5
+          }
+        },
+        {
+          "id": "rare",
+          "label": "低词频 · 0 < Zipf < 3",
+          "min": 0,
+          "poolSize": 42,
+          "posCounts": {
+            "noun": 17,
+            "verb": 9,
+            "adjective": 8,
+            "abstract-noun": 8
+          }
+        }
+      ],
+      "initialCount": null,
+      "maxCount": 52,
+      "policy": {
+        "promoteStreak": 4,
+        "stopMisses": 3,
+        "maxPerBand": 10,
+        "animalPerBand": 1,
+        "animalTotal": 2,
+        "topicPerBand": 2,
+        "topicTotal": 6
+      },
+      "limitations": [
+        "结论是有限题目支持的教学推测，只针对所测书面词汇应用，不预测雅思分数，也不估算英语总词汇量。",
+        "追加最多 12 题：语境词义、同义替换、搭配各 2 题，另测 3 组基础词与派生词；连续 3 次选错或不认识可提前结束。",
+        "词族仅报告受测配对组的识别数量，不外推总词族量；同组两词存在关联，不能当成独立的代表性样本。",
+        "未测听觉词汇识别、主动口语写作或完整文章理解。新增题为原创试测题，未经独立教师审题或学生校准。",
+        "连续答对 4 题只触发晋级，不代表该层完全掌握。自适应提前停止和主题配额使样本不适合固定抽样外推。",
+        "词频来自 wordfreq 3.1.1 的词形统计，不是千词族分级，也不保证词频较低的每道题都更难。这里按一个词形的单个受测义项记录，不按词族计数。",
+        "题库及新增动词、形容词、抽象名词均为有限试测内容；新增题由 AI 辅助原创，未经独立教师审题或学生校准，不能视为代表性英语样本。",
+        "未测层级表示没有证据，不能计零分；观察正确率不是该层掌握率。识别释义不证明会拼写、主动使用或掌握全部义项。",
+        "中文阅读、猜测和重复练习都会影响表现；公开仓库中的内容不能作为保密考试。"
+      ],
+      "recognitionMaxCount": 40,
+      "extension": {
+        "maxCount": 12,
+        "applicationCount": 6,
+        "familyQuestions": 6,
+        "familyCount": 3
+      }
+    },
+    "recognitionPoolSize": 352,
+    "startedAt": "2026-12-01T10:00:00.000Z",
+    "completedAt": null,
+    "phase": "application",
+    "recognition": {
+      "version": "daily-zipf-pilot-1+independent-senses-pilot-1+independent-wordfreq-3.1.1-pilot-1",
+      "algorithm": "adaptive-evidence-v2",
+      "meta": {
+        "version": "daily-zipf-pilot-1+independent-senses-pilot-1+independent-wordfreq-3.1.1-pilot-1",
+        "algorithm": "adaptive-evidence-v2",
+        "calibrated": false,
+        "unit": "词形的单个受测义项",
+        "scope": "有限题库的词义识别证据",
+        "poolSize": 352,
+        "bands": [
+          {
+            "id": "high",
+            "label": "较高词频 · Zipf ≥ 5",
+            "min": 5,
+            "poolSize": 38,
+            "posCounts": {
+              "noun": 9,
+              "verb": 9,
+              "adjective": 9,
+              "abstract-noun": 11
+            }
+          },
+          {
+            "id": "mid",
+            "label": "中等词频 · 4 ≤ Zipf < 5",
+            "min": 4,
+            "poolSize": 129,
+            "posCounts": {
+              "noun": 107,
+              "verb": 7,
+              "adjective": 7,
+              "abstract-noun": 8
+            }
+          },
+          {
+            "id": "low",
+            "label": "较低词频 · 3 ≤ Zipf < 4",
+            "min": 3,
+            "poolSize": 143,
+            "posCounts": {
+              "noun": 123,
+              "verb": 7,
+              "adjective": 8,
+              "abstract-noun": 5
+            }
+          },
+          {
+            "id": "rare",
+            "label": "低词频 · 0 < Zipf < 3",
+            "min": 0,
+            "poolSize": 42,
+            "posCounts": {
+              "noun": 17,
+              "verb": 9,
+              "adjective": 8,
+              "abstract-noun": 8
+            }
+          }
+        ],
+        "initialCount": null,
+        "maxCount": 40,
+        "policy": {
+          "promoteStreak": 4,
+          "stopMisses": 3,
+          "maxPerBand": 10,
+          "animalPerBand": 1,
+          "animalTotal": 2,
+          "topicPerBand": 2,
+          "topicTotal": 6
+        },
+        "limitations": [
+          "本报告只呈现实际答题证据，不估算题库掌握量或英语总词汇量；未校准，不能换算雅思、托福或 CEFR。",
+          "连续答对 4 题只触发晋级，不代表该层完全掌握。自适应提前停止和主题配额使样本不适合固定抽样外推。",
+          "词频来自 wordfreq 3.1.1 的词形统计，不是千词族分级，也不保证词频较低的每道题都更难。这里按一个词形的单个受测义项记录，不按词族计数。",
+          "题库及新增动词、形容词、抽象名词均为有限试测内容；新增题由 AI 辅助原创，未经独立教师审题或学生校准，不能视为代表性英语样本。",
+          "未测层级表示没有证据，不能计零分；观察正确率不是该层掌握率。识别释义不证明会拼写、主动使用或掌握全部义项。",
+          "中文阅读、猜测和重复练习都会影响表现；公开仓库中的内容不能作为保密考试。"
+        ]
+      },
+      "policy": {
+        "promoteStreak": 4,
+        "stopMisses": 3,
+        "maxPerBand": 10,
+        "animalPerBand": 1,
+        "animalTotal": 2,
+        "topicPerBand": 2,
+        "topicTotal": 6
+      },
+      "startedAt": "2026-12-01T10:00:00.000Z",
+      "completedAt": "2026-12-01T10:02:00.000Z",
+      "initialCount": null,
+      "queue": [
+        {
+          "id": "76",
+          "sourceId": "independent_allow",
+          "word": "allow",
+          "context": "They allow visitors to enter.",
+          "pos": "verb",
+          "topic": "permission",
+          "band": "high",
+          "options": [
+            {
+              "id": "77",
+              "text": "劝阻",
+              "correct": false
+            },
+            {
+              "id": "78",
+              "text": "允许",
+              "correct": true
+            },
+            {
+              "id": "79",
+              "text": "要求",
+              "correct": false
+            },
+            {
+              "id": "80",
+              "text": "强迫",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "91",
+          "sourceId": "r_38eadebddabf09",
+          "word": "management",
+          "pos": "noun",
+          "topic": "education",
+          "band": "high",
+          "options": [
+            {
+              "id": "92",
+              "text": "管理学",
+              "correct": true
+            },
+            {
+              "id": "93",
+              "text": "工程学",
+              "correct": false
+            },
+            {
+              "id": "94",
+              "text": "商业研究",
+              "correct": false
+            },
+            {
+              "id": "95",
+              "text": "市场营销",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "96",
+          "sourceId": "independent_different",
+          "word": "different",
+          "context": "We have different opinions.",
+          "pos": "adjective",
+          "topic": "comparison",
+          "band": "high",
+          "options": [
+            {
+              "id": "97",
+              "text": "成熟的",
+              "correct": false
+            },
+            {
+              "id": "98",
+              "text": "不同的",
+              "correct": true
+            },
+            {
+              "id": "99",
+              "text": "坚定的",
+              "correct": false
+            },
+            {
+              "id": "100",
+              "text": "错误的",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "386",
+          "sourceId": "independent_reason",
+          "word": "reason",
+          "context": "What was the reason for the delay?",
+          "pos": "abstract-noun",
+          "topic": "reasoning",
+          "band": "high",
+          "options": [
+            {
+              "id": "387",
+              "text": "时长",
+              "correct": false
+            },
+            {
+              "id": "388",
+              "text": "原因",
+              "correct": true
+            },
+            {
+              "id": "389",
+              "text": "后果",
+              "correct": false
+            },
+            {
+              "id": "390",
+              "text": "地点",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "66",
+          "sourceId": "r_e0d5d7259d7b56",
+          "word": "agriculture",
+          "pos": "noun",
+          "topic": "education",
+          "band": "mid",
+          "options": [
+            {
+              "id": "67",
+              "text": "会计学",
+              "correct": false
+            },
+            {
+              "id": "68",
+              "text": "农业科学",
+              "correct": true
+            },
+            {
+              "id": "69",
+              "text": "金融学",
+              "correct": false
+            },
+            {
+              "id": "70",
+              "text": "护理学",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "516",
+          "sourceId": "independent_advice",
+          "word": "advice",
+          "context": "She asked him for advice.",
+          "pos": "abstract-noun",
+          "topic": "communication",
+          "band": "mid",
+          "options": [
+            {
+              "id": "517",
+              "text": "许可",
+              "correct": false
+            },
+            {
+              "id": "518",
+              "text": "道歉",
+              "correct": false
+            },
+            {
+              "id": "519",
+              "text": "保证",
+              "correct": false
+            },
+            {
+              "id": "520",
+              "text": "建议",
+              "correct": true
+            }
+          ]
+        },
+        {
+          "id": "526",
+          "sourceId": "independent_depend",
+          "word": "depend",
+          "context": "The result may depend on the weather.",
+          "pos": "verb",
+          "topic": "relations",
+          "band": "mid",
+          "options": [
+            {
+              "id": "527",
+              "text": "违反",
+              "correct": false
+            },
+            {
+              "id": "528",
+              "text": "反映",
+              "correct": false
+            },
+            {
+              "id": "529",
+              "text": "改变",
+              "correct": false
+            },
+            {
+              "id": "530",
+              "text": "取决于",
+              "correct": true
+            }
+          ]
+        },
+        {
+          "id": "1081",
+          "sourceId": "independent_narrow",
+          "word": "narrow",
+          "context": "We walked along a narrow path.",
+          "pos": "adjective",
+          "topic": "space",
+          "band": "mid",
+          "options": [
+            {
+              "id": "1082",
+              "text": "陡峭的",
+              "correct": false
+            },
+            {
+              "id": "1083",
+              "text": "狭窄的",
+              "correct": true
+            },
+            {
+              "id": "1084",
+              "text": "弯曲的",
+              "correct": false
+            },
+            {
+              "id": "1085",
+              "text": "泥泞的",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "61",
+          "sourceId": "r_e79d62a051eb74",
+          "word": "antelope",
+          "pos": "noun",
+          "topic": "animals",
+          "band": "low",
+          "options": [
+            {
+              "id": "62",
+              "text": "斑马",
+              "correct": false
+            },
+            {
+              "id": "63",
+              "text": "驼鹿",
+              "correct": false
+            },
+            {
+              "id": "64",
+              "text": "羚羊",
+              "correct": true
+            },
+            {
+              "id": "65",
+              "text": "长颈鹿",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "141",
+          "sourceId": "independent_restrain",
+          "word": "restrain",
+          "context": "He tried to restrain his anger.",
+          "pos": "verb",
+          "topic": "control",
+          "band": "low",
+          "options": [
+            {
+              "id": "142",
+              "text": "表达",
+              "correct": false
+            },
+            {
+              "id": "143",
+              "text": "抑制",
+              "correct": true
+            },
+            {
+              "id": "144",
+              "text": "解释",
+              "correct": false
+            },
+            {
+              "id": "145",
+              "text": "掩饰",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "186",
+          "sourceId": "independent_discrepancy",
+          "word": "discrepancy",
+          "context": "They noticed a discrepancy in the figures.",
+          "pos": "abstract-noun",
+          "topic": "comparison",
+          "band": "low",
+          "options": [
+            {
+              "id": "187",
+              "text": "不一致",
+              "correct": true
+            },
+            {
+              "id": "188",
+              "text": "重复",
+              "correct": false
+            },
+            {
+              "id": "189",
+              "text": "增长",
+              "correct": false
+            },
+            {
+              "id": "190",
+              "text": "遗漏",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "571",
+          "sourceId": "independent_coherent",
+          "word": "coherent",
+          "context": "The essay presents a coherent argument.",
+          "pos": "adjective",
+          "topic": "reasoning",
+          "band": "low",
+          "options": [
+            {
+              "id": "572",
+              "text": "激烈的",
+              "correct": false
+            },
+            {
+              "id": "573",
+              "text": "独创的",
+              "correct": false
+            },
+            {
+              "id": "574",
+              "text": "简短的",
+              "correct": false
+            },
+            {
+              "id": "575",
+              "text": "连贯的",
+              "correct": true
+            }
+          ]
+        },
+        {
+          "id": "126",
+          "sourceId": "r_fe84897feab3ca",
+          "word": "mountaineering",
+          "pos": "noun",
+          "topic": "sports",
+          "band": "rare",
+          "options": [
+            {
+              "id": "127",
+              "text": "游泳",
+              "correct": false
+            },
+            {
+              "id": "128",
+              "text": "跳水",
+              "correct": false
+            },
+            {
+              "id": "129",
+              "text": "徒步",
+              "correct": false
+            },
+            {
+              "id": "130",
+              "text": "登山",
+              "correct": true
+            }
+          ]
+        },
+        {
+          "id": "146",
+          "sourceId": "independent_quiddity",
+          "word": "quiddity",
+          "context": "The discussion concerned the quiddity of the object.",
+          "pos": "abstract-noun",
+          "topic": "knowledge",
+          "band": "rare",
+          "options": [
+            {
+              "id": "147",
+              "text": "实际用途",
+              "correct": false
+            },
+            {
+              "id": "148",
+              "text": "本质特性",
+              "correct": true
+            },
+            {
+              "id": "149",
+              "text": "经济价值",
+              "correct": false
+            },
+            {
+              "id": "150",
+              "text": "历史来源",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "291",
+          "sourceId": "independent_scrutinize",
+          "word": "scrutinize",
+          "context": "The panel will scrutinize the proposal.",
+          "pos": "verb",
+          "topic": "reasoning",
+          "band": "rare",
+          "options": [
+            {
+              "id": "292",
+              "text": "彻底否决",
+              "correct": false
+            },
+            {
+              "id": "293",
+              "text": "直接批准",
+              "correct": false
+            },
+            {
+              "id": "294",
+              "text": "仔细审查",
+              "correct": true
+            },
+            {
+              "id": "295",
+              "text": "公开宣传",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "771",
+          "sourceId": "independent_contumacious",
+          "word": "contumacious",
+          "context": "The judge described him as contumacious.",
+          "pos": "adjective",
+          "topic": "rules",
+          "band": "rare",
+          "options": [
+            {
+              "id": "772",
+              "text": "多愁善感的",
+              "correct": false
+            },
+            {
+              "id": "773",
+              "text": "健忘糊涂的",
+              "correct": false
+            },
+            {
+              "id": "774",
+              "text": "诚实可信的",
+              "correct": false
+            },
+            {
+              "id": "775",
+              "text": "抗命不服从的",
+              "correct": true
+            }
+          ]
+        }
+      ],
+      "reserve": [],
+      "answers": [
+        {
+          "questionId": "76",
+          "optionId": "78",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "91",
+          "optionId": "92",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "96",
+          "optionId": "98",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "386",
+          "optionId": "388",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "66",
+          "optionId": "68",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "516",
+          "optionId": "520",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "526",
+          "optionId": "530",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "1081",
+          "optionId": "1083",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "61",
+          "optionId": "64",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "141",
+          "optionId": "143",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "186",
+          "optionId": "187",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "571",
+          "optionId": "575",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "126",
+          "optionId": "130",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "146",
+          "optionId": "148",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "291",
+          "optionId": "294",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "771",
+          "optionId": "775",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        }
+      ],
+      "bandIndex": 3,
+      "correctStreak": 4,
+      "missStreak": 0,
+      "decisions": {
+        "high": "promoted",
+        "mid": "promoted",
+        "low": "promoted",
+        "rare": "promoted"
+      },
+      "report": {
+        "algorithm": "adaptive-evidence-v2",
+        "version": "daily-zipf-pilot-1+independent-senses-pilot-1+independent-wordfreq-3.1.1-pilot-1",
+        "calibrated": false,
+        "evidenceOnly": true,
+        "scope": "有限题库的词义识别证据",
+        "unit": "词形的单个受测义项",
+        "poolSize": 352,
+        "questionCount": 16,
+        "bands": [
+          {
+            "id": "high",
+            "label": "较高词频 · Zipf ≥ 5",
+            "min": 5,
+            "poolSize": 38,
+            "posCounts": {
+              "noun": 9,
+              "verb": 9,
+              "adjective": 9,
+              "abstract-noun": 11
+            },
+            "n": 4,
+            "correct": 4,
+            "unknown": 0,
+            "wrong": 0,
+            "observedRate": 1,
+            "outcome": "promoted",
+            "topics": [
+              "permission",
+              "education",
+              "comparison",
+              "reasoning"
+            ],
+            "partsOfSpeech": [
+              "verb",
+              "noun",
+              "adjective",
+              "abstract-noun"
+            ]
+          },
+          {
+            "id": "mid",
+            "label": "中等词频 · 4 ≤ Zipf < 5",
+            "min": 4,
+            "poolSize": 129,
+            "posCounts": {
+              "noun": 107,
+              "verb": 7,
+              "adjective": 7,
+              "abstract-noun": 8
+            },
+            "n": 4,
+            "correct": 4,
+            "unknown": 0,
+            "wrong": 0,
+            "observedRate": 1,
+            "outcome": "promoted",
+            "topics": [
+              "education",
+              "communication",
+              "relations",
+              "space"
+            ],
+            "partsOfSpeech": [
+              "noun",
+              "abstract-noun",
+              "verb",
+              "adjective"
+            ]
+          },
+          {
+            "id": "low",
+            "label": "较低词频 · 3 ≤ Zipf < 4",
+            "min": 3,
+            "poolSize": 143,
+            "posCounts": {
+              "noun": 123,
+              "verb": 7,
+              "adjective": 8,
+              "abstract-noun": 5
+            },
+            "n": 4,
+            "correct": 4,
+            "unknown": 0,
+            "wrong": 0,
+            "observedRate": 1,
+            "outcome": "promoted",
+            "topics": [
+              "animals",
+              "control",
+              "comparison",
+              "reasoning"
+            ],
+            "partsOfSpeech": [
+              "noun",
+              "verb",
+              "abstract-noun",
+              "adjective"
+            ]
+          },
+          {
+            "id": "rare",
+            "label": "低词频 · 0 < Zipf < 3",
+            "min": 0,
+            "poolSize": 42,
+            "posCounts": {
+              "noun": 17,
+              "verb": 9,
+              "adjective": 8,
+              "abstract-noun": 8
+            },
+            "n": 4,
+            "correct": 4,
+            "unknown": 0,
+            "wrong": 0,
+            "observedRate": 1,
+            "outcome": "promoted",
+            "topics": [
+              "sports",
+              "knowledge",
+              "reasoning",
+              "rules"
+            ],
+            "partsOfSpeech": [
+              "noun",
+              "abstract-noun",
+              "verb",
+              "adjective"
+            ]
+          }
+        ],
+        "stopReason": "bank_ceiling",
+        "ceiling": true,
+        "durationSeconds": 120,
+        "findings": [
+          "已通过当前四层的晋级规则；当前题库无法进一步区分，请使用覆盖更广并经审定的测评复核。"
+        ],
+        "limitations": [
+          "本报告只呈现实际答题证据，不估算题库掌握量或英语总词汇量；未校准，不能换算雅思、托福或 CEFR。",
+          "连续答对 4 题只触发晋级，不代表该层完全掌握。自适应提前停止和主题配额使样本不适合固定抽样外推。",
+          "词频来自 wordfreq 3.1.1 的词形统计，不是千词族分级，也不保证词频较低的每道题都更难。这里按一个词形的单个受测义项记录，不按词族计数。",
+          "题库及新增动词、形容词、抽象名词均为有限试测内容；新增题由 AI 辅助原创，未经独立教师审题或学生校准，不能视为代表性英语样本。",
+          "未测层级表示没有证据，不能计零分；观察正确率不是该层掌握率。识别释义不证明会拼写、主动使用或掌握全部义项。",
+          "中文阅读、猜测和重复练习都会影响表现；公开仓库中的内容不能作为保密考试。"
+        ]
+      },
+      "stopReason": "bank_ceiling"
+    },
+    "extension": {
+      "queue": [
+        {
+          "id": "1",
+          "sourceId": "app_1",
+          "kind": "application",
+          "dimension": "context",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "这里 restricted 表示什么？",
+          "context": "Access to the laboratory is restricted during maintenance.",
+          "word": "restricted",
+          "options": [
+            {
+              "id": "2",
+              "text": "完全免费的",
+              "correct": false
+            },
+            {
+              "id": "3",
+              "text": "需要预约的",
+              "correct": false
+            },
+            {
+              "id": "4",
+              "text": "得到鼓励的",
+              "correct": false
+            },
+            {
+              "id": "5",
+              "text": "受到限制的",
+              "correct": true
+            }
+          ]
+        },
+        {
+          "id": "6",
+          "sourceId": "app_4",
+          "kind": "application",
+          "dimension": "paraphrase",
+          "displayVersion": 2,
+          "displayKind": "paraphrase",
+          "prompt": "哪句话保留了原句的意思？",
+          "context": "The number of available rental homes declined over the decade.",
+          "options": [
+            {
+              "id": "7",
+              "text": "Fewer homes were available to rent after ten years.",
+              "correct": true
+            },
+            {
+              "id": "8",
+              "text": "The size of rental homes decreased during the decade.",
+              "correct": false
+            },
+            {
+              "id": "9",
+              "text": "The price of renting a home fell over ten years.",
+              "correct": false
+            },
+            {
+              "id": "10",
+              "text": "More people bought homes during the decade.",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "11",
+          "sourceId": "app_9",
+          "kind": "application",
+          "dimension": "collocation",
+          "displayVersion": 2,
+          "displayKind": "collocation",
+          "prompt": "选出最自然、符合句意的搭配。",
+          "context": "Poor ventilation can ___ a risk to health.",
+          "options": [
+            {
+              "id": "12",
+              "text": "take",
+              "correct": false
+            },
+            {
+              "id": "13",
+              "text": "pose",
+              "correct": true
+            },
+            {
+              "id": "14",
+              "text": "rise",
+              "correct": false
+            },
+            {
+              "id": "15",
+              "text": "do",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "16",
+          "sourceId": "app_2",
+          "kind": "application",
+          "dimension": "context",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "这里 significant 最接近哪个意思？",
+          "context": "The researchers found a significant difference between the two groups.",
+          "word": "significant",
+          "options": [
+            {
+              "id": "17",
+              "text": "偶然的",
+              "correct": false
+            },
+            {
+              "id": "18",
+              "text": "暂时的",
+              "correct": false
+            },
+            {
+              "id": "19",
+              "text": "相反的",
+              "correct": false
+            },
+            {
+              "id": "20",
+              "text": "显著的",
+              "correct": true
+            }
+          ]
+        },
+        {
+          "id": "21",
+          "sourceId": "app_6",
+          "kind": "application",
+          "dimension": "paraphrase",
+          "displayVersion": 2,
+          "displayKind": "paraphrase",
+          "prompt": "哪句话保留了原句的意思？",
+          "context": "The findings are consistent with those of an earlier study.",
+          "options": [
+            {
+              "id": "22",
+              "text": "The results replace all earlier research.",
+              "correct": false
+            },
+            {
+              "id": "23",
+              "text": "The results were copied from the earlier research.",
+              "correct": false
+            },
+            {
+              "id": "24",
+              "text": "The results contradict the earlier research.",
+              "correct": false
+            },
+            {
+              "id": "25",
+              "text": "The results agree with the earlier research.",
+              "correct": true
+            }
+          ]
+        },
+        {
+          "id": "26",
+          "sourceId": "app_8",
+          "kind": "application",
+          "dimension": "collocation",
+          "displayVersion": 2,
+          "displayKind": "collocation",
+          "prompt": "选出最自然、符合句意的搭配。",
+          "context": "The team will ___ research into urban air pollution.",
+          "options": [
+            {
+              "id": "27",
+              "text": "compose",
+              "correct": false
+            },
+            {
+              "id": "28",
+              "text": "construct",
+              "correct": false
+            },
+            {
+              "id": "29",
+              "text": "conduct",
+              "correct": true
+            },
+            {
+              "id": "30",
+              "text": "commit",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "31",
+          "sourceId": "family_expand_base",
+          "kind": "family",
+          "familyId": "family_expand",
+          "familyHead": "expand",
+          "role": "base",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "句中这个词是什么意思？",
+          "context": "The college plans to expand its library.",
+          "word": "expand",
+          "options": [
+            {
+              "id": "32",
+              "text": "搬迁",
+              "correct": false
+            },
+            {
+              "id": "33",
+              "text": "扩大",
+              "correct": true
+            },
+            {
+              "id": "34",
+              "text": "关闭",
+              "correct": false
+            },
+            {
+              "id": "35",
+              "text": "检查",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "36",
+          "sourceId": "family_consume_base",
+          "kind": "family",
+          "familyId": "family_consume",
+          "familyHead": "consume",
+          "role": "base",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "句中这个词是什么意思？",
+          "context": "The new machines consume less fuel.",
+          "word": "consume",
+          "options": [
+            {
+              "id": "37",
+              "text": "消耗",
+              "correct": true
+            },
+            {
+              "id": "38",
+              "text": "储存",
+              "correct": false
+            },
+            {
+              "id": "39",
+              "text": "生产",
+              "correct": false
+            },
+            {
+              "id": "40",
+              "text": "运输",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "41",
+          "sourceId": "family_respond_base",
+          "kind": "family",
+          "familyId": "family_respond",
+          "familyHead": "respond",
+          "role": "base",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "句中这个词是什么意思？",
+          "context": "How did the residents respond to the proposal?",
+          "word": "respond",
+          "options": [
+            {
+              "id": "42",
+              "text": "作出回应",
+              "correct": true
+            },
+            {
+              "id": "43",
+              "text": "提出修改",
+              "correct": false
+            },
+            {
+              "id": "44",
+              "text": "详细描述",
+              "correct": false
+            },
+            {
+              "id": "45",
+              "text": "直接批准",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "46",
+          "sourceId": "family_consume_derived",
+          "kind": "family",
+          "familyId": "family_consume",
+          "familyHead": "consume",
+          "role": "derived",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "句中这个词是什么意思？",
+          "context": "Fuel consumption was measured throughout the trial.",
+          "word": "consumption",
+          "options": [
+            {
+              "id": "47",
+              "text": "储存量",
+              "correct": false
+            },
+            {
+              "id": "48",
+              "text": "生产量",
+              "correct": false
+            },
+            {
+              "id": "49",
+              "text": "消耗量",
+              "correct": true
+            },
+            {
+              "id": "50",
+              "text": "运输量",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "51",
+          "sourceId": "family_expand_derived",
+          "kind": "family",
+          "familyId": "family_expand",
+          "familyHead": "expand",
+          "role": "derived",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "句中这个词是什么意思？",
+          "context": "The expansion of the service will begin in July.",
+          "word": "expansion",
+          "options": [
+            {
+              "id": "52",
+              "text": "扩展",
+              "correct": true
+            },
+            {
+              "id": "53",
+              "text": "暂停",
+              "correct": false
+            },
+            {
+              "id": "54",
+              "text": "更换",
+              "correct": false
+            },
+            {
+              "id": "55",
+              "text": "维修",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "56",
+          "sourceId": "family_respond_derived",
+          "kind": "family",
+          "familyId": "family_respond",
+          "familyHead": "respond",
+          "role": "derived",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "句中这个词是什么意思？",
+          "context": "The response to the survey was unexpected.",
+          "word": "response",
+          "options": [
+            {
+              "id": "57",
+              "text": "时间",
+              "correct": false
+            },
+            {
+              "id": "58",
+              "text": "内容",
+              "correct": false
+            },
+            {
+              "id": "59",
+              "text": "目的",
+              "correct": false
+            },
+            {
+              "id": "60",
+              "text": "回应",
+              "correct": true
+            }
+          ]
+        }
+      ],
+      "families": [
+        {
+          "id": "family_expand",
+          "head": "expand",
+          "members": [
+            "expand",
+            "expansion"
+          ]
+        },
+        {
+          "id": "family_respond",
+          "head": "respond",
+          "members": [
+            "respond",
+            "response"
+          ]
+        },
+        {
+          "id": "family_consume",
+          "head": "consume",
+          "members": [
+            "consume",
+            "consumption"
+          ]
+        }
+      ],
+      "excludedWords": [
+        "expand",
+        "expansion",
+        "respond",
+        "response",
+        "consume",
+        "consumption"
+      ],
+      "policy": {
+        "perDimension": 2,
+        "familyCount": 3,
+        "stopMisses": 3
+      },
+      "reportPolicy": {
+        "minimumApplicationAnswers": 3,
+        "weakApplicationRate": 0.3333333333333333,
+        "minimumFoundationAnswers": 3,
+        "weakFoundationRate": 0.3333333333333333,
+        "enoughApplicationCorrect": 5,
+        "enoughFamilies": 2
+      },
+      "reportPolicyVersion": "readiness-heuristic-v3-original",
+      "version": "ielts-application-families-pilot-1-display-2",
+      "answers": [],
+      "missStreak": 0,
+      "stopReason": null
+    },
+    "report": null
+  },
+  "completed": {
+    "algorithm": "adaptive-readiness-v3",
+    "version": "daily-zipf-pilot-1+independent-senses-pilot-1+independent-wordfreq-3.1.1-pilot-1+ielts-application-families-pilot-1-display-2",
+    "meta": {
+      "version": "daily-zipf-pilot-1+independent-senses-pilot-1+independent-wordfreq-3.1.1-pilot-1+ielts-application-families-pilot-1-display-2",
+      "algorithm": "adaptive-readiness-v3",
+      "calibrated": false,
+      "unit": "词形的单个受测义项",
+      "scope": "有限题库的词义识别证据",
+      "poolSize": 352,
+      "bands": [
+        {
+          "id": "high",
+          "label": "较高词频 · Zipf ≥ 5",
+          "min": 5,
+          "poolSize": 38,
+          "posCounts": {
+            "noun": 9,
+            "verb": 9,
+            "adjective": 9,
+            "abstract-noun": 11
+          }
+        },
+        {
+          "id": "mid",
+          "label": "中等词频 · 4 ≤ Zipf < 5",
+          "min": 4,
+          "poolSize": 129,
+          "posCounts": {
+            "noun": 107,
+            "verb": 7,
+            "adjective": 7,
+            "abstract-noun": 8
+          }
+        },
+        {
+          "id": "low",
+          "label": "较低词频 · 3 ≤ Zipf < 4",
+          "min": 3,
+          "poolSize": 143,
+          "posCounts": {
+            "noun": 123,
+            "verb": 7,
+            "adjective": 8,
+            "abstract-noun": 5
+          }
+        },
+        {
+          "id": "rare",
+          "label": "低词频 · 0 < Zipf < 3",
+          "min": 0,
+          "poolSize": 42,
+          "posCounts": {
+            "noun": 17,
+            "verb": 9,
+            "adjective": 8,
+            "abstract-noun": 8
+          }
+        }
+      ],
+      "initialCount": null,
+      "maxCount": 52,
+      "policy": {
+        "promoteStreak": 4,
+        "stopMisses": 3,
+        "maxPerBand": 10,
+        "animalPerBand": 1,
+        "animalTotal": 2,
+        "topicPerBand": 2,
+        "topicTotal": 6
+      },
+      "limitations": [
+        "结论是有限题目支持的教学推测，只针对所测书面词汇应用，不预测雅思分数，也不估算英语总词汇量。",
+        "追加最多 12 题：语境词义、同义替换、搭配各 2 题，另测 3 组基础词与派生词；连续 3 次选错或不认识可提前结束。",
+        "词族仅报告受测配对组的识别数量，不外推总词族量；同组两词存在关联，不能当成独立的代表性样本。",
+        "未测听觉词汇识别、主动口语写作或完整文章理解。新增题为原创试测题，未经独立教师审题或学生校准。",
+        "连续答对 4 题只触发晋级，不代表该层完全掌握。自适应提前停止和主题配额使样本不适合固定抽样外推。",
+        "词频来自 wordfreq 3.1.1 的词形统计，不是千词族分级，也不保证词频较低的每道题都更难。这里按一个词形的单个受测义项记录，不按词族计数。",
+        "题库及新增动词、形容词、抽象名词均为有限试测内容；新增题由 AI 辅助原创，未经独立教师审题或学生校准，不能视为代表性英语样本。",
+        "未测层级表示没有证据，不能计零分；观察正确率不是该层掌握率。识别释义不证明会拼写、主动使用或掌握全部义项。",
+        "中文阅读、猜测和重复练习都会影响表现；公开仓库中的内容不能作为保密考试。"
+      ],
+      "recognitionMaxCount": 40,
+      "extension": {
+        "maxCount": 12,
+        "applicationCount": 6,
+        "familyQuestions": 6,
+        "familyCount": 3
+      }
+    },
+    "recognitionPoolSize": 352,
+    "startedAt": "2026-12-01T10:00:00.000Z",
+    "completedAt": "2026-12-01T10:02:00.000Z",
+    "phase": "completed",
+    "recognition": {
+      "version": "daily-zipf-pilot-1+independent-senses-pilot-1+independent-wordfreq-3.1.1-pilot-1",
+      "algorithm": "adaptive-evidence-v2",
+      "meta": {
+        "version": "daily-zipf-pilot-1+independent-senses-pilot-1+independent-wordfreq-3.1.1-pilot-1",
+        "algorithm": "adaptive-evidence-v2",
+        "calibrated": false,
+        "unit": "词形的单个受测义项",
+        "scope": "有限题库的词义识别证据",
+        "poolSize": 352,
+        "bands": [
+          {
+            "id": "high",
+            "label": "较高词频 · Zipf ≥ 5",
+            "min": 5,
+            "poolSize": 38,
+            "posCounts": {
+              "noun": 9,
+              "verb": 9,
+              "adjective": 9,
+              "abstract-noun": 11
+            }
+          },
+          {
+            "id": "mid",
+            "label": "中等词频 · 4 ≤ Zipf < 5",
+            "min": 4,
+            "poolSize": 129,
+            "posCounts": {
+              "noun": 107,
+              "verb": 7,
+              "adjective": 7,
+              "abstract-noun": 8
+            }
+          },
+          {
+            "id": "low",
+            "label": "较低词频 · 3 ≤ Zipf < 4",
+            "min": 3,
+            "poolSize": 143,
+            "posCounts": {
+              "noun": 123,
+              "verb": 7,
+              "adjective": 8,
+              "abstract-noun": 5
+            }
+          },
+          {
+            "id": "rare",
+            "label": "低词频 · 0 < Zipf < 3",
+            "min": 0,
+            "poolSize": 42,
+            "posCounts": {
+              "noun": 17,
+              "verb": 9,
+              "adjective": 8,
+              "abstract-noun": 8
+            }
+          }
+        ],
+        "initialCount": null,
+        "maxCount": 40,
+        "policy": {
+          "promoteStreak": 4,
+          "stopMisses": 3,
+          "maxPerBand": 10,
+          "animalPerBand": 1,
+          "animalTotal": 2,
+          "topicPerBand": 2,
+          "topicTotal": 6
+        },
+        "limitations": [
+          "本报告只呈现实际答题证据，不估算题库掌握量或英语总词汇量；未校准，不能换算雅思、托福或 CEFR。",
+          "连续答对 4 题只触发晋级，不代表该层完全掌握。自适应提前停止和主题配额使样本不适合固定抽样外推。",
+          "词频来自 wordfreq 3.1.1 的词形统计，不是千词族分级，也不保证词频较低的每道题都更难。这里按一个词形的单个受测义项记录，不按词族计数。",
+          "题库及新增动词、形容词、抽象名词均为有限试测内容；新增题由 AI 辅助原创，未经独立教师审题或学生校准，不能视为代表性英语样本。",
+          "未测层级表示没有证据，不能计零分；观察正确率不是该层掌握率。识别释义不证明会拼写、主动使用或掌握全部义项。",
+          "中文阅读、猜测和重复练习都会影响表现；公开仓库中的内容不能作为保密考试。"
+        ]
+      },
+      "policy": {
+        "promoteStreak": 4,
+        "stopMisses": 3,
+        "maxPerBand": 10,
+        "animalPerBand": 1,
+        "animalTotal": 2,
+        "topicPerBand": 2,
+        "topicTotal": 6
+      },
+      "startedAt": "2026-12-01T10:00:00.000Z",
+      "completedAt": "2026-12-01T10:02:00.000Z",
+      "initialCount": null,
+      "queue": [
+        {
+          "id": "76",
+          "sourceId": "independent_allow",
+          "word": "allow",
+          "context": "They allow visitors to enter.",
+          "pos": "verb",
+          "topic": "permission",
+          "band": "high",
+          "options": [
+            {
+              "id": "77",
+              "text": "劝阻",
+              "correct": false
+            },
+            {
+              "id": "78",
+              "text": "允许",
+              "correct": true
+            },
+            {
+              "id": "79",
+              "text": "要求",
+              "correct": false
+            },
+            {
+              "id": "80",
+              "text": "强迫",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "91",
+          "sourceId": "r_38eadebddabf09",
+          "word": "management",
+          "pos": "noun",
+          "topic": "education",
+          "band": "high",
+          "options": [
+            {
+              "id": "92",
+              "text": "管理学",
+              "correct": true
+            },
+            {
+              "id": "93",
+              "text": "工程学",
+              "correct": false
+            },
+            {
+              "id": "94",
+              "text": "商业研究",
+              "correct": false
+            },
+            {
+              "id": "95",
+              "text": "市场营销",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "96",
+          "sourceId": "independent_different",
+          "word": "different",
+          "context": "We have different opinions.",
+          "pos": "adjective",
+          "topic": "comparison",
+          "band": "high",
+          "options": [
+            {
+              "id": "97",
+              "text": "成熟的",
+              "correct": false
+            },
+            {
+              "id": "98",
+              "text": "不同的",
+              "correct": true
+            },
+            {
+              "id": "99",
+              "text": "坚定的",
+              "correct": false
+            },
+            {
+              "id": "100",
+              "text": "错误的",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "386",
+          "sourceId": "independent_reason",
+          "word": "reason",
+          "context": "What was the reason for the delay?",
+          "pos": "abstract-noun",
+          "topic": "reasoning",
+          "band": "high",
+          "options": [
+            {
+              "id": "387",
+              "text": "时长",
+              "correct": false
+            },
+            {
+              "id": "388",
+              "text": "原因",
+              "correct": true
+            },
+            {
+              "id": "389",
+              "text": "后果",
+              "correct": false
+            },
+            {
+              "id": "390",
+              "text": "地点",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "66",
+          "sourceId": "r_e0d5d7259d7b56",
+          "word": "agriculture",
+          "pos": "noun",
+          "topic": "education",
+          "band": "mid",
+          "options": [
+            {
+              "id": "67",
+              "text": "会计学",
+              "correct": false
+            },
+            {
+              "id": "68",
+              "text": "农业科学",
+              "correct": true
+            },
+            {
+              "id": "69",
+              "text": "金融学",
+              "correct": false
+            },
+            {
+              "id": "70",
+              "text": "护理学",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "516",
+          "sourceId": "independent_advice",
+          "word": "advice",
+          "context": "She asked him for advice.",
+          "pos": "abstract-noun",
+          "topic": "communication",
+          "band": "mid",
+          "options": [
+            {
+              "id": "517",
+              "text": "许可",
+              "correct": false
+            },
+            {
+              "id": "518",
+              "text": "道歉",
+              "correct": false
+            },
+            {
+              "id": "519",
+              "text": "保证",
+              "correct": false
+            },
+            {
+              "id": "520",
+              "text": "建议",
+              "correct": true
+            }
+          ]
+        },
+        {
+          "id": "526",
+          "sourceId": "independent_depend",
+          "word": "depend",
+          "context": "The result may depend on the weather.",
+          "pos": "verb",
+          "topic": "relations",
+          "band": "mid",
+          "options": [
+            {
+              "id": "527",
+              "text": "违反",
+              "correct": false
+            },
+            {
+              "id": "528",
+              "text": "反映",
+              "correct": false
+            },
+            {
+              "id": "529",
+              "text": "改变",
+              "correct": false
+            },
+            {
+              "id": "530",
+              "text": "取决于",
+              "correct": true
+            }
+          ]
+        },
+        {
+          "id": "1081",
+          "sourceId": "independent_narrow",
+          "word": "narrow",
+          "context": "We walked along a narrow path.",
+          "pos": "adjective",
+          "topic": "space",
+          "band": "mid",
+          "options": [
+            {
+              "id": "1082",
+              "text": "陡峭的",
+              "correct": false
+            },
+            {
+              "id": "1083",
+              "text": "狭窄的",
+              "correct": true
+            },
+            {
+              "id": "1084",
+              "text": "弯曲的",
+              "correct": false
+            },
+            {
+              "id": "1085",
+              "text": "泥泞的",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "61",
+          "sourceId": "r_e79d62a051eb74",
+          "word": "antelope",
+          "pos": "noun",
+          "topic": "animals",
+          "band": "low",
+          "options": [
+            {
+              "id": "62",
+              "text": "斑马",
+              "correct": false
+            },
+            {
+              "id": "63",
+              "text": "驼鹿",
+              "correct": false
+            },
+            {
+              "id": "64",
+              "text": "羚羊",
+              "correct": true
+            },
+            {
+              "id": "65",
+              "text": "长颈鹿",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "141",
+          "sourceId": "independent_restrain",
+          "word": "restrain",
+          "context": "He tried to restrain his anger.",
+          "pos": "verb",
+          "topic": "control",
+          "band": "low",
+          "options": [
+            {
+              "id": "142",
+              "text": "表达",
+              "correct": false
+            },
+            {
+              "id": "143",
+              "text": "抑制",
+              "correct": true
+            },
+            {
+              "id": "144",
+              "text": "解释",
+              "correct": false
+            },
+            {
+              "id": "145",
+              "text": "掩饰",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "186",
+          "sourceId": "independent_discrepancy",
+          "word": "discrepancy",
+          "context": "They noticed a discrepancy in the figures.",
+          "pos": "abstract-noun",
+          "topic": "comparison",
+          "band": "low",
+          "options": [
+            {
+              "id": "187",
+              "text": "不一致",
+              "correct": true
+            },
+            {
+              "id": "188",
+              "text": "重复",
+              "correct": false
+            },
+            {
+              "id": "189",
+              "text": "增长",
+              "correct": false
+            },
+            {
+              "id": "190",
+              "text": "遗漏",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "571",
+          "sourceId": "independent_coherent",
+          "word": "coherent",
+          "context": "The essay presents a coherent argument.",
+          "pos": "adjective",
+          "topic": "reasoning",
+          "band": "low",
+          "options": [
+            {
+              "id": "572",
+              "text": "激烈的",
+              "correct": false
+            },
+            {
+              "id": "573",
+              "text": "独创的",
+              "correct": false
+            },
+            {
+              "id": "574",
+              "text": "简短的",
+              "correct": false
+            },
+            {
+              "id": "575",
+              "text": "连贯的",
+              "correct": true
+            }
+          ]
+        },
+        {
+          "id": "126",
+          "sourceId": "r_fe84897feab3ca",
+          "word": "mountaineering",
+          "pos": "noun",
+          "topic": "sports",
+          "band": "rare",
+          "options": [
+            {
+              "id": "127",
+              "text": "游泳",
+              "correct": false
+            },
+            {
+              "id": "128",
+              "text": "跳水",
+              "correct": false
+            },
+            {
+              "id": "129",
+              "text": "徒步",
+              "correct": false
+            },
+            {
+              "id": "130",
+              "text": "登山",
+              "correct": true
+            }
+          ]
+        },
+        {
+          "id": "146",
+          "sourceId": "independent_quiddity",
+          "word": "quiddity",
+          "context": "The discussion concerned the quiddity of the object.",
+          "pos": "abstract-noun",
+          "topic": "knowledge",
+          "band": "rare",
+          "options": [
+            {
+              "id": "147",
+              "text": "实际用途",
+              "correct": false
+            },
+            {
+              "id": "148",
+              "text": "本质特性",
+              "correct": true
+            },
+            {
+              "id": "149",
+              "text": "经济价值",
+              "correct": false
+            },
+            {
+              "id": "150",
+              "text": "历史来源",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "291",
+          "sourceId": "independent_scrutinize",
+          "word": "scrutinize",
+          "context": "The panel will scrutinize the proposal.",
+          "pos": "verb",
+          "topic": "reasoning",
+          "band": "rare",
+          "options": [
+            {
+              "id": "292",
+              "text": "彻底否决",
+              "correct": false
+            },
+            {
+              "id": "293",
+              "text": "直接批准",
+              "correct": false
+            },
+            {
+              "id": "294",
+              "text": "仔细审查",
+              "correct": true
+            },
+            {
+              "id": "295",
+              "text": "公开宣传",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "771",
+          "sourceId": "independent_contumacious",
+          "word": "contumacious",
+          "context": "The judge described him as contumacious.",
+          "pos": "adjective",
+          "topic": "rules",
+          "band": "rare",
+          "options": [
+            {
+              "id": "772",
+              "text": "多愁善感的",
+              "correct": false
+            },
+            {
+              "id": "773",
+              "text": "健忘糊涂的",
+              "correct": false
+            },
+            {
+              "id": "774",
+              "text": "诚实可信的",
+              "correct": false
+            },
+            {
+              "id": "775",
+              "text": "抗命不服从的",
+              "correct": true
+            }
+          ]
+        }
+      ],
+      "reserve": [],
+      "answers": [
+        {
+          "questionId": "76",
+          "optionId": "78",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "91",
+          "optionId": "92",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "96",
+          "optionId": "98",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "386",
+          "optionId": "388",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "66",
+          "optionId": "68",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "516",
+          "optionId": "520",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "526",
+          "optionId": "530",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "1081",
+          "optionId": "1083",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "61",
+          "optionId": "64",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "141",
+          "optionId": "143",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "186",
+          "optionId": "187",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "571",
+          "optionId": "575",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "126",
+          "optionId": "130",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "146",
+          "optionId": "148",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "291",
+          "optionId": "294",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "771",
+          "optionId": "775",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        }
+      ],
+      "bandIndex": 3,
+      "correctStreak": 4,
+      "missStreak": 0,
+      "decisions": {
+        "high": "promoted",
+        "mid": "promoted",
+        "low": "promoted",
+        "rare": "promoted"
+      },
+      "report": {
+        "algorithm": "adaptive-evidence-v2",
+        "version": "daily-zipf-pilot-1+independent-senses-pilot-1+independent-wordfreq-3.1.1-pilot-1",
+        "calibrated": false,
+        "evidenceOnly": true,
+        "scope": "有限题库的词义识别证据",
+        "unit": "词形的单个受测义项",
+        "poolSize": 352,
+        "questionCount": 16,
+        "bands": [
+          {
+            "id": "high",
+            "label": "较高词频 · Zipf ≥ 5",
+            "min": 5,
+            "poolSize": 38,
+            "posCounts": {
+              "noun": 9,
+              "verb": 9,
+              "adjective": 9,
+              "abstract-noun": 11
+            },
+            "n": 4,
+            "correct": 4,
+            "unknown": 0,
+            "wrong": 0,
+            "observedRate": 1,
+            "outcome": "promoted",
+            "topics": [
+              "permission",
+              "education",
+              "comparison",
+              "reasoning"
+            ],
+            "partsOfSpeech": [
+              "verb",
+              "noun",
+              "adjective",
+              "abstract-noun"
+            ]
+          },
+          {
+            "id": "mid",
+            "label": "中等词频 · 4 ≤ Zipf < 5",
+            "min": 4,
+            "poolSize": 129,
+            "posCounts": {
+              "noun": 107,
+              "verb": 7,
+              "adjective": 7,
+              "abstract-noun": 8
+            },
+            "n": 4,
+            "correct": 4,
+            "unknown": 0,
+            "wrong": 0,
+            "observedRate": 1,
+            "outcome": "promoted",
+            "topics": [
+              "education",
+              "communication",
+              "relations",
+              "space"
+            ],
+            "partsOfSpeech": [
+              "noun",
+              "abstract-noun",
+              "verb",
+              "adjective"
+            ]
+          },
+          {
+            "id": "low",
+            "label": "较低词频 · 3 ≤ Zipf < 4",
+            "min": 3,
+            "poolSize": 143,
+            "posCounts": {
+              "noun": 123,
+              "verb": 7,
+              "adjective": 8,
+              "abstract-noun": 5
+            },
+            "n": 4,
+            "correct": 4,
+            "unknown": 0,
+            "wrong": 0,
+            "observedRate": 1,
+            "outcome": "promoted",
+            "topics": [
+              "animals",
+              "control",
+              "comparison",
+              "reasoning"
+            ],
+            "partsOfSpeech": [
+              "noun",
+              "verb",
+              "abstract-noun",
+              "adjective"
+            ]
+          },
+          {
+            "id": "rare",
+            "label": "低词频 · 0 < Zipf < 3",
+            "min": 0,
+            "poolSize": 42,
+            "posCounts": {
+              "noun": 17,
+              "verb": 9,
+              "adjective": 8,
+              "abstract-noun": 8
+            },
+            "n": 4,
+            "correct": 4,
+            "unknown": 0,
+            "wrong": 0,
+            "observedRate": 1,
+            "outcome": "promoted",
+            "topics": [
+              "sports",
+              "knowledge",
+              "reasoning",
+              "rules"
+            ],
+            "partsOfSpeech": [
+              "noun",
+              "abstract-noun",
+              "verb",
+              "adjective"
+            ]
+          }
+        ],
+        "stopReason": "bank_ceiling",
+        "ceiling": true,
+        "durationSeconds": 120,
+        "findings": [
+          "已通过当前四层的晋级规则；当前题库无法进一步区分，请使用覆盖更广并经审定的测评复核。"
+        ],
+        "limitations": [
+          "本报告只呈现实际答题证据，不估算题库掌握量或英语总词汇量；未校准，不能换算雅思、托福或 CEFR。",
+          "连续答对 4 题只触发晋级，不代表该层完全掌握。自适应提前停止和主题配额使样本不适合固定抽样外推。",
+          "词频来自 wordfreq 3.1.1 的词形统计，不是千词族分级，也不保证词频较低的每道题都更难。这里按一个词形的单个受测义项记录，不按词族计数。",
+          "题库及新增动词、形容词、抽象名词均为有限试测内容；新增题由 AI 辅助原创，未经独立教师审题或学生校准，不能视为代表性英语样本。",
+          "未测层级表示没有证据，不能计零分；观察正确率不是该层掌握率。识别释义不证明会拼写、主动使用或掌握全部义项。",
+          "中文阅读、猜测和重复练习都会影响表现；公开仓库中的内容不能作为保密考试。"
+        ]
+      },
+      "stopReason": "bank_ceiling"
+    },
+    "extension": {
+      "queue": [
+        {
+          "id": "1",
+          "sourceId": "app_1",
+          "kind": "application",
+          "dimension": "context",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "这里 restricted 表示什么？",
+          "context": "Access to the laboratory is restricted during maintenance.",
+          "word": "restricted",
+          "options": [
+            {
+              "id": "2",
+              "text": "完全免费的",
+              "correct": false
+            },
+            {
+              "id": "3",
+              "text": "需要预约的",
+              "correct": false
+            },
+            {
+              "id": "4",
+              "text": "得到鼓励的",
+              "correct": false
+            },
+            {
+              "id": "5",
+              "text": "受到限制的",
+              "correct": true
+            }
+          ]
+        },
+        {
+          "id": "6",
+          "sourceId": "app_4",
+          "kind": "application",
+          "dimension": "paraphrase",
+          "displayVersion": 2,
+          "displayKind": "paraphrase",
+          "prompt": "哪句话保留了原句的意思？",
+          "context": "The number of available rental homes declined over the decade.",
+          "options": [
+            {
+              "id": "7",
+              "text": "Fewer homes were available to rent after ten years.",
+              "correct": true
+            },
+            {
+              "id": "8",
+              "text": "The size of rental homes decreased during the decade.",
+              "correct": false
+            },
+            {
+              "id": "9",
+              "text": "The price of renting a home fell over ten years.",
+              "correct": false
+            },
+            {
+              "id": "10",
+              "text": "More people bought homes during the decade.",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "11",
+          "sourceId": "app_9",
+          "kind": "application",
+          "dimension": "collocation",
+          "displayVersion": 2,
+          "displayKind": "collocation",
+          "prompt": "选出最自然、符合句意的搭配。",
+          "context": "Poor ventilation can ___ a risk to health.",
+          "options": [
+            {
+              "id": "12",
+              "text": "take",
+              "correct": false
+            },
+            {
+              "id": "13",
+              "text": "pose",
+              "correct": true
+            },
+            {
+              "id": "14",
+              "text": "rise",
+              "correct": false
+            },
+            {
+              "id": "15",
+              "text": "do",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "16",
+          "sourceId": "app_2",
+          "kind": "application",
+          "dimension": "context",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "这里 significant 最接近哪个意思？",
+          "context": "The researchers found a significant difference between the two groups.",
+          "word": "significant",
+          "options": [
+            {
+              "id": "17",
+              "text": "偶然的",
+              "correct": false
+            },
+            {
+              "id": "18",
+              "text": "暂时的",
+              "correct": false
+            },
+            {
+              "id": "19",
+              "text": "相反的",
+              "correct": false
+            },
+            {
+              "id": "20",
+              "text": "显著的",
+              "correct": true
+            }
+          ]
+        },
+        {
+          "id": "21",
+          "sourceId": "app_6",
+          "kind": "application",
+          "dimension": "paraphrase",
+          "displayVersion": 2,
+          "displayKind": "paraphrase",
+          "prompt": "哪句话保留了原句的意思？",
+          "context": "The findings are consistent with those of an earlier study.",
+          "options": [
+            {
+              "id": "22",
+              "text": "The results replace all earlier research.",
+              "correct": false
+            },
+            {
+              "id": "23",
+              "text": "The results were copied from the earlier research.",
+              "correct": false
+            },
+            {
+              "id": "24",
+              "text": "The results contradict the earlier research.",
+              "correct": false
+            },
+            {
+              "id": "25",
+              "text": "The results agree with the earlier research.",
+              "correct": true
+            }
+          ]
+        },
+        {
+          "id": "26",
+          "sourceId": "app_8",
+          "kind": "application",
+          "dimension": "collocation",
+          "displayVersion": 2,
+          "displayKind": "collocation",
+          "prompt": "选出最自然、符合句意的搭配。",
+          "context": "The team will ___ research into urban air pollution.",
+          "options": [
+            {
+              "id": "27",
+              "text": "compose",
+              "correct": false
+            },
+            {
+              "id": "28",
+              "text": "construct",
+              "correct": false
+            },
+            {
+              "id": "29",
+              "text": "conduct",
+              "correct": true
+            },
+            {
+              "id": "30",
+              "text": "commit",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "31",
+          "sourceId": "family_expand_base",
+          "kind": "family",
+          "familyId": "family_expand",
+          "familyHead": "expand",
+          "role": "base",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "句中这个词是什么意思？",
+          "context": "The college plans to expand its library.",
+          "word": "expand",
+          "options": [
+            {
+              "id": "32",
+              "text": "搬迁",
+              "correct": false
+            },
+            {
+              "id": "33",
+              "text": "扩大",
+              "correct": true
+            },
+            {
+              "id": "34",
+              "text": "关闭",
+              "correct": false
+            },
+            {
+              "id": "35",
+              "text": "检查",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "36",
+          "sourceId": "family_consume_base",
+          "kind": "family",
+          "familyId": "family_consume",
+          "familyHead": "consume",
+          "role": "base",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "句中这个词是什么意思？",
+          "context": "The new machines consume less fuel.",
+          "word": "consume",
+          "options": [
+            {
+              "id": "37",
+              "text": "消耗",
+              "correct": true
+            },
+            {
+              "id": "38",
+              "text": "储存",
+              "correct": false
+            },
+            {
+              "id": "39",
+              "text": "生产",
+              "correct": false
+            },
+            {
+              "id": "40",
+              "text": "运输",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "41",
+          "sourceId": "family_respond_base",
+          "kind": "family",
+          "familyId": "family_respond",
+          "familyHead": "respond",
+          "role": "base",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "句中这个词是什么意思？",
+          "context": "How did the residents respond to the proposal?",
+          "word": "respond",
+          "options": [
+            {
+              "id": "42",
+              "text": "作出回应",
+              "correct": true
+            },
+            {
+              "id": "43",
+              "text": "提出修改",
+              "correct": false
+            },
+            {
+              "id": "44",
+              "text": "详细描述",
+              "correct": false
+            },
+            {
+              "id": "45",
+              "text": "直接批准",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "46",
+          "sourceId": "family_consume_derived",
+          "kind": "family",
+          "familyId": "family_consume",
+          "familyHead": "consume",
+          "role": "derived",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "句中这个词是什么意思？",
+          "context": "Fuel consumption was measured throughout the trial.",
+          "word": "consumption",
+          "options": [
+            {
+              "id": "47",
+              "text": "储存量",
+              "correct": false
+            },
+            {
+              "id": "48",
+              "text": "生产量",
+              "correct": false
+            },
+            {
+              "id": "49",
+              "text": "消耗量",
+              "correct": true
+            },
+            {
+              "id": "50",
+              "text": "运输量",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "51",
+          "sourceId": "family_expand_derived",
+          "kind": "family",
+          "familyId": "family_expand",
+          "familyHead": "expand",
+          "role": "derived",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "句中这个词是什么意思？",
+          "context": "The expansion of the service will begin in July.",
+          "word": "expansion",
+          "options": [
+            {
+              "id": "52",
+              "text": "扩展",
+              "correct": true
+            },
+            {
+              "id": "53",
+              "text": "暂停",
+              "correct": false
+            },
+            {
+              "id": "54",
+              "text": "更换",
+              "correct": false
+            },
+            {
+              "id": "55",
+              "text": "维修",
+              "correct": false
+            }
+          ]
+        },
+        {
+          "id": "56",
+          "sourceId": "family_respond_derived",
+          "kind": "family",
+          "familyId": "family_respond",
+          "familyHead": "respond",
+          "role": "derived",
+          "displayVersion": 2,
+          "displayKind": "context",
+          "prompt": "句中这个词是什么意思？",
+          "context": "The response to the survey was unexpected.",
+          "word": "response",
+          "options": [
+            {
+              "id": "57",
+              "text": "时间",
+              "correct": false
+            },
+            {
+              "id": "58",
+              "text": "内容",
+              "correct": false
+            },
+            {
+              "id": "59",
+              "text": "目的",
+              "correct": false
+            },
+            {
+              "id": "60",
+              "text": "回应",
+              "correct": true
+            }
+          ]
+        }
+      ],
+      "families": [
+        {
+          "id": "family_expand",
+          "head": "expand",
+          "members": [
+            "expand",
+            "expansion"
+          ]
+        },
+        {
+          "id": "family_respond",
+          "head": "respond",
+          "members": [
+            "respond",
+            "response"
+          ]
+        },
+        {
+          "id": "family_consume",
+          "head": "consume",
+          "members": [
+            "consume",
+            "consumption"
+          ]
+        }
+      ],
+      "excludedWords": [
+        "expand",
+        "expansion",
+        "respond",
+        "response",
+        "consume",
+        "consumption"
+      ],
+      "policy": {
+        "perDimension": 2,
+        "familyCount": 3,
+        "stopMisses": 3
+      },
+      "reportPolicy": {
+        "minimumApplicationAnswers": 3,
+        "weakApplicationRate": 0.3333333333333333,
+        "minimumFoundationAnswers": 3,
+        "weakFoundationRate": 0.3333333333333333,
+        "enoughApplicationCorrect": 5,
+        "enoughFamilies": 2
+      },
+      "reportPolicyVersion": "readiness-heuristic-v3-original",
+      "version": "ielts-application-families-pilot-1-display-2",
+      "answers": [
+        {
+          "questionId": "1",
+          "optionId": "5",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "6",
+          "optionId": "7",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "11",
+          "optionId": "13",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "16",
+          "optionId": "20",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "21",
+          "optionId": "25",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "26",
+          "optionId": "29",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "31",
+          "optionId": "33",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "36",
+          "optionId": "37",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "41",
+          "optionId": "42",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "46",
+          "optionId": "49",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "51",
+          "optionId": "52",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        },
+        {
+          "questionId": "56",
+          "optionId": "60",
+          "correct": true,
+          "answeredAt": "2026-12-01T10:02:00.000Z"
+        }
+      ],
+      "missStreak": 0,
+      "stopReason": "completed"
+    },
+    "report": {
+      "algorithm": "adaptive-readiness-v3",
+      "version": "daily-zipf-pilot-1+independent-senses-pilot-1+independent-wordfreq-3.1.1-pilot-1+ielts-application-families-pilot-1-display-2",
+      "calibrated": false,
+      "evidenceOnly": true,
+      "scope": "有限题库的词义识别证据",
+      "unit": "词形的单个受测义项",
+      "poolSize": 352,
+      "questionCount": 28,
+      "bands": [
+        {
+          "id": "high",
+          "label": "较高词频 · Zipf ≥ 5",
+          "min": 5,
+          "poolSize": 38,
+          "posCounts": {
+            "noun": 9,
+            "verb": 9,
+            "adjective": 9,
+            "abstract-noun": 11
+          },
+          "n": 4,
+          "correct": 4,
+          "unknown": 0,
+          "wrong": 0,
+          "observedRate": 1,
+          "outcome": "promoted",
+          "topics": [
+            "permission",
+            "education",
+            "comparison",
+            "reasoning"
+          ],
+          "partsOfSpeech": [
+            "verb",
+            "noun",
+            "adjective",
+            "abstract-noun"
+          ]
+        },
+        {
+          "id": "mid",
+          "label": "中等词频 · 4 ≤ Zipf < 5",
+          "min": 4,
+          "poolSize": 129,
+          "posCounts": {
+            "noun": 107,
+            "verb": 7,
+            "adjective": 7,
+            "abstract-noun": 8
+          },
+          "n": 4,
+          "correct": 4,
+          "unknown": 0,
+          "wrong": 0,
+          "observedRate": 1,
+          "outcome": "promoted",
+          "topics": [
+            "education",
+            "communication",
+            "relations",
+            "space"
+          ],
+          "partsOfSpeech": [
+            "noun",
+            "abstract-noun",
+            "verb",
+            "adjective"
+          ]
+        },
+        {
+          "id": "low",
+          "label": "较低词频 · 3 ≤ Zipf < 4",
+          "min": 3,
+          "poolSize": 143,
+          "posCounts": {
+            "noun": 123,
+            "verb": 7,
+            "adjective": 8,
+            "abstract-noun": 5
+          },
+          "n": 4,
+          "correct": 4,
+          "unknown": 0,
+          "wrong": 0,
+          "observedRate": 1,
+          "outcome": "promoted",
+          "topics": [
+            "animals",
+            "control",
+            "comparison",
+            "reasoning"
+          ],
+          "partsOfSpeech": [
+            "noun",
+            "verb",
+            "abstract-noun",
+            "adjective"
+          ]
+        },
+        {
+          "id": "rare",
+          "label": "低词频 · 0 < Zipf < 3",
+          "min": 0,
+          "poolSize": 42,
+          "posCounts": {
+            "noun": 17,
+            "verb": 9,
+            "adjective": 8,
+            "abstract-noun": 8
+          },
+          "n": 4,
+          "correct": 4,
+          "unknown": 0,
+          "wrong": 0,
+          "observedRate": 1,
+          "outcome": "promoted",
+          "topics": [
+            "sports",
+            "knowledge",
+            "reasoning",
+            "rules"
+          ],
+          "partsOfSpeech": [
+            "noun",
+            "abstract-noun",
+            "verb",
+            "adjective"
+          ]
+        }
+      ],
+      "stopReason": "bank_ceiling",
+      "ceiling": true,
+      "durationSeconds": 120,
+      "findings": [
+        "已通过当前四层的晋级规则；当前题库无法进一步区分，请使用覆盖更广并经审定的测评复核。"
+      ],
+      "limitations": [
+        "结论是有限题目支持的教学推测，只针对所测书面词汇应用，不预测雅思分数，也不估算英语总词汇量。",
+        "追加最多 12 题：语境词义、同义替换、搭配各 2 题，另测 3 组基础词与派生词；连续 3 次选错或不认识可提前结束。",
+        "词族仅报告受测配对组的识别数量，不外推总词族量；同组两词存在关联，不能当成独立的代表性样本。",
+        "未测听觉词汇识别、主动口语写作或完整文章理解。新增题为原创试测题，未经独立教师审题或学生校准。",
+        "连续答对 4 题只触发晋级，不代表该层完全掌握。自适应提前停止和主题配额使样本不适合固定抽样外推。",
+        "词频来自 wordfreq 3.1.1 的词形统计，不是千词族分级，也不保证词频较低的每道题都更难。这里按一个词形的单个受测义项记录，不按词族计数。",
+        "题库及新增动词、形容词、抽象名词均为有限试测内容；新增题由 AI 辅助原创，未经独立教师审题或学生校准，不能视为代表性英语样本。",
+        "未测层级表示没有证据，不能计零分；观察正确率不是该层掌握率。识别释义不证明会拼写、主动使用或掌握全部义项。",
+        "中文阅读、猜测和重复练习都会影响表现；公开仓库中的内容不能作为保密考试。"
+      ],
+      "readiness": {
+        "status": "enough",
+        "label": "所测阅读词汇应用初步够用",
+        "explanation": "本次语境、替换和搭配总体能应付，可开始雅思阅读材料训练，再用完整文章检查是否仍被关键词卡住。",
+        "scope": "仅推测书面阅读中的词汇应用是否够用，不代表整个雅思考试的准备程度。",
+        "confidence": "初步判断 · 证据有限",
+        "evidence": "应用题 6/6；完整配对识别 3/3 组已完成词族。",
+        "untested": [
+          "听力中的声音识别",
+          "口语和写作的主动用词",
+          "完整文章理解与阅读速度"
+        ],
+        "priorities": [
+          {
+            "area": "迁移到完整阅读",
+            "action": "进入一篇雅思风格文章练习，记录真正影响理解的陌生词和同义替换，再针对这些词复习；不必优先追逐冷僻词。"
+          }
+        ]
+      },
+      "application": [
+        {
+          "id": "context",
+          "label": "语境词义",
+          "action": "优先练习句中词义：每天选 5 个学术或日常场景词，写出本句含义，再与另一义项对照。",
+          "n": 2,
+          "correct": 2,
+          "unknown": 0,
+          "planned": 2,
+          "status": "supported"
+        },
+        {
+          "id": "paraphrase",
+          "label": "同义替换",
+          "action": "优先练习题干与原文的同义替换：每次配对 5 组表达，并标出意思未变的部分。",
+          "n": 2,
+          "correct": 2,
+          "unknown": 0,
+          "planned": 2,
+          "status": "supported"
+        },
+        {
+          "id": "collocation",
+          "label": "常见搭配",
+          "action": "优先整块学习常见搭配，如 take measures、pose a risk；用完整短句练习，避免只记单词中文。",
+          "n": 2,
+          "correct": 2,
+          "unknown": 0,
+          "planned": 2,
+          "status": "supported"
+        }
+      ],
+      "familyProfile": {
+        "unit": "受测基础词＋派生词配对组",
+        "planned": 3,
+        "completed": 3,
+        "bothRecognized": 3,
+        "partial": 0,
+        "notDemonstrated": 0,
+        "incomplete": 0,
+        "families": [
+          {
+            "id": "family_expand",
+            "head": "expand",
+            "members": [
+              "expand",
+              "expansion"
+            ],
+            "base": "correct",
+            "derived": "correct",
+            "complete": true,
+            "status": "both_recognized"
+          },
+          {
+            "id": "family_respond",
+            "head": "respond",
+            "members": [
+              "respond",
+              "response"
+            ],
+            "base": "correct",
+            "derived": "correct",
+            "complete": true,
+            "status": "both_recognized"
+          },
+          {
+            "id": "family_consume",
+            "head": "consume",
+            "members": [
+              "consume",
+              "consumption"
+            ],
+            "base": "correct",
+            "derived": "correct",
+            "complete": true,
+            "status": "both_recognized"
+          }
+        ],
+        "limitation": "仅计本次受测的词族配对组；两词都答对不代表掌握整个词族，不外推英语总词族量。"
+      },
+      "readinessVersion": "ielts-application-families-pilot-1-display-2",
+      "recognitionCount": 16,
+      "extensionCount": 12,
+      "extensionStopReason": "completed",
+      "applicationCount": 6,
+      "familyCount": 6,
+      "recognitionPoolSize": 352,
+      "ruleVersion": "readiness-heuristic-v3-original",
+      "ruleSnapshot": {
+        "recognition": {
+          "promoteStreak": 4,
+          "stopMisses": 3,
+          "maxPerBand": 10,
+          "animalPerBand": 1,
+          "animalTotal": 2,
+          "topicPerBand": 2,
+          "topicTotal": 6
+        },
+        "extension": {
+          "perDimension": 2,
+          "familyCount": 3,
+          "stopMisses": 3
+        },
+        "readiness": {
+          "minimumApplicationAnswers": 3,
+          "weakApplicationRate": 0.3333333333333333,
+          "minimumFoundationAnswers": 3,
+          "weakFoundationRate": 0.3333333333333333,
+          "enoughApplicationCorrect": 5,
+          "enoughFamilies": 2
+        }
+      }
+    }
+  },
+  "recognition": {
+    "version": "pre-quality-v2",
+    "algorithm": "adaptive-evidence-v2",
+    "meta": {
+      "version": "pre-quality-v2",
+      "algorithm": "adaptive-evidence-v2",
+      "calibrated": false,
+      "unit": "词形的单个受测义项",
+      "scope": "有限题库的词义识别证据",
+      "poolSize": 12,
+      "bands": [
+        {
+          "id": "high",
+          "label": "较高词频 · Zipf ≥ 5",
+          "min": 5,
+          "poolSize": 12,
+          "posCounts": {
+            "noun": 9,
+            "verb": 3,
+            "adjective": 0,
+            "abstract-noun": 0
+          }
+        },
+        {
+          "id": "mid",
+          "label": "中等词频 · 4 ≤ Zipf < 5",
+          "min": 4,
+          "poolSize": 0,
+          "posCounts": {
+            "noun": 0,
+            "verb": 0,
+            "adjective": 0,
+            "abstract-noun": 0
+          }
+        },
+        {
+          "id": "low",
+          "label": "较低词频 · 3 ≤ Zipf < 4",
+          "min": 3,
+          "poolSize": 0,
+          "posCounts": {
+            "noun": 0,
+            "verb": 0,
+            "adjective": 0,
+            "abstract-noun": 0
+          }
+        },
+        {
+          "id": "rare",
+          "label": "低词频 · 0 < Zipf < 3",
+          "min": 0,
+          "poolSize": 0,
+          "posCounts": {
+            "noun": 0,
+            "verb": 0,
+            "adjective": 0,
+            "abstract-noun": 0
+          }
+        }
+      ],
+      "initialCount": null,
+      "maxCount": 40,
+      "policy": {
+        "promoteStreak": 4,
+        "stopMisses": 3,
+        "maxPerBand": 10,
+        "animalPerBand": 1,
+        "animalTotal": 2,
+        "topicPerBand": 2,
+        "topicTotal": 6
+      },
+      "limitations": [
+        "本报告只呈现实际答题证据，不估算题库掌握量或英语总词汇量；未校准，不能换算雅思、托福或 CEFR。",
+        "连续答对 4 题只触发晋级，不代表该层完全掌握。自适应提前停止和主题配额使样本不适合固定抽样外推。",
+        "词频来自 wordfreq 3.1.1 的词形统计，不是千词族分级，也不保证词频较低的每道题都更难。这里按一个词形的单个受测义项记录，不按词族计数。",
+        "题库及新增动词、形容词、抽象名词均为有限试测内容；新增题由 AI 辅助原创，未经独立教师审题或学生校准，不能视为代表性英语样本。",
+        "未测层级表示没有证据，不能计零分；观察正确率不是该层掌握率。识别释义不证明会拼写、主动使用或掌握全部义项。",
+        "中文阅读、猜测和重复练习都会影响表现；公开仓库中的内容不能作为保密考试。"
+      ]
+    },
+    "policy": {
+      "promoteStreak": 4,
+      "stopMisses": 3,
+      "maxPerBand": 10,
+      "animalPerBand": 1,
+      "animalTotal": 2,
+      "topicPerBand": 2,
+      "topicTotal": 6
+    },
+    "startedAt": "2026-12-01T10:00:00.000Z",
+    "completedAt": null,
+    "initialCount": null,
+    "queue": [
+      {
+        "id": "1",
+        "sourceId": "r_c6080d22c2124f",
+        "word": "island",
+        "pos": "noun",
+        "topic": "geography",
+        "band": "high",
+        "options": [
+          {
+            "id": "2",
+            "text": "岛屿",
+            "correct": true
+          },
+          {
+            "id": "3",
+            "text": "群岛",
+            "correct": false
+          },
+          {
+            "id": "4",
+            "text": "半岛",
+            "correct": false
+          },
+          {
+            "id": "5",
+            "text": "冰川",
+            "correct": false
+          }
+        ]
+      }
+    ],
+    "reserve": [
+      {
+        "id": "6",
+        "sourceId": "independent_know",
+        "word": "know",
+        "context": "I know the answer.",
+        "pos": "verb",
+        "topic": "cognition",
+        "band": "high",
+        "options": [
+          {
+            "id": "7",
+            "text": "知道",
+            "correct": true
+          },
+          {
+            "id": "8",
+            "text": "猜测",
+            "correct": false
+          },
+          {
+            "id": "9",
+            "text": "忘记",
+            "correct": false
+          },
+          {
+            "id": "10",
+            "text": "怀疑",
+            "correct": false
+          }
+        ]
+      },
+      {
+        "id": "11",
+        "sourceId": "r_f4f8ea68de0524",
+        "word": "river",
+        "pos": "noun",
+        "topic": "geography",
+        "band": "high",
+        "options": [
+          {
+            "id": "12",
+            "text": "湖泊",
+            "correct": false
+          },
+          {
+            "id": "13",
+            "text": "河流",
+            "correct": true
+          },
+          {
+            "id": "14",
+            "text": "运河",
+            "correct": false
+          },
+          {
+            "id": "15",
+            "text": "瀑布",
+            "correct": false
+          }
+        ]
+      },
+      {
+        "id": "16",
+        "sourceId": "r_1b98d509419abe",
+        "word": "music",
+        "pos": "noun",
+        "topic": "education",
+        "band": "high",
+        "options": [
+          {
+            "id": "17",
+            "text": "视觉艺术",
+            "correct": false
+          },
+          {
+            "id": "18",
+            "text": "戏剧",
+            "correct": false
+          },
+          {
+            "id": "19",
+            "text": "设计与技术",
+            "correct": false
+          },
+          {
+            "id": "20",
+            "text": "音乐",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "id": "21",
+        "sourceId": "r_663097e714de81",
+        "word": "country",
+        "pos": "noun",
+        "topic": "geography",
+        "band": "high",
+        "options": [
+          {
+            "id": "22",
+            "text": "省；行政区",
+            "correct": false
+          },
+          {
+            "id": "23",
+            "text": "大洲",
+            "correct": false
+          },
+          {
+            "id": "24",
+            "text": "国家",
+            "correct": true
+          },
+          {
+            "id": "25",
+            "text": "首都",
+            "correct": false
+          }
+        ]
+      },
+      {
+        "id": "26",
+        "sourceId": "independent_want",
+        "word": "want",
+        "context": "They want a larger room.",
+        "pos": "verb",
+        "topic": "intention",
+        "band": "high",
+        "options": [
+          {
+            "id": "27",
+            "text": "想要",
+            "correct": true
+          },
+          {
+            "id": "28",
+            "text": "借出",
+            "correct": false
+          },
+          {
+            "id": "29",
+            "text": "拒绝",
+            "correct": false
+          },
+          {
+            "id": "30",
+            "text": "损坏",
+            "correct": false
+          }
+        ]
+      },
+      {
+        "id": "31",
+        "sourceId": "r_4be9f3c10c07b1",
+        "word": "history",
+        "pos": "noun",
+        "topic": "education",
+        "band": "high",
+        "options": [
+          {
+            "id": "32",
+            "text": "历史学",
+            "correct": true
+          },
+          {
+            "id": "33",
+            "text": "哲学",
+            "correct": false
+          },
+          {
+            "id": "34",
+            "text": "文学",
+            "correct": false
+          },
+          {
+            "id": "35",
+            "text": "宗教学",
+            "correct": false
+          }
+        ]
+      },
+      {
+        "id": "36",
+        "sourceId": "r_e9cd139baecd7b",
+        "word": "hospital",
+        "pos": "noun",
+        "topic": "公共地点｜Public Facilities",
+        "band": "high",
+        "options": [
+          {
+            "id": "37",
+            "text": "诊所",
+            "correct": false
+          },
+          {
+            "id": "38",
+            "text": "大使馆",
+            "correct": false
+          },
+          {
+            "id": "39",
+            "text": "图书馆",
+            "correct": false
+          },
+          {
+            "id": "40",
+            "text": "医院",
+            "correct": true
+          }
+        ]
+      },
+      {
+        "id": "41",
+        "sourceId": "r_bf4826cf33ae8e",
+        "word": "law",
+        "pos": "noun",
+        "topic": "education",
+        "band": "high",
+        "options": [
+          {
+            "id": "42",
+            "text": "法学",
+            "correct": true
+          },
+          {
+            "id": "43",
+            "text": "经济学",
+            "correct": false
+          },
+          {
+            "id": "44",
+            "text": "建筑学",
+            "correct": false
+          },
+          {
+            "id": "45",
+            "text": "护理学",
+            "correct": false
+          }
+        ]
+      },
+      {
+        "id": "46",
+        "sourceId": "independent_think",
+        "word": "think",
+        "context": "Please think about the question.",
+        "pos": "verb",
+        "topic": "cognition",
+        "band": "high",
+        "options": [
+          {
+            "id": "47",
+            "text": "思考",
+            "correct": true
+          },
+          {
+            "id": "48",
+            "text": "争吵",
+            "correct": false
+          },
+          {
+            "id": "49",
+            "text": "模仿",
+            "correct": false
+          },
+          {
+            "id": "50",
+            "text": "记录",
+            "correct": false
+          }
+        ]
+      },
+      {
+        "id": "51",
+        "sourceId": "r_40c092588bdfa2",
+        "word": "education",
+        "pos": "noun",
+        "topic": "education",
+        "band": "high",
+        "options": [
+          {
+            "id": "52",
+            "text": "会计学",
+            "correct": false
+          },
+          {
+            "id": "53",
+            "text": "护理学",
+            "correct": false
+          },
+          {
+            "id": "54",
+            "text": "教育学",
+            "correct": true
+          },
+          {
+            "id": "55",
+            "text": "农业学",
+            "correct": false
+          }
+        ]
+      },
+      {
+        "id": "56",
+        "sourceId": "r_38eadebddabf09",
+        "word": "management",
+        "pos": "noun",
+        "topic": "education",
+        "band": "high",
+        "options": [
+          {
+            "id": "57",
+            "text": "市场营销",
+            "correct": false
+          },
+          {
+            "id": "58",
+            "text": "商业研究",
+            "correct": false
+          },
+          {
+            "id": "59",
+            "text": "工程学",
+            "correct": false
+          },
+          {
+            "id": "60",
+            "text": "管理学",
+            "correct": true
+          }
+        ]
+      }
+    ],
+    "answers": [],
+    "bandIndex": 0,
+    "correctStreak": 0,
+    "missStreak": 0,
+    "decisions": {},
+    "report": null
+  }
+}
