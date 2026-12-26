@@ -7,6 +7,20 @@ test('spelling location reveals only prefix length, not an expected letter',()=>
  assert.equal(C.spellingPosition('environment','environment').matched,true);
  assert.equal(C.spellingPosition('do not','do  not').matched,true);
 });
+test('contextual hint starts at a mistake or missing character and counts only new letters',()=>{
+ assert.equal(C.nextLetterHint('environment','enviroment').position,6);
+ assert.equal(C.nextLetterHint('environment','enviroment',[6]).position,7);
+ assert.equal(C.nextLetterHint('environment','ENVIRONM',[6]).position,8);
+ assert.equal(C.nextLetterHint('environment','environmen').letter,'t');
+ assert.equal(C.nextLetterHint('environment','',[],true).position,1);
+ assert.equal(C.nextLetterHint('environment','').position,0);
+ assert.equal(C.nextLetterHint('ice cream','ICE   cr').position,6);
+ assert.equal(C.nextLetterHint("don't",'don’').letter,'t');
+ assert.match(C.nextLetterHint('book','boook').message,/多输入/);
+ assert.match(C.nextLetterHint('book','books').message,/多输入/);
+ assert.match(C.nextLetterHint('book','book').message,/匹配/);
+ assert.equal(C.nextLetterHint('book','',[0,1]).position,undefined);
+});
 test('letter hints cap at half of alphabetic characters and never show the last letter',()=>{
  for(const entry of ['a','ab','abc','a-b c','environment','ice cream']){
   const count=[...entry].filter(c=>/[a-z]/i.test(c)).length,hint=C.letterHint(entry,999);

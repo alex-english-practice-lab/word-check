@@ -5,5 +5,41 @@
 .source-notes{margin:12px 0;line-height:1.7}.source-notes summary{font-size:14px}
 .preset-create{margin-top:10px}.preset-link-panel{margin-top:16px;padding:15px;border:1px solid #cfd8fa;border-radius:9px;background:#f7f9ff}.preset-link-panel input{font-size:12px}.preset-link-panel .small{margin:8px 0 12px}.preset-error{max-width:640px;margin:70px auto;padding:36px}.button-link{display:inline-block;border-radius:8px;padding:12px 18px;text-decoration:none;font-weight:600}.preset-mode .page-heading{display:none}
 .toggle-setting{display:flex;align-items:flex-start;gap:10px;margin-top:16px;cursor:pointer}.toggle-setting input{accent-color:var(--blue);margin-top:4px}.toggle-setting strong{font-size:14px}.toggle-setting small{display:block;color:var(--muted);font-size:12px;line-height:1.6;margin-top:3px}.timer{font-variant-numeric:tabular-nums;min-width:58px;text-align:center}.timer-low{background:#fff0ed;color:#9a4235}#hint[hidden]+#submit{margin-left:auto}
-.spelling-feedback-slot{height:124px;overflow:auto;overflow-wrap:anywhere;scrollbar-gutter:stable}.spelling-feedback-slot .hint-display{margin-top:18px}.spelling-feedback-slot .feedback{margin-top:18px}.quiz-primary-slot{width:164px;height:48px;flex:0 0 164px;margin-left:auto;position:relative}.quiz-primary-slot .primary{position:absolute;inset:0;width:100%;height:48px}#quiz .next-row{min-height:48px}
+.quiz-primary-slot{width:164px;height:48px;flex:0 0 164px;margin-left:auto;position:relative}.quiz-primary-slot .primary{position:absolute;inset:0;width:100%;height:48px}#quiz .next-row{min-height:48px}
+/* Keep spelling controls in one card. Feedback expands below the actions. */
+body:has(#quiz:not([hidden])) :is(header,.page-heading,footer){display:none}
+body:has(#quiz:not([hidden])) main{padding:clamp(8px,4dvh,44px) 12px 0}
+#quiz .question-card{padding:clamp(12px,3dvh,28px) clamp(14px,4vw,40px)}
+#quiz .quiz-top{margin:0 0 8px;gap:6px}
+#quiz .progress{margin-bottom:12px}
+#quiz .question-content{min-height:clamp(96px,22dvh,182px);padding:12px 0;gap:6px}
+#quiz .question-content h2{font-size:clamp(22px,3.6dvh,30px);line-height:1.35;margin:0}
+#quiz .phonetic{font-size:20px}
+#quiz #answer{font-size:21px;padding:12px 14px}
+#quiz .hint-display{display:flex;flex-wrap:wrap;align-items:center;gap:3px 16px;min-height:48px;margin:0;letter-spacing:normal;font-family:inherit;font-size:15px;line-height:1.4;font-weight:600;color:var(--blue)}
+#quiz .hint-display code{font:600 19px/1.3 monospace;letter-spacing:.12em;white-space:pre-wrap;overflow-wrap:anywhere}
+#quiz .quiz-controls,#quiz .answer-actions,#quiz .next-row{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;margin:0}
+#quiz .quiz-controls{justify-content:space-between}
+#quiz .answer-actions button{padding:10px 14px}
+#quiz .feedback{margin:10px 0 0;padding:9px 14px;line-height:1.45;overflow-wrap:anywhere}
+#quiz .quiz-footnote{margin:10px auto}
+@media(max-width:760px){
+ #quiz .quiz-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+ #quiz .answer-actions button{flex:1;padding:8px 3px;font-size:14px}
+ #quiz .quiz-primary-slot{flex-basis:46%}
+ #quiz .quiz-top,#quiz .pill,#quiz .next-row{font-size:13px}
+ #quiz .pill{padding:5px}
+ #quiz .hint-display{font-size:14px}
+ #quiz .hint-display code{font-size:16px}
+ #quiz .quiz-footnote{font-size:12px}
+}
+@media(max-height:560px){
+ body:has(#quiz:not([hidden])) main{padding-top:4px}
+ #quiz .question-card{padding-block:6px}
+ #quiz .question-content{min-height:0;padding:6px 0;gap:2px}
+ #quiz .question-meta,#quiz .quiz-footnote,#quiz .field-label{display:none}
+ #quiz .progress{margin-bottom:4px}
+ #quiz .hint-display{min-height:34px}
+ #quiz #answer{padding:7px 10px}
+}
 .answer-actions{flex-wrap:wrap;justify-content:flex-start}.answer-actions button{min-height:44px}.assistance-setting{display:block}.assistance-setting .field-label{margin-bottom:8px}.spelling-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.learn-scope{margin-top:16px;max-width:330px}.learn-scope #learnPrefixField{margin-top:12px}@media(max-width:680px){.spelling-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.spelling-stats>div:nth-child(2){border-right:0}.spelling-stats>div:nth-child(-n+2){border-bottom:1px solid var(--line)}}

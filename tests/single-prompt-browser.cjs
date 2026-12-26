@@ -7,6 +7,30 @@ const checkPrompt=async(page,expected)=>{const data=await page.evaluate(()=>({wo
  return data};
 async function main(){await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let browser;try{
  const origin=`http://127.0.0.1:${server.address().port}/word-check/`;browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.WORD_CHECK_CHROMIUM?{executablePath:process.env.WORD_CHECK_CHROMIUM}:{})});
+ for(const [width,height] of [[1280,650],[390,640],[360,480],[320,568]]){
+  const quiz=await browser.newPage({viewport:{width,height}});
+  await quiz.goto(origin);
+  await quiz.waitForFunction(()=>!document.querySelector('#start').disabled);
+  await quiz.evaluate(()=>begin([words.find(w=>w.word.toLowerCase()==='environment')],'single','test',{assistanceMode:'both'}));
+  const input=quiz.locator('#answer'),hint=quiz.locator('#hint'),display=quiz.locator('#hintDisplay');
+  await input.fill('enviroment');
+  const before=await quiz.locator('#submit').boundingBox();
+  await quiz.click('#checkSpelling');
+  assert.match(await display.innerText(),/第 7 位/);
+  await hint.click();
+  assert.match(await display.innerText(),/第 7 位是 n/);
+  assert.equal(await input.inputValue(),'enviroment');
+  assert.deepEqual(await quiz.locator('#submit').boundingBox(),before);
+  assert.ok(await quiz.evaluate(()=>scrollY===0&&document.querySelector('#submit').getBoundingClientRect().bottom<=innerHeight&&document.documentElement.scrollWidth<=innerWidth),'controls fit '+width+'x'+height);
+  await input.fill('environm');
+  await hint.click();
+  assert.match(await display.innerText(),/第 9 位是 e/);
+  await input.fill('environment');
+  await quiz.click('#submit');
+  assert.equal(await quiz.evaluate(()=>answers[0].status),'letter_assisted');
+  assert.equal(await quiz.evaluate(()=>answers[0].hints),2);
+  await quiz.close();
+ }
  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(origin);await page.locator('#goCheck').click();await page.waitForFunction(()=>!document.querySelector('#start').disabled);
  await page.locator('[name=mode][value=single]').check();assert.equal(await page.locator('#showFirstLetter').isChecked(),true);await page.locator('#sampling').selectOption('total');await page.locator('#count').fill('1');await page.locator('#start').click();
  const info=await checkPrompt(page,true);const bundle=await page.evaluate(()=>{const key=Object.keys(localStorage).find(k=>k.includes('.check.'));return key?JSON.parse(localStorage.getItem(key)):null});
