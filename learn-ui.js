@@ -20,8 +20,10 @@ sections.innerHTML=`
  <div class="learn-settings">
   <div><label class="field-label" for="learnLibrary">词库</label><select id="learnLibrary" disabled></select></div>
   <div><label class="field-label" for="learnGroup">List / 难度</label><select id="learnGroup" disabled></select></div>
-  <div><label class="field-label" for="learnFilter">学习内容</label><select id="learnFilter"><option value="new">新词 · 尚未首次学习</option><option value="due">到期复习</option><option value="old">旧词 · 主动回忆</option><option value="again">还不会 · 再复习</option><option value="all">当前范围全部词</option></select></div>
-  <div id="learnCountField"><label class="field-label" for="learnCount">本次词数</label><input id="learnCount" type="number" min="1" step="1" value="8" inputmode="numeric"></div>
+  <div id="learnSubWrap" hidden><label class="field-label" for="learnSub">二级 Topic</label><select id="learnSub"></select></div>
+ <div><label class="field-label" for="learnFilter">学习内容</label><select id="learnFilter"><option value="new">新词 · 尚未首次学习</option><option value="due">到期复习</option><option value="old">旧词 · 主动回忆</option><option value="again">还不会 · 再复习</option><option value="all">当前范围全部词</option></select></div>
+  <div id="learnAmountWrap" hidden><label class="field-label" for="learnAmount">学习数量</label><select id="learnAmount"><option>10</option><option selected>20</option><option>30</option><option>50</option><option value="custom">自定义</option><option value="all">全部 · 分批学习</option></select><input id="learnCustom" type="number" min="1" value="20" aria-label="自定义词数" hidden></div>
+ <div id="learnCountField"><label class="field-label" for="learnCount">本次词数</label><input id="learnCount" type="number" min="1" step="1" value="8" inputmode="numeric"></div>
  </div>
  <div id="learnScopeField" class="learn-scope" hidden><label class="field-label" for="learnScope">Vocabulary Scope · 选词范围</label><select id="learnScope"><option value="all">All Words · 全部单词</option><option value="prefix">First N Words · 前 N 个词</option></select><div id="learnPrefixField" hidden><label class="field-label" for="learnPrefix">前多少个词？</label><input id="learnPrefix" type="number" min="1" step="1" value="60" inputmode="numeric"></div></div>
  <details class="learn-check-settings"><summary>正式检查设置</summary><div class="learn-settings"><div><label class="field-label" for="learnTime">每题秒数 · 0 不限时</label><input id="learnTime" type="number" min="0" max="600" step="1" value="0" inputmode="numeric"></div><div><span class="field-label">提示设置</span><label class="learn-toggle-control"><input id="learnHints" type="checkbox"><span>允许提示字母</span></label></div></div></details>
@@ -47,24 +49,81 @@ sections.innerHTML=`
 <p id="learnStorageNotice" class="small learn-storage" role="status" hidden></p>`;
 document.querySelector('footer').before(sections);
 const returnButton=document.createElement('button');returnButton.id='returnToLearn';returnButton.className='secondary';returnButton.textContent='返回学习包';returnButton.hidden=true;$('results').querySelector('.result-actions').append(returnButton);
+const S=root.DailyStudy,Picks=root.DailyPicker,picker=Picks.picker('learn'),daily=()=>library?.id===S.id;
+function dailyControls(enabled){
+ $('learnFilter').querySelector('[value=old]').textContent=enabled?'已学习':'旧词 · 主动回忆';
+ $('learnSubWrap').hidden=$('learnAmountWrap').hidden=!enabled;
+ $('learnSetup').querySelector('.learn-check-settings').hidden=enabled;
+ $('learnSetup').querySelector('p.small:last-child').hidden=enabled;
+ $('learnSetup').querySelector('p.muted').textContent=enabled?'看英文，翻卡确认中文含义，再自评是否认识。':'先认识新词，再用中文回忆英文，最后实际拼写检查。';
+ $('learnSetup').querySelector('[for=learnGroup]').textContent=enabled?'一级 Topic':'List / 难度';
+ if(enabled){picker.reset(library);$('learnFilter').value='all'}
+}
+function amount(){
+ const value=$('learnAmount').value;
+ return value==='all'?Infinity:value==='custom'?integer('learnCustom',1,Number.MAX_SAFE_INTEGER):Number(value);
+}
+function dailySetup(){
+ $('learnCountField').hidden=true;$('learnCustom').hidden=$('learnAmount').value!=='custom';
+ try{
+  const pool=available(),n=amount();
+  text('learnAvailable',library.label+' · 符合条件 '+pool.length+' 词 · '+(n!==Infinity&&n>pool.length?'不足指定数量，使用剩余 ':'本次 ')+Math.min(n,pool.length)+' 词 · 每批最多 '+S.size+' 词');
+  if(!pool.length)throw Error('当前范围没有符合条件的词，请更换范围或学习内容。');
+  text('learnSetupError','');$('learnStart').disabled=false;
+ }catch(e){text('learnSetupError',e.message)}
+}
+function startDaily(){
+ const state=refreshDashboard(),pool=S.shuffle(available()).sort((a,b)=>Number(!!state.get(a.id)?.seen)-Number(!!state.get(b.id)?.seen));
+ const pack=S.packFor(picker.spec(library,pool.slice(0,amount()),S.name+' · '+picker.title()));
+ assignment=false;bundle={pack,session:S.create(pack,repo.identity.profileId)};save();render();
+}
+async function dailyAssignment(spec){
+ const aid=root.WordStudentIdentity.assignmentId;
+ const pack=S.packFor(spec,aid);
+ library=await Picks.load(pack,true);words=library.words;assignment=true;
+ const prior=repo.sessions().filter(b=>b.assignmentId===aid&&b.pack.id===pack.id).sort((a,b)=>b.session.updatedAt.localeCompare(a.session.updatedAt))[0];
+ if(prior&&(prior.pack.digest!==pack.digest||prior.pack.libraryVersion!==pack.libraryVersion||JSON.stringify(prior.pack.wordIds)!==JSON.stringify(pack.wordIds)))throw Error('本机作业与指定词单不匹配。');
+ bundle=prior||{pack,session:S.create(pack,repo.identity.profileId)};
+ save();render();
+}
+function dailySummary(s,p){
+ const learned=s.currentStage==='learn_complete',done=s.status==='completed',more=S.end(s,p)<p.wordIds.length;
+ const {know,again,unrated,viewed,pending}=S.stats(s,p);
+ text('learnSummaryTitle',learned?'本批初识完成':done?(assignment?'已在本机完成认词 · 提交状态见下方':'认词任务已完成'):'本轮自评结束');
+ text('learnSummaryText',p.name+' · '+[p.topic||'全部主题',p.sub].filter(Boolean).join(' / ')+' · 共 '+p.wordIds.length+' 词 · 已查看释义 '+viewed);
+ $('learnReviewStats').hidden=false;text('reviewKnownCount',know);text('reviewPendingCount',again+unrated);
+ text('learnSummaryNote','自评认识 '+know+' · 不认识 '+again+' · 未评 '+unrated+'（含尚未学习） · 本批待复习 '+pending.length+'。自评不计入成绩。');
+ $('learnContinue').hidden=done||!pending.length;$('learnContinue').disabled=false;
+ text('learnContinue',learned?'开始认词复习':'复习本批待加强词');
+ $('learnFinish').hidden=learned||done;
+ text('learnFinish',more?'继续下一批':'完成认词任务');
+ $('learnReviewStats').querySelector('span').textContent='自评认识';
+}
+$('learnGroup').addEventListener('change',()=>{if(daily())picker.leaves(library)});
+for(const id of ['learnSub','learnAmount','learnCustom'])$(id).addEventListener(id==='learnCustom'?'input':'change',updateSetup);
 function show(id){root.WordCheckHome.show(id);$('learnStorageNotice').hidden=false;storageNotice()}
 function dailyData(){try{return D.readStoreDetailed(root.WordStudentIdentity?.storage||root.localStorage)}catch{return {store:{attempts:[]},warning:'本浏览器无法读取日常词汇记录。'}}}
 function progress(){return G.derive({sessions:repo.sessions(),checks:repo.checks(),daily:dailyData().store,profileId:repo.identity.profileId})}
 function storageNotice(){const warning=[root.WordStudentIdentity?.warning,repo.warning,dailyData().warning].filter(Boolean).join(' ');text('learnStorageNotice',warning||'学习记录只保存在当前浏览器；清理浏览器数据会丢失记录。自评不计入正式成绩。');if(warning)$('learnStorageNotice').hidden=false}
 function refreshDashboard(){const data=progress(),current=data.words.filter(w=>w.libraryId===library?.id),byId=new Map(current.map(w=>[w.wordId,w]));
  text('metricSeen',data.summary.seen);text('metricChecked',data.summary.checked);text('metricDue',data.summary.due);text('metricFrequent',data.summary.frequent);text('metricLast',data.summary.lastAt?'最近学习：'+new Date(data.summary.lastAt).toLocaleString('zh-CN'):'最近学习：暂无记录');
- const group=$('learnGroup').value;let range=words.filter(w=>!group||w.listId===group);
+ const group=$('learnGroup').value;let range=daily()?picker.range(library):words.filter(w=>!group||w.listId===group);
  if(library?.id==='lib:difficulty-100-120'&&$('learnScope').value==='prefix'){
   const selected=library.lists.find(l=>l.id===group),raw=$('learnPrefix').value.trim(),n=Number(raw);
   if(selected&&/^\d+$/.test(raw)&&Number.isSafeInteger(n)&&n>0&&n<=range.length)range=C.prefixPool(words,selected.number,n);
  }
+ if(daily()){
+  const count=f=>range.filter(w=>f(byId.get(w.id))).length;
+  text('metricSeen',count(x=>x?.seen));text('metricChecked',count(x=>x?.checked));text('metricDue',count(x=>x?.due));text('metricFrequent',count(x=>x?.frequent));
+  text('metricLast','当前范围 '+range.length+' 词 · 已查看释义 '+count(x=>x?.modes.some(m=>m.exposures))+' · 自评认识 '+count(x=>x?.selfRating==='know')+' · 自评不认识 '+count(x=>x?.selfRating==='again')+' · 识别题答错 '+count(x=>x?.modes.some(m=>m.lastResult==='wrong')));
+ }
  text('todayNew',`New Words · ${range.filter(w=>!byId.get(w.id)?.seen).length}`);text('todayDue',`Due for Review · ${range.filter(w=>byId.get(w.id)?.due).length}`);text('todayNeeds',`Needs More Practice · ${range.filter(w=>byId.get(w.id)?.needsPractice).length}`);
- text('learnHistoryNote',dailyData().warning||'今日任务仅作建议；可自行选择其他词库、List 和学习内容。旧版日常词汇最多保留 100 轮历史，已删除的旧记录无法恢复。');storageNotice();return byId}
-function save(){if(root.WordStudentIdentity?.assignmentId)bundle.assignmentId=root.WordStudentIdentity.assignmentId;repo.saveSession(bundle);root.WordCloudSync?.queue();storageNotice();refreshDashboard()}
+ text('learnHistoryNote',dailyData().warning||(daily()?'已查看释义和自评单独统计。客观记录来自独立识别练习。':'今日任务仅作建议；可自行选择其他词库、List 和学习内容。旧版日常词汇最多保留 100 轮历史，已删除的旧记录无法恢复。'));storageNotice();return byId}
+function save(){if(root.WordStudentIdentity?.assignmentId)bundle.assignmentId=root.WordStudentIdentity.assignmentId;repo.saveSession(bundle);root.WordCloudSync?.queue();storageNotice();if(!daily())refreshDashboard()}
 function catalog(){return catalogPromise||(catalogPromise=registry.loadManifest(new URL('data/catalog.json',document.baseURI).href).catch(error=>{catalogPromise=null;throw error}))}
 function available(){
  if(!library)throw Error('词库尚未加载。');const state=refreshDashboard(),group=$('learnGroup').value,filter=$('learnFilter').value;
- let pool=words.filter(w=>!group||w.listId===group);
+ let pool=daily()?picker.range(library):words.filter(w=>!group||w.listId===group);
  if(library.id==='lib:difficulty-100-120'&&$('learnScope').value==='prefix'){
   const selected=library.lists.find(list=>list.id===group),raw=$('learnPrefix').value.trim(),n=Number(raw);
   if(!selected)throw Error('请先选择一个难度组。');
@@ -79,34 +138,44 @@ function updateSetup(){
  $('learnStart').disabled=true;if(loading)return;
  const det=library?.id==='lib:difficulty-100-120';$('learnScopeField').hidden=!det;$('learnPrefixField').hidden=!det||$('learnScope').value!=='prefix';
  if(det){const group=library.lists.find(l=>l.id===$('learnGroup').value);$('learnPrefix').max=group?.words.length||0}
+ if(daily())return dailySetup();
  try{const pool=available(),wholeList=usesWholeList();$('learnCountField').hidden=wholeList;$('learnCount').max=pool.length;$('learnCount').value=wholeList?pool.length:manualCount;text('learnAvailable',wholeList?`当前 List 符合条件的 ${pool.length} 个词将全部加入学习包，学习与检查使用同一组词`:`${det&&$('learnScope').value==='prefix'?`${$('learnGroup').selectedOptions[0].textContent} · 第 1–${$('learnPrefix').value} 个词 · `:''}当前可用 ${pool.length} 个词 · 随机组成固定学习包，学习与检查使用同一组词`);if(!pool.length)throw Error('当前范围没有这类词，请切换学习内容或 List / 难度。');if(!wholeList)integer('learnCount',1,pool.length);integer('learnTime',0,600);text('learnSetupError','');$('learnStart').disabled=false}catch(e){text('learnSetupError',e.message)}storageNotice();
 }
-function resumePanel(){const saved=repo.loadActive();$('learnResumePanel').hidden=!saved;if(saved){text('learnResumeName',saved.pack.name);text('learnResumeDetail',`${saved.pack.wordIds.length} 个词 · ${saved.session.currentStage==='completed'?'已完成，可再次复习':'上次进度已保存'}`)}}
+function resumable(){
+ const active=repo.loadActive();
+ if(!active?.assignmentId&&!S.is(active?.pack))return active;
+ return repo.sessions().filter(b=>!b.assignmentId&&b.pack.source.type==='user'&&(!S.is(b.pack)||b.session.status!=='completed')).sort((a,b)=>b.session.updatedAt.localeCompare(a.session.updatedAt))[0];
+}
+function resumePanel(){const saved=resumable();$('learnResumePanel').hidden=!saved;if(saved){text('learnResumeName',saved.pack.name);text('learnResumeDetail',`${saved.pack.wordIds.length} 个词 · ${saved.session.currentStage==='completed'?'已完成，可再次复习':'上次进度已保存'}`)}}
 function syncLibraryControls(){
  const previous=$('learnGroup').value;
- $('learnLibrary').replaceChildren(...registry.list().map(e=>new Option(e.name,e.id)));$('learnLibrary').value=library.id;$('learnLibrary').disabled=false;
+ $('learnLibrary').replaceChildren(...Picks.options(registry.list()));$('learnLibrary').value=library.id;$('learnLibrary').disabled=false;
+ dailyControls(daily());if(daily())return;
  $('learnGroup').replaceChildren(...library.lists.map(l=>new Option(l.name,l.id)));if(library.lists.some(l=>l.id===previous))$('learnGroup').value=previous;$('learnGroup').disabled=false;
 }
 async function loadLibrary(id){
- const ticket=++request;loading=true;library=null;words=[];$('learnStart').disabled=true;$('learnGroup').disabled=true;$('learnReload').hidden=true;text('learnSetupError','正在加载词库…');
- try{await catalog();if(ticket!==request)return;const entries=registry.list();$('learnLibrary').replaceChildren(...entries.map(e=>new Option(e.name,e.id)));$('learnLibrary').disabled=false;$('learnLibrary').value=id||registry.defaultId;
-  const loaded=await registry.load(id||registry.defaultId);if(ticket!==request)return;library=loaded;words=V.toPracticeWords(library);syncLibraryControls();
+ const ticket=++request;loading=true;library=null;words=[];text('learnAvailable','');$('learnGroup').replaceChildren();$('learnSub').replaceChildren();$('learnStart').disabled=true;$('learnGroup').disabled=true;$('learnReload').hidden=true;text('learnSetupError','正在加载词库…');
+ try{await catalog();if(ticket!==request)return;const entries=registry.list();$('learnLibrary').replaceChildren(...Picks.options(entries));$('learnLibrary').disabled=false;$('learnLibrary').value=id||registry.defaultId;
+  const loaded=id===S.id?await Picks.load():await registry.load(id||registry.defaultId);if(ticket!==request)return;library=loaded;words=daily()?loaded.words:V.toPracticeWords(library);syncLibraryControls();
  }catch(e){if(ticket!==request)return;text('learnSetupError','加载失败：'+e.message);$('learnReload').hidden=false}
  finally{if(ticket===request){loading=false;if(library)updateSetup();storageNotice()}}
 }
-async function openSetup(){checkAttached=false;returnButton.hidden=true;show('learnSetup');if(root.WordStudentIdentity?.mode==='named')await root.WordCloudSync?.ready;resumePanel();refreshDashboard();if(!library)await loadLibrary($('learnLibrary').value||null);else updateSetup()}
+async function openSetup(){checkAttached=false;returnButton.hidden=true;show('learnSetup');if(root.WordStudentIdentity?.mode==='named')await root.WordCloudSync?.ready;resumePanel();refreshDashboard();if(!library||daily())await loadLibrary($('learnLibrary').value||null);else updateSetup()}
 function render(){
- const s=bundle.session,p=bundle.pack;L.validateSession(s,p);text('learnActionError','');
+ const s=bundle.session,p=bundle.pack,d=S.is(p);L.validateSession(s,p);text('learnActionError','');
  if(s.currentStage==='learn'||s.currentStage==='review'){
-  show('learnCards');const learn=s.currentStage==='learn',word=words.find(w=>w.id===s.currentCardId),queue=learn?s.learnQueue:s.reviewQueue;
-  text('learnStage',learn?'Learn · 新词初识':'Review · 主动回忆');text('learnPackName',p.name);text('learnProgress',`${s.index+1} / ${queue.length}`);$('learnProgressBar').style.width=`${s.index/queue.length*100}%`;
-  text('cardSide',s.flipped?'背面 · 答案':learn?'正面 · 认识英文':'正面 · 回忆英文');text('cardMain',learn||s.flipped?word.word:word.senses.join('；'));
-  text('cardPhonetic',learn||s.flipped?word.phonetic:'');text('cardPos',s.flipped||!learn?word.pos:'');text('cardMeaning',s.flipped?word.senses.join('；'):'');
-  text('cardInstruction',s.flipped?'点击翻回正面':'点击卡片查看'+(learn?'中文释义':'英文答案'));$('flashcard').setAttribute('aria-pressed',String(s.flipped));
-  $('learnCardActions').hidden=!learn;$('reviewCardActions').hidden=learn;$('reviewEnd').hidden=learn;$('learnPrevious').disabled=s.index===0;$('learnNext').disabled=!s.seenIds.includes(s.currentCardId);text('learnNext',s.index===queue.length-1?'完成首次学习':'下一张');
-  $('reviewAgain').disabled=!s.flipped;$('reviewKnow').disabled=!s.flipped;text('learnCardHelp',learn?'每张卡至少翻看一次；看过不代表已经掌握。':'先尝试回忆拼写，再翻面自评。Know 不计入正式正确率。');
+  show('learnCards');const learn=s.currentStage==='learn',word=words.find(w=>w.id===(d?p.wordIds[s.queue[s.index]]:s.currentCardId)),queue=d?s.queue:learn?s.learnQueue:s.reviewQueue;
+  text('reviewEnd',d?'结束本轮复习':'结束本轮复习 / 进入检查');text('reviewKnow',d?'认识 · Know':'记住了 · Know');text('reviewAgain',d?'不认识 · Again':'还不会 · Again');
+  text('learnStage',d?(learn?'Learn · 认识英文':'Review · 认词自评'):learn?'Learn · 新词初识':'Review · 主动回忆');text('learnPackName',p.name+(d?' · 第 '+(s.offset/S.size+1)+' / '+Math.ceil(p.wordIds.length/S.size)+' 批':''));text('learnProgress',`${s.index+1} / ${queue.length}`);$('learnProgressBar').style.width=`${s.index/queue.length*100}%`;
+  text('cardSide',s.flipped?'背面 · 答案':d?'正面 · 认识英文':learn?'正面 · 认识英文':'正面 · 回忆英文');text('cardMain',d||learn||s.flipped?word.word:word.senses.join('；'));
+  text('cardPhonetic',d||learn||s.flipped?word.phonetic:'');text('cardPos',s.flipped||!learn?word.pos:'');text('cardMeaning',s.flipped?word.senses.join('；'):'');
+  text('cardInstruction',s.flipped?'点击翻回正面':'点击卡片查看'+(d||learn?'中文释义':'英文答案'));$('flashcard').setAttribute('aria-pressed',String(s.flipped));
+  $('learnCardActions').hidden=!learn;$('reviewCardActions').hidden=learn;$('reviewEnd').hidden=learn;$('learnPrevious').disabled=s.index===0;$('learnNext').disabled=d?!s.views[s.queue[s.index]]:!s.seenIds.includes(s.currentCardId);text('learnNext',s.index===queue.length-1?'完成首次学习':'下一张');
+  $('reviewAgain').disabled=!s.flipped;$('reviewKnow').disabled=!s.flipped;text('learnCardHelp',learn?'每张卡至少翻看一次；看过不代表已经掌握。':d?'先想中文含义，再翻面自评。':'先尝试回忆拼写，再翻面自评。Know 不计入正式正确率。');
  }else{
   show('learnSummary');$('learnSummary').querySelector('.eyebrow').textContent=p.settings.includeFinalCheck===false?'LEARN → REVIEW':'LEARN → REVIEW → CHECK';const learned=s.currentStage==='learn_complete',completed=s.currentStage==='completed',interrupted=s.currentStage==='check';
+  if(d){$('learnCheck').hidden=true;$('learnBack').hidden=assignment;return dailySummary(s,p)}
+  $('learnReviewStats').querySelector('span').textContent='自评记住';text('learnFinish','完成学习任务');
   text('learnSummaryTitle',learned?`已接触 ${s.learnQueue.length} 个新词`:completed?p.settings.includeFinalCheck===false?'学习任务已完成':'本组正式检查已完成':interrupted?'正式检查尚未完成':'本轮复习完成');
   text('learnSummaryText',p.name+' · '+p.wordIds.length+' 个词');$('learnReviewStats').hidden=learned||interrupted;
   text('reviewKnownCount',p.wordIds.length-s.pendingIds.length);text('reviewPendingCount',s.pendingIds.length);
@@ -116,12 +185,19 @@ function render(){
 }
 function act(action){try{bundle.session=L.transition(bundle.session,bundle.pack,action);save();render();if(['flip','previous','next','know','again'].includes(action))$('flashcard').focus({preventScroll:true})}catch(e){text('learnCardHelp',e.message)}}
 async function resume(){
- const saved=repo.loadActive();if(!saved){resumePanel();text('learnSetupError','没有可恢复的有效进度，可以开始新学习包。');return}
+ const saved=resumable();if(!saved){resumePanel();text('learnSetupError','没有可恢复的有效进度，可以开始新学习包。');return}
  const ticket=++request;
- try{loading=true;$('learnStart').disabled=true;$('learnResume').disabled=true;await catalog();if(ticket!==request)return;const loaded=await registry.load(saved.pack.libraryId),nextWords=V.toPracticeWords(loaded);if(ticket!==request)return;L.resolvePack(saved.pack,loaded,nextWords);library=loaded;words=nextWords;syncLibraryControls();bundle=saved;render()}catch(e){if(ticket===request)text('learnSetupError',e.message)}finally{if(ticket===request)loading=false;$('learnResume').disabled=false}
+ try{loading=true;$('learnStart').disabled=true;$('learnResume').disabled=true;await catalog();if(ticket!==request)return;const loaded=S.is(saved.pack)?await Picks.load(saved.pack):await registry.load(saved.pack.libraryId),nextWords=S.is(saved.pack)?loaded.words:V.toPracticeWords(loaded);if(ticket!==request)return;if(!S.is(saved.pack))L.resolvePack(saved.pack,loaded,nextWords);library=loaded;words=nextWords;syncLibraryControls();bundle=saved;render()}catch(e){
+  if(ticket===request){
+   loading=false;
+   if(library)updateSetup();else $('learnReload').hidden=false;
+   text('learnSetupError',e.message);
+  }
+ }finally{if(ticket===request)loading=false;$('learnResume').disabled=false}
 }
 function start(){try{
  if(loading)throw Error('词库正在加载，请稍候。');
+ if(daily())return startDaily();
  const pool=available(),count=usesWholeList()?pool.length:integer('learnCount',1,pool.length),timeLimit=integer('learnTime',0,600),state=refreshDashboard();
  const selected=C.sampleMixed(pool,count),name=library.name+' · '+$('learnGroup').selectedOptions[0].textContent+' · '+count+' 词学习包';
  const pack=L.createPack({library,words:selected,name,profileId:repo.identity.profileId,settings:{timeLimit,hintsAllowed:$('learnHints').checked}});
@@ -182,5 +258,5 @@ returnButton.onclick=()=>{checkAttached=false;render()};
 function chooseToday(filter){$('learnFilter').value=filter;updateSetup();$('learnFilter').focus()}
 $('todayNew').onclick=()=>chooseToday('new');$('todayDue').onclick=()=>chooseToday('due');$('todayNeeds').onclick=()=>chooseToday('again');
 $('learnExport').onclick=()=>{try{const daily=dailyData(),backup={schemaVersion:1,exportedAt:new Date().toISOString(),identity:repo.identity,sessions:repo.sessions(),checks:repo.checks(),daily:daily.store,...(daily.raw?{damagedDailyRaw:daily.raw}:{})};const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='word-check-backup-'+new Date().toISOString().slice(0,10)+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){text('learnHistoryNote','导出失败：'+e.message)}};
-root.WordCheckLearning={openSetup,startAssignment,onCheckStart,onCheckAnswer,onCheckFinish,get isChecking(){return checkAttached},get warning(){return repo.warning},get isAssignment(){return assignment},getCheckPrompt:index=>(checkAttached?checkBundle:practiceBundle)?.attempt.questions[index]?.prompt.meaning??null,restartCheck(){if(!checkAttached)return false;startCheck();return true},get activeSession(){return bundle?JSON.parse(JSON.stringify(bundle)):null}};
+root.WordCheckLearning={dailyAssignment,openSetup,startAssignment,onCheckStart,onCheckAnswer,onCheckFinish,get isChecking(){return checkAttached},get warning(){return repo.warning},get isAssignment(){return assignment},getCheckPrompt:index=>(checkAttached?checkBundle:practiceBundle)?.attempt.questions[index]?.prompt.meaning??null,restartCheck(){if(!checkAttached)return false;startCheck();return true},get activeSession(){return bundle?JSON.parse(JSON.stringify(bundle)):null}};
 })(window);

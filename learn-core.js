@@ -7,7 +7,9 @@ const now=()=>new Date().toISOString(),uuid=()=>globalThis.crypto.randomUUID();
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const unique=x=>Array.isArray(x)&&x.every(text)&&new Set(x).size===x.length;
 function requireValue(ok,message){if(!ok)throw Error('学习记录：'+message)}
+const Daily=typeof module!=='undefined'?require('./daily-study.js'):root.DailyStudy;
 function validatePack(p){
+ if(Daily?.is(p))return Daily.validatePack(p);
  requireValue(p&&p.schemaVersion===1&&text(p.id)&&text(p.name)&&text(p.libraryId)&&text(p.libraryVersion),'学习包身份或版本无效');
  requireValue(unique(p.wordIds)&&p.wordIds.length>0&&p.wordIds.every(id=>id.startsWith(p.libraryId+'/word/')),'词条编号无效或重复');
  requireValue(unique(p.order)&&p.order.length===p.wordIds.length&&p.order.every(id=>p.wordIds.includes(id)),'学习顺序必须包含同一组词条');
@@ -44,6 +46,7 @@ function createSession(pack,profileId,introducedIds=[]){
 }
 function syncCard(s){s.currentCardId=s.currentStage==='learn'?s.learnQueue[s.index]:s.currentStage==='review'?s.reviewQueue[s.index]:null;s.updatedAt=now();return s}
 function validateSession(s,p){
+ if(Daily?.is(p))return Daily.validate(s,p);
  validatePack(p);requireValue(s&&s.schemaVersion===1&&text(s.id)&&s.packId===p.id&&text(s.profileId),'学习过程身份无效');
  requireValue(['learn','learn_complete','review','review_complete','check','completed'].includes(s.currentStage)&&['in_progress','completed'].includes(s.status),'阶段无效');
  requireValue(['startedAt','updatedAt'].every(k=>text(s[k])&&Number.isFinite(Date.parse(s[k])))&&typeof s.flipped==='boolean'&&Number.isSafeInteger(s.index)&&s.index>=0,'进度无效');
@@ -60,6 +63,7 @@ function validateSession(s,p){
  return s;
 }
 function transition(session,pack,action){
+ if(Daily?.is(pack))return Daily.transition(session,pack,action);
  validateSession(session,pack);const s=copy(session),stage=s.currentStage;
  if(action==='flip'){
   requireValue(['learn','review'].includes(stage),'当前不能翻卡');s.flipped=!s.flipped;

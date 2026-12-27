@@ -1,3 +1,5 @@
+import Study from '../../daily-study.js';
+import {publicRelease} from './daily.js';
 import {digest} from './auth.js';
 
 const DEFAULT_FROM='Word Check <onboarding@resend.dev>';
@@ -66,6 +68,11 @@ function detailsForSession(payload){
 
 export function buildEmailReport(row){
  const payload=JSON.parse(row.payload_json),data=row.kind==='check'?detailsForCheck(payload):row.kind==='daily'?detailsForDaily(payload):detailsForSession(payload);
+ if(row.study){
+  const subject='[Word Check] '+clean(row.display_name)+' 已完成日常认词自评';
+  const text=[subject,date(data.completedAt),row.study.summary,'待加强词汇',...row.study.pending].join('\n');
+  return {subject,text,html:'<div style="white-space:pre-wrap">'+escape(text)+'</div>'};
+ }
  const score=data.correct===null?'已完成':`${data.correct}/${data.total}（${data.total?Math.round(data.correct/data.total*100):0}%）`,name=clean(row.display_name)||'学生',subject=`[Word Check] ${name} ${data.label}：${score}`;
  const mistakes=data.mistakes.slice(0,100),plainMistakes=mistakes.length?'\n\n错题：\n'+mistakes.map((item,index)=>`${index+1}. ${clean(item.prompt)}\n   学生答案：${clean(item.answer)}\n   正确答案：${clean(item.expected)}`).join('\n'):'\n\n本次没有错题。';
  const text=`学生：${name}\n完成时间：${date(data.completedAt)}\n任务：${data.label}\n成绩：${score}\n详情：${data.summary}\n作业编号：${row.assignment_id}${plainMistakes}\n\n成绩由学生端提交，邮件仅用于及时通知；完整记录请以教师后台为准。`;
@@ -85,6 +92,14 @@ export async function deliverEmailReport(env,key,{fetcher=fetch}={}){
  if(changes(claimed)===0){const prior=await env.DB.prepare('SELECT status FROM email_reports WHERE student_id=? AND kind=? AND record_id=?').bind(key.studentId,key.kind,key.recordId).first();return {status:prior?.status||'missing'}}
  const row=await loadRow(env.DB,key);
  try{
+  if(row.kind==='session'){
+   const {pack,session}=JSON.parse(row.payload_json);
+   if(Study.is(pack)){
+    const release=await publicRelease(env.DB,pack.libraryVersion);
+    if(release.digest!==pack.digest)throw Error('认词作业版本不匹配');
+    row.study=Study.report(session,pack,release.master.entries);
+   }
+  }
   const report=buildEmailReport(row),idempotencyKey='word-check/'+await digest(`${row.student_id}/${row.kind}/${row.record_id}`);
   const providerId=await sendResendEmail(env,{from:config.from,to:[config.to],subject:report.subject,text:report.text,html:report.html},idempotencyKey,{fetcher});
   const sent=now();await env.DB.prepare("UPDATE email_reports SET status='sent',provider_id=?,last_error=NULL,lease_until=NULL,sent_at=?,updated_at=? WHERE student_id=? AND kind=? AND record_id=? AND status='sending'").bind(providerId,sent,sent,row.student_id,row.kind,row.record_id).run();

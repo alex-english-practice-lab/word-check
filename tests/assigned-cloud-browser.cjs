@@ -1,12 +1,12 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const {DatabaseSync}=require('node:sqlite'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
-function database(){const db=new DatabaseSync(':memory:');for(const file of ['0001_students.sql','0002_assignments_records.sql','0003_assignment_revocation.sql'])db.exec(fs.readFileSync(path.join(root,'backend/migrations',file),'utf8'));
+function database(){const db=new DatabaseSync(':memory:');for(const file of ['0001_students.sql','0002_assignments_records.sql','0003_assignment_revocation.sql','0006_daily_library.sql'])db.exec(fs.readFileSync(path.join(root,'backend/migrations',file),'utf8'));
  const prep=(sql,args=[])=>({bind:(...values)=>prep(sql,values),first:async()=>db.prepare(sql).get(...args)||null,all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>db.prepare(sql).run(...args)});
  return {prepare:sql=>prep(sql),async batch(statements){db.exec('BEGIN');try{const result=[];for(const s of statements)result.push(await s.run());db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}},count:()=>db.prepare('SELECT COUNT(*) AS n FROM student_records').get().n,close:()=>db.close()};
 }
 const enc=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
-async function main(){await import('../scripts/build-teacher-assets.mjs');const {handle}=await import('../backend/src/index.js'),db=database();let browser,server;
+async function main(scenario){await import('../scripts/build-teacher-assets.mjs');const {handle}=await import('../backend/src/index.js'),db=database();let browser,server;
  try{
   const at=new Date().toISOString();for(const [id,name,alias] of [[A,'Zining','isabella'],[B,'Irving','irving']]){await db.prepare('INSERT INTO students(id,display_name,status,created_at,updated_at) VALUES(?,?,?,?,?)').bind(id,name,'active',at,at).run();await db.prepare('INSERT INTO student_aliases(normalized_alias,student_id,active,created_at) VALUES(?,?,1,?)').bind(alias,id,at).run()}
   const pair=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']),jwk=await crypto.subtle.exportKey('jwk',pair.publicKey);jwk.kid='browser-test';
@@ -28,6 +28,7 @@ async function main(){await import('../scripts/build-teacher-assets.mjs');const 
   assert.equal(await teacher.locator('a').filter({hasText:'查看学生记录'}).getAttribute('href'),origin+'/teacher/dashboard.html');
   const setup=await teacherContext.newPage();await setup.goto(origin+'/teacher/setup');
   await setup.locator('#assignmentStudent').selectOption(A);
+  if(scenario)return await scenario({setup,browser,origin,db,A,B,teacherContext});
   await setup.locator('#librarySelect').selectOption('practice:daily-v3');
   await setup.locator('#v3QuestionCount').fill('20');
   await setup.locator('#createPreset').click();await setup.locator('#presetLinkPanel').waitFor({state:'visible'});
@@ -114,5 +115,6 @@ async function main(){await import('../scripts/build-teacher-assets.mjs');const 
   await dashboard.route('**/api/teacher/records?*',route=>route.abort('failed'));await dashboard.locator('#dashRefresh').click();await dashboard.locator('#dashError').filter({hasText:/fetch|Failed|服务/i}).waitFor();await dashboard.unroute('**/api/teacher/records?*');await dashboard.locator('#dashRefresh').click();await dashboard.locator('#dashRecords article').first().waitFor();
   console.log('PASS assigned fixed and learning links, temporary assigned identity, named spelling/Daily sync, cross-device progress, offline retry, Guest isolation, invalid/expired links, desktop/mobile');
  }finally{await browser?.close();if(server)await new Promise(resolve=>server.close(resolve));db.close()}}
-main().catch(error=>{console.error(error);process.exitCode=1});
+module.exports=main;
+if(require.main===module)main().catch(error=>{console.error(error);process.exitCode=1});
 

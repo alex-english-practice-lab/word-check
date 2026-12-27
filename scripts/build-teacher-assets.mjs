@@ -25,6 +25,7 @@ const files=[...template.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css))(?:\?[^"]*
 for(const file of new Set(files)){
  if(file!=='student-config.js')await copyFile(path.join(root,file),path.join(assets,file));
 }
+await copyFile(path.join(root,'backend/src/daily-topics.js'),path.join(assets,'daily-topics.js'));
 await cp(path.join(root,'data'),path.join(assets,'data'),{recursive:true});
 await writeFile(path.join(assets,'student-config.js'),
  'window.WordCheckStudentConfig={apiBase:location.origin,studentHome:'+JSON.stringify(studentHome)+'};\n');

@@ -1,3 +1,31 @@
+import Study from '../../daily-study.js';
+import {currentDaily,publicRelease} from './daily.js';
+import {topicIndex} from './daily-topics.js';
+
+const marker='#daily-learn=';
+async function fixedStudy(db,spec){
+ const current=await currentDaily(db);
+ if(!current.enabled||spec.releaseId!==current.releaseId)throw new InputError('请重新加载当前发布版');
+ const release=await publicRelease(db,current.releaseId);
+ const entries=release.master.entries;
+ try{
+  const p=Study.validatePack(Study.packFor(spec,'preview'));
+  const eligible=new Set(Study.selection(entries,topicIndex(entries).groups,p.topic,p.sub).map(w=>w.id));
+  if(p.name.length>80||p.digest!==release.digest||!p.wordIds.every(id=>eligible.has(id)))throw Error();
+  const {releaseId,digest,name,topic,sub,wordIds}=spec;
+  return marker+JSON.stringify({releaseId,digest,name,topic,sub,wordIds});
+ }catch{throw new InputError('认词作业范围或词条无效')}
+}
+function checkStudy(payload,assignmentId,hash){
+ const {pack,session}=payload;
+ try{
+  Study.validate(session,pack);
+  if(assignmentId){
+   const fixed=Study.packFor(JSON.parse(hash.slice(marker.length)),assignmentId);
+   if(payload.assignmentId!==assignmentId||JSON.stringify(canonical(pack))!==JSON.stringify(canonical(fixed)))throw Error();
+  }else if(pack.source.type!=='user'||payload.assignmentId)throw Error();
+ }catch{throw new InputError('认词作业版本、固定词单或进度不匹配')}
+}
 import {InputError} from './identity.js';
 import {digest,issueSession} from './auth.js';
 
@@ -9,7 +37,7 @@ function preset(value){if(typeof value!=='string'||value.length>16000||!/^#prese
 
 export async function createAssignment(db,body){
  if(!id(body?.studentId)||!/^[0-9a-f-]{36}$/i.test(body.studentId))throw new InputError('请选择有效的学生');
- const hash=preset(body.presetHash),days=body.expiresInDays??30;
+ const hash=body.dailyStudy?await fixedStudy(db,body.dailyStudy):preset(body.presetHash),days=body.expiresInDays??30;
  if(!Number.isInteger(days)||days<1||days>90)throw new InputError('链接有效期需在 1–90 天之间');
  const student=await db.prepare('SELECT id FROM students WHERE id=? AND status=?').bind(body.studentId,'active').first();
  if(!student)throw new InputError('学生不存在或已停用',404);
@@ -30,11 +58,17 @@ export async function openAssignment(db,value){
 export async function putRecord(db,studentId,input){
  const kind=input?.kind,payload=input?.payload,recordId=input?.id,assignmentId=input?.assignmentId??null;
  if(!['session','check','daily'].includes(kind)||!id(recordId)||!payload||typeof payload!=='object'||Array.isArray(payload))throw new InputError('学习记录格式无效');
+ let hashSpec='';
  if(assignmentId!==null){
   if(!id(assignmentId))throw new InputError('作业编号无效');
-  const assigned=await db.prepare('SELECT id,expires_at,revoked_at FROM assignments WHERE id=? AND student_id=?').bind(assignmentId,studentId).first();
+  const assigned=await db.prepare('SELECT id,expires_at,revoked_at,preset_hash FROM assignments WHERE id=? AND student_id=?').bind(assignmentId,studentId).first();
   if(!assigned)throw new InputError('作业与当前学生不匹配',403);
+  hashSpec=assigned.preset_hash||'';
   if(assigned.revoked_at||assigned.expires_at<=new Date().toISOString())throw new InputError('作业已撤销或到期，未接收本次提交；请联系老师',410);
+ }
+ if(hashSpec.startsWith(marker)||Study.is(payload.pack)){
+  if(kind!=='session'||(assignmentId&&!hashSpec.startsWith(marker)))throw new InputError('作业类型不匹配');
+  checkStudy(payload,assignmentId,hashSpec);
  }
  const expected=kind==='session'?payload.session?.id:kind==='check'?payload.attempt?.id:payload.id;
  const timestamp=kind==='session'?payload.session?.updatedAt:kind==='check'?payload.attempt?.completedAt:payload.completed_at;
@@ -74,7 +108,17 @@ export async function listTeacherRecords(db,{studentId,assignmentId=null,before=
  const sql='SELECT rowid AS cursor,kind,record_id,payload_json,updated_at,assignment_id FROM student_records WHERE student_id=? AND rowid<?'+(assignmentId?' AND assignment_id=?':'')+' ORDER BY rowid DESC LIMIT 26';
  const args=assignmentId?[studentId,before,assignmentId]:[studentId,before];
  const rows=(await db.prepare(sql).bind(...args).all()).results,page=rows.slice(0,25);
- return {student:{id:student.id,displayName:student.display_name,status:student.status},records:page.map(row=>({kind:row.kind,id:row.record_id,payload:JSON.parse(row.payload_json),assignmentId:row.assignment_id,updatedAt:row.updated_at})),nextCursor:rows.length>25?page[page.length-1].cursor:null};
+ const records=page.map(row=>({kind:row.kind,id:row.record_id,payload:JSON.parse(row.payload_json),assignmentId:row.assignment_id,updatedAt:row.updated_at}));
+ const releases=new Map();
+ for(const record of records){
+  const {pack,session}=record.payload;
+  if(record.kind!=='session'||!Study.is(pack))continue;
+  const version=pack.libraryVersion;
+  if(!releases.has(version))releases.set(version,await publicRelease(db,version).catch(()=>null));
+  const release=releases.get(version);
+  record.study=release?.digest===pack.digest?Study.report(session,pack,release.master.entries):{summary:'原版本暂不可用，请稍后重试',pending:[]};
+ }
+ return {student:{id:student.id,displayName:student.display_name,status:student.status},records,nextCursor:rows.length>25?page[page.length-1].cursor:null};
 }
 export async function listTeacherAssignments(db,studentId){
  if(typeof studentId!=='string'||!/^[0-9a-f-]{36}$/i.test(studentId))throw new InputError('请选择有效的学生');
