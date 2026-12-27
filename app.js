@@ -243,6 +243,10 @@ async function initialize(){
   if(assigned)await window.WordAssignedReady;
   if(assigned&&!window.WordAssignedPreset)throw Error('指定作业需要连接服务器并保存学习记录，请稍后重试。');
   if(assigned){const sync=await window.WordCloudSync?.ready;if(sync?.status==='pending')throw Error('目前无法读取学生云端记录，请检查网络后重新打开作业链接。')}
+  if(assigned&&window.WordAssignedPreset.presetHash.startsWith('#daily-learn=')){
+   await window.WordCheckLearning.dailyAssignment(JSON.parse(window.WordAssignedPreset.presetHash.slice('#daily-learn='.length)));
+   return;
+  }
   const preset=await P.readHash(assigned?window.WordAssignedPreset.presetHash:location.hash);
   if(preset.v===P.DAILY_VERSION){setSourceKind('v3');await H.startPreset(preset);return}
   await ensureCatalog();

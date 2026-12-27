@@ -10,6 +10,16 @@ function cell(row,value){row.append(el('td',value))}
 function table(headers,items){const wrap=el('div',''),t=document.createElement('table'),head=document.createElement('tr'),body=document.createElement('tbody');wrap.className='table-scroll';headers.forEach(h=>head.append(el('th',h)));const thead=document.createElement('thead');thead.append(head);t.append(thead,body);items.forEach(item=>{const tr=document.createElement('tr');item.forEach(value=>cell(tr,value));body.append(tr)});wrap.append(t);return wrap}
 function render(record){const p=record.payload||{},box=document.createElement('article'),title=el('h3',record.kind==='session'?'Learn / Review · 学习进度':record.kind==='check'?'Spelling · 正式检查':'Recognition / Synonym · 正式检查');box.append(title);
  const meta=el('p',date(record.updatedAt)+' · '+(record.assignmentId?'指定作业 '+record.assignmentId.slice(0,8):'自由练习'));meta.className='small';box.append(meta);
+ if(record.study){
+  const done=p.session.status==='completed';
+  title.textContent='日常认词自评 · '+(done?'已完成':'进行中');
+  box.append(el('p',record.study.summary));
+  if(done)box.append(el('p','完成时间 '+date(p.session.updatedAt)));
+  const list=el('details','');
+  list.append(el('summary','待加强及已学未评词汇 · '+record.study.pending.length));
+  for(const word of record.study.pending)list.append(el('p',word));
+  box.append(list);return box;
+ }
  if(record.kind==='session'){const s=p.session||{};box.append(el('p',`${p.pack?.name||'学习包'} · ${s.currentStage||'进行中'} · 已翻看 ${(s.seenIds||[]).length}/${(p.pack?.wordIds||[]).length} · 待复习 ${(s.pendingIds||[]).length}`));box.append(el('p',`自评 Know ${(s.reviews||[]).filter(r=>r.rating==='know').length} / Again ${(s.reviews||[]).filter(r=>r.rating==='again').length}；自评不计入正式正确率。`));return box}
  const answers=Array.isArray(p.answers)?p.answers:[],finished=record.kind==='check'?p.attempt?.status==='completed':p.finished;
  const correct=answers.filter(a=>record.kind==='check'?a.result?.isCorrect===true:a.correct===true).length;

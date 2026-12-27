@@ -96,7 +96,7 @@ export async function publicRelease(db,id){
  if(!h||!row||row.state!=='published')fail('版本不存在',404);
  const value=await release(db,id);
  const master={...value.master,entries:value.master.entries.filter(w=>!w.archived)},recognition={...value.recognition,questions:value.recognition.questions.filter(q=>!q.disabled)};
- return {releaseId:id,digest:await digest([master,recognition]),master,recognition};
+ return {releaseId:id,sourceDigest:value.info.digest,digest:await digest([master,recognition]),master,recognition};
 }
 export async function teacherDaily(db){
  const current=await currentDaily(db);if(!current.enabled)return current;
