@@ -29,6 +29,70 @@ test('V3 seed is exact, idempotent and public versions omit drafts',async()=>{
   await assert.rejects(()=>api.publicRelease(db,crypto.randomUUID()),error=>error.status===404);
  }finally{db.close()}
 });
+
+test('review v2 retains all editorial identities and correct choices, with 14 source holds',async()=>{
+ const batch=require('../backend/data/recognition-59328531-v2.json');
+ const core=require('../practice-core.js');
+ assert.equal(batch.common.disabled,true);
+ assert.equal(batch.questions.length,1001);
+ assert.equal(new Set(batch.questions.map(q=>q.id)).size,1001);
+ assert.equal(new Set(batch.questions.map(q=>q.word_id)).size,1001);
+ assert.equal(batch.questions.filter(q=>q.question_version===2).length,221);
+ assert.equal(batch.questions.filter(q=>q.review_status==='ready_for_pilot').length,987);
+ assert.equal(batch.questions.filter(q=>q.review_status==='needs_review').length,14);
+ for(const row of batch.questions){
+  const q={...batch.common,...row};
+  assert.equal(q.options.length,4);
+  assert.equal(new Set(q.options.map(o=>o.id)).size,4);
+  assert.equal(new Set(q.options.map(o=>o.text)).size,4);
+  assert.ok(q.options.some(o=>o.id===q.correct_option_id));
+  for(const o of q.options)assert.equal(core.grade(q,[o.id]).correct,q.correct_option_id===o.id);
+ }
+ const api=await modulePromise,db=database(),owner='teacher@example.test';
+ try{
+  await api.initializeDaily(db,owner);
+  const draft=await api.createDailyDraft(db,owner);
+  await assert.rejects(api.saveDailyDraft(db,draft.id,owner,{revision:0,changes:[{kind:'question',action:'reviewBatch',id:'recognition-59328531-v2'}]}),/版本不匹配/);
+ }finally{db.close()}
+});
+
+if(process.env.RECOGNITION_SNAPSHOT)test('59328531 review preview, release, held edits, idempotency and rollback',async()=>{
+ const api=await modulePromise,db=database(),owner='teacher@example.test',core=require('../practice-core.js');
+ try{
+  const {releaseId,digest,master,recognition}=JSON.parse(readFileSync(process.env.RECOGNITION_SNAPSHOT,'utf8'));
+  const {entries,...m}=master,{questions,...q}=recognition;
+  db.sqlite.prepare("INSERT INTO daily_releases(id,actor,note,master_meta,recognition_meta,word_count,question_count,active_words,active_questions,digest,created_at,state) VALUES(?,'test','test',?,?,?,?,?,?,?,?,'published')").run(releaseId,JSON.stringify(m),JSON.stringify(q),entries.length,questions.length,entries.length,questions.length,digest,new Date().toISOString());
+  const add=db.sqlite.prepare('INSERT INTO daily_items(release_id,kind,id,payload_json) VALUES(?,?,?,?)');
+  for(const [kind,rows] of [['word',entries],['question',questions]])for(const item of rows)add.run(releaseId,kind,item.id,JSON.stringify(item));
+  db.sqlite.prepare('INSERT INTO daily_head(library_id,release_id) VALUES(?,?)').run('daily-common-v3',releaseId);
+  const view=await api.teacherDaily(db),{id}=await api.createDailyDraft(db,owner);
+  assert.equal(view.reviewBatch.ready,987);assert.equal(view.reviewBatch.held.length,14);
+  const change={kind:'question',action:'reviewBatch',id:view.reviewBatch.id};
+  await assert.rejects(api.saveDailyDraft(db,id,owner,{revision:0,changes:[change,change]}),/空草稿/);
+  await api.saveDailyDraft(db,id,owner,{revision:0,changes:[change]});
+  const check=await api.previewDailyDraft(db,id,owner);
+  assert.equal(check.questionDelta,987);assert.equal(check.wordDelta,0);
+  assert.equal((await api.currentDaily(db)).questions,309);
+  const input={revision:1,requestId:crypto.randomUUID(),note:'review'};
+  const next=await api.publishDaily(db,id,owner,input);
+  assert.equal((await api.publishDaily(db,id,owner,input)).releaseId,next.releaseId);
+  const current=await api.publicRelease(db,next.releaseId),prior=await api.publicRelease(db,releaseId);
+  assert.deepEqual(current.master,prior.master);
+  const old=new Set(questions.map(q=>q.id));
+  assert.deepEqual(current.recognition.questions.filter(q=>old.has(q.id)),prior.recognition.questions);
+  assert.equal(current.recognition.questions.length,1296);
+  core.validateQuestions(current.recognition,core.TYPES.recognition,current.master);
+  const teacher=await api.teacherDaily(db);
+  assert.equal(teacher.withoutQuestion,14);assert.equal(teacher.reviewBatch,null);
+  const holds=teacher.questions.filter(q=>q.disabled);
+  assert.equal(holds.length,14);assert.equal(new Set(teacher.questions.map(q=>q.word_id)).size,1310);
+  const edit=await api.createDailyDraft(db,owner);
+  await assert.rejects(api.saveDailyDraft(db,edit.id,owner,{revision:0,changes:[change]}),/版本不匹配/);
+  await assert.rejects(api.previewDailyDraft(db,edit.id,owner,[{kind:'question',action:'upsert',id:holds[0].id,value:holds[0]}]),/修订源义项/);
+  const rollback=await api.restoreDaily(db,releaseId,owner,{baseReleaseId:next.releaseId,note:'rollback',requestId:crypto.randomUUID()});
+  assert.equal((await api.publicRelease(db,rollback.releaseId)).digest,digest);
+ }finally{db.close()}
+});
 test('paste checks duplicates, conflict and short phrase; publication and restore preserve history',async()=>{
  const api=await modulePromise,db=database();try{
   const base=await api.initializeDaily(db,'teacher@example.test');

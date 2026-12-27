@@ -12,6 +12,13 @@
  function render(){
   const view=state.view;if(!view?.enabled){$('summary').textContent='尚未初始化';$('initialize').hidden=false;return}
   $('initialize').hidden=true;
+  const batch=view.reviewBatch;
+  $('reviewBatch').hidden=!batch;
+  if(batch){
+   $('reviewTotals').textContent='可试用 '+batch.ready+' 题 · 暂缓 '+batch.held.length+' 题，需先修订源释义。原题保持不变。';
+   $('reviewHolds').textContent=batch.held.join('、');
+   $('stageReview').disabled=!state.draft||!!state.draft.changes.length||state.publishing;
+  }
   $('summary').textContent=`版本 ${view.releaseId.slice(0,8)} · ${view.words.length} 词 · ${view.questions.filter(q=>!q.disabled).length} 道识别题 · ${view.withoutQuestion} 个词暂无题`;
   const query=$('search').value.trim().toLowerCase();topics();showWords();
   $('summary').textContent+=' · 草稿 '+(state.draft?.changes.length||0)+' 项';
@@ -25,8 +32,8 @@
   $('questionWord').replaceChildren();for(const word of view.words){const option=new Option(`${word.term_en} · ${word.meaning_zh}`,word.id);$('questionWord').add(option)}
   $('draftSummary').textContent=state.draft?`草稿 ${state.draft.id.slice(0,8)} · ${state.draft.changes.length} 项改动 · 基于 ${state.draft.baseReleaseId.slice(0,8)}`:'尚无草稿';
   $('draftChanges').replaceChildren();state.draft?.changes.forEach((change,index)=>{
-   const label=change.kind==='word'?(change.value?.term_en||view.words.find(w=>w.id===change.id)?.term_en||change.id):change.value?.prompt_en||change.id;
-   const row=node('div',`${index+1}. ${{upsert:change.id?'编辑':'新增',archive:'归档',restore:'恢复',disable:'停用'}[change.action]} · ${label}${change.kind==='word'&&!change.id&&!change.value?.meaning_zh&&change.action==='upsert'?' · 中文待补':''}`);
+   const label=change.action==='reviewBatch'?'认词单选题 · '+batch.ready+' 道可用，'+batch.held.length+' 道暂缓':change.kind==='word'?(change.value?.term_en||view.words.find(w=>w.id===change.id)?.term_en||change.id):change.value?.prompt_en||change.id;
+   const row=node('div',`${index+1}. ${{upsert:change.id?'编辑':'新增',archive:'归档',restore:'恢复',disable:'停用',reviewBatch:'第二轮复审'}[change.action]} · ${label}${change.kind==='word'&&!change.id&&!change.value?.meaning_zh&&change.action==='upsert'?' · 中文待补':''}`);
    if(change.kind==='word'&&change.action==='upsert'&&!change.id){const button=node('button','补充/编辑');button.type='button';button.className='secondary';button.addEventListener('click',()=>editDraftWord(index));row.append(' ',button)}
    const remove=node('button','移除');remove.type='button';remove.className='secondary';remove.addEventListener('click',()=>saveChanges(state.draft.changes.filter((_,i)=>i!==index)).catch(showError));row.append(' ',remove);$('draftChanges').append(row);
   });
@@ -213,6 +220,15 @@
    await add([{kind:'question',action:'upsert',id:$('questionId').value||undefined,value:{word_id:word.id,tested_sense_id:$('questionSense').value,prompt_en:word.term_en,category:word.sections.at(-1),options,correct_option_id:options[0].id,source:'teacher'}}]);
    $('questionId').value='';
   }catch(error){showError(error)}});
+ $('stageReview').onclick=async()=>{
+  const batch=state.view?.reviewBatch;
+  if(!batch||!state.draft||state.draft.changes.length)return;
+  $('stageReview').disabled=true;
+  try{
+   await add([{kind:'question',action:'reviewBatch',id:batch.id}]);
+   openPanel('draft');
+  }catch(error){showError(error);$('stageReview').disabled=false}
+ };
  function publication(){
   const draft=state.draft,ready=!!draft?.changes.length,hasNote=!!$('note').value.trim();
   $('checkDraft').disabled=!ready||state.checking||state.publishing;
