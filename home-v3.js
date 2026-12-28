@@ -156,7 +156,8 @@
     return { questions: pool.length, mode: preset.m };
   }
 
-  function begin(questions, label) {
+  function begin(questions, label, parent=null) {
+    state.retry=parent?{attempt_type:'retry_wrong',parent_attempt_id:parent.id,root_attempt_id:parent.root_attempt_id||parent.id}:{};
     if (!questions.length) { text('setupError', '没有可用题目'); return; }
     state.queue = (state.preset?.v===8&&state.preset.q?questions:C.shuffle(questions)).map(question => ({ question, orderedOptions: C.shuffle(question.options) }));
     state.answers = []; state.index = 0; state.graded = false; state.selected.clear(); state.active = true;
@@ -206,7 +207,9 @@
   function next() { if (!state.graded) return; if (++state.index >= state.queue.length) finish(); else renderQuestion(); }
   function finish() {
     if (!state.active) return; state.active = false;
-    const attempt = { id: state.attemptId, library_id: state.mode === 'recognition' ? 'daily-common-v3' : 'synonym-core-v3', source: state.preset ? 'assignment' : 'free_practice', release_id: state.preset?.releaseId ?? (state.mode === 'recognition' && !state.preset ? state.releaseId : null), question_type: practiceType(), started_at: state.startedAt, completed_at: new Date().toISOString(), finished: state.answers.length === state.queue.length, planned_question_ids: state.queue.map(row => row.question.id), answers: state.answers.slice(), ...(root.WordStudentIdentity?.assignmentId?{assignmentId:root.WordStudentIdentity.assignmentId}:{}) };
+    const attempt = { ...state.retry, id: state.attemptId, library_id: state.mode === 'recognition' ? 'daily-common-v3' : 'synonym-core-v3', source: state.preset ? 'assignment' : 'free_practice', release_id: state.preset?.releaseId ?? (state.mode === 'recognition' && !state.preset ? state.releaseId : null), question_type: practiceType(), started_at: state.startedAt, completed_at: new Date().toISOString(), finished: state.answers.length === state.queue.length, planned_question_ids: state.queue.map(row => row.question.id), answers: state.answers.slice(), ...(root.WordStudentIdentity?.assignmentId?{assignmentId:root.WordStudentIdentity.assignmentId}:{}) };
+    attempt.topics=Object.fromEntries(state.queue.map(({question:q})=>[q.id,q.category||'未分类']));
+    state.lastAttempt=attempt;
     let saved = true; if (attempt.answers.length) {saved = C.saveAttempt(storage(), attempt);if(saved)root.WordCloudSync?.queue()}
     const correct = state.answers.filter(answer => answer.correct).length;
     text('v3ResultTitle', attempt.finished ? '本轮练习完成' : '本轮已结束'); text('v3ResultSummary', `${modeLabel()} · ${state.sourceLabel} · 已作答 ${state.answers.length} / ${state.queue.length} 题`); text('v3CorrectCount', correct); text('v3WrongCount', state.answers.length - correct);
@@ -225,7 +228,7 @@
   byId('v3Restart').addEventListener('click', () => {
     if (state.preset) begin(questionsForPreset(state.preset), presetLabel(state.preset));
     else { shell().show('setup'); updateSetup(); }
-  }); byId('v3RetryWrong').addEventListener('click', () => begin(C.shuffle(state.lastMisses), '本轮错题重练'));
+  }); byId('v3RetryWrong').addEventListener('click', () => begin(C.shuffle(state.lastMisses), '本轮错题重练',state.lastAttempt));
   root.addEventListener('beforeunload', event => { if (state.active) { event.preventDefault(); event.returnValue = ''; } });
   byId('linkType')?.addEventListener('change',()=>{if(state.entries.length)updateSetup()});
   root.WordCheckHomeV3 = { SOURCE_ID, VERSION, NAME: '日常词汇 V3', activate, updateSetup, start, buildPreset, startPreset, get active() { return state.active; }, get loaded() { return !!state.entries.length; } };

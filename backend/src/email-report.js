@@ -31,7 +31,7 @@ export function safeEmailError(error,env){
 
 function completed(kind,payload){
  if(kind==='check')return payload?.attempt?.status==='completed';
- if(kind==='daily')return payload?.finished===true;
+ if(kind==='daily')return payload?.attempt_type!=='retry_wrong'&&payload?.finished===true;
  return payload?.session?.status==='completed'&&payload?.pack?.settings?.includeFinalCheck===false;
 }
 

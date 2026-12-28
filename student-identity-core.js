@@ -5,7 +5,7 @@ const valid=x=>x&&typeof x.id==='string'&&/^[0-9a-f-]{36}$/i.test(x.id)&&typeof 
 function scopedStorage(backing,studentId){
  const memory=new Map(),prefix=studentId?'word-check.identity.v1.student.'+studentId+'.':null;
  function keys(){if(!prefix)return [...memory.keys()];const result=[];for(let i=0;i<backing.length;i++){const k=backing.key(i);if(k?.startsWith(prefix))result.push(k.slice(prefix.length))}return result}
- return {getItem:k=>prefix?backing.getItem(prefix+k):memory.get(k)??null,setItem:(k,v)=>prefix?backing.setItem(prefix+k,String(v)):memory.set(k,String(v)),removeItem:k=>prefix?backing.removeItem(prefix+k):memory.delete(k),key:i=>keys()[i]??null,get length(){return keys().length},clear(){for(const k of keys())this.removeItem(k)}};
+ return {keys,getItem:k=>prefix?backing.getItem(prefix+k):memory.get(k)??null,setItem:(k,v)=>prefix?backing.setItem(prefix+k,String(v)):memory.set(k,String(v)),removeItem:k=>prefix?backing.removeItem(prefix+k):memory.delete(k),key:i=>keys()[i]??null,get length(){return keys().length},clear(){for(const k of keys())this.removeItem(k)}};
 }
 function create({apiBase='',local,session,fetcher,refresh,assignedToken=null}){
  if(!apiBase){let used=false;try{used=local.getItem(MARKER)==='1'}catch{}return used?{enabled:false,current:null,storage:scopedStorage(local,null),mode:'guest',status:'offline'}:{enabled:false,current:null,storage:local,mode:'legacy'}}

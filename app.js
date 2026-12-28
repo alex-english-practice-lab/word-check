@@ -243,8 +243,13 @@ async function initialize(){
  try{
   if(assigned)await window.WordAssignedReady;
   if(assigned&&!window.WordAssignedPreset)throw Error('指定作业需要连接服务器并保存学习记录，请稍后重试。');
-  if(assigned&&window.WordAssignedPreset.presetHash.startsWith('#daily-learn=')){const sync=await window.WordCloudSync?.ready;if(sync?.readable===false||sync?.status==='pending'&&!sync.readable)throw Error('目前无法读取学生云端记录，请检查网络后重新打开作业链接。')}
+  const checkProgress=async()=>{
+    if(!assigned)return;
+    const {studentId,assignmentId}=window.WordAssignedPreset;
+    await window.WordCloudSync.checkProgress(studentId,assignmentId);
+  };
   if(assigned&&window.WordAssignedPreset.presetHash.startsWith('#daily-learn=')){
+   await checkProgress();
    await window.WordCheckLearning.dailyAssignment(JSON.parse(window.WordAssignedPreset.presetHash.slice('#daily-learn='.length)));
    return;
   }
@@ -255,12 +260,12 @@ async function initialize(){
   await loadLibrary(preset.l);
   if(activeLibrary?.id!==preset.l)throw Error('无法加载这份练习使用的词库。');
   if(activeLibrary.version!==preset.lv)throw Error('词库版本已经更新，请老师重新生成练习链接。');
-  if(preset.v===P.LEARNING_VERSION){if(assigned&&!(await window.WordCloudSync?.ready)?.readable)throw Error('无法确认学习进度，请恢复网络后重试');await window.WordCheckLearning.startAssignment(preset,activeLibrary,words,assigned?window.WordAssignedPreset.presetHash:location.hash);return}
+  if(preset.v===P.LEARNING_VERSION){await checkProgress();await window.WordCheckLearning.startAssignment(preset,activeLibrary,words,assigned?window.WordAssignedPreset.presetHash:location.hash);return}
   let pool;if(preset.v===P.SCOPED_RANDOM_VERSION)pool=P.sampleScopedRandom(preset,words,C);else if(preset.v===P.RANDOM_VERSION)pool=P.sampleRandom(preset,words,C);else if(preset.v===P.VERSION)pool=preset.w.map(position=>words[position]);else{const byId=new Map(words.map(word=>[word.id,word]));pool=preset.w.map(id=>byId.get(id))}
   if(pool.some(word=>!word))throw Error('部分练习单词已不在当前词库中，请老师重新生成链接。');
   const options={timeLimit:preset.t??0,hintsAllowed:preset.h??true,assistanceMode:preset.u??(preset.h===false?'none':'both'),showFirstLetter:preset.i??false,legacyPrompt:preset.i===undefined},presetScope=preset.s||(preset.v===P.SCOPED_RANDOM_VERSION?`${listName(preset.r)} · 第 1–${preset.p} 个词 · 随机抽查 ${pool.length} 题`:compactScope(pool));presetSession={pool,mode:preset.m,scope:presetScope,options,recipe:[P.RANDOM_VERSION,P.SCOPED_RANDOM_VERSION].includes(preset.v)?preset:null};$('restart').textContent=presetSession.recipe?'按相同设置再练一组':'重新练习本组单词';
   begin(pool,preset.m,presetScope,options);
- }catch(e){active=false;$('presetErrorMessage').textContent=e.message;show('presetError')}
+ }catch(e){active=false;$('presetErrorMessage').textContent=e.message;show('presetError');window.WordCloudSync?.recovery?.($('presetError'))}
 }
 initialize();
 if(document.modelContext?.registerTool){const lifecycle=new AbortController();for(const tool of [{name:'read_vocabulary_summary',description:'Read the loaded vocabulary lists and the current quiz status without revealing answers.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,untrustedContentHint:true},execute(){return{lists:[...new Set(words.map(w=>w.list))],words:words.length,isDemo,active,completed:answers.length}}},{name:'start_vocabulary_check',description:'Start a new vocabulary check from the loaded lists. Fails while a quiz is active.',inputSchema:{type:'object',properties:{lists:{type:'string'},mode:{type:'string',enum:['full','single']},count:{type:'integer',minimum:0,maximum:10000}},required:['lists','mode','count'],additionalProperties:false},annotations:{readOnlyHint:false,untrustedContentHint:true},execute(input){if(presetSession||/^(#preset=|#assigned=)/.test(location.hash))throw Error('学生练习链接不允许更改设置。');if(active)throw Error('请先结束当前检查。');if(!input||typeof input.lists!=='string'||!['full','single'].includes(input.mode)||!Number.isInteger(input.count)||input.count<0||input.count>10000)throw Error('Invalid quiz settings');const r=C.range(input.lists,words.map(w=>w.list));if(r.some(n=>!words.some(w=>w.list===n)))throw Error('所选 List 不在词表中。');let pool=C.sampleMixed(words.filter(w=>r.includes(w.list)),input.count);return begin(pool,input.mode,'List '+input.lists)}}]){try{Promise.resolve(document.modelContext.registerTool(tool,{signal:lifecycle.signal})).catch(()=>{})}catch{}}window.addEventListener('pagehide',()=>lifecycle.abort(),{once:true})}

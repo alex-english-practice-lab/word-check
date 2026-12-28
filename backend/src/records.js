@@ -94,6 +94,46 @@ export async function openAssignment(db,value){
  return {assignmentId:row.id,presetHash:row.preset_hash,student:{id:row.student_id,displayName:row.display_name},alias:alias.normalized_alias,...session};
 }
 
+import legacyRecognition from '../../data/recognition_v3_pilot.json' with {type:'json'};
+import legacySynonym from '../../data/synonyms_v3_questions.json' with {type:'json'};
+
+async function verifyRetry(db,student,job,d,plan){
+ const fail=()=>{throw new InputError('纠错来源、题目或答案不匹配')};
+ const load=async key=>{
+  if(!id(key)||key===d.id)fail();
+  const row=await db.prepare("SELECT record_id,payload_json,assignment_id FROM student_records WHERE student_id=? AND kind='daily' AND record_id=?").bind(student,key).first();
+  if(!row)throw new InputError('上一轮尚未同步，稍后重试',424);
+  if(row.assignment_id!==job)fail();
+  await expandRecord(db,student,row);
+  const a=JSON.parse(row.payload_json);
+  if(a.id!==key||['source','release_id','question_type','library_id'].some(k=>(d[k]??null)!==(a[k]??null)))fail();
+  return a;
+ };
+ if((d.assignmentId??null)!==job)fail();
+ const parent=await load(d.parent_attempt_id),root=parent.id===d.root_attempt_id?parent:await load(d.root_attempt_id);
+ if(root.attempt_type==='retry_wrong'||(parent.attempt_type==='retry_wrong'?parent.root_attempt_id:parent.id)!==root.id)fail();
+ const ids=d.planned_question_ids,missed=new Set(parent.answers.filter(a=>a.correct===false||a.skipped).map(a=>a.question_id));
+ if(!Array.isArray(ids)||ids.length!==missed.size||new Set(ids).size!==ids.length||ids.some(x=>!missed.has(x)))fail();
+ if(plan)return verifyPlan({...plan,p:{...plan.p,q:ids}},'daily',job,d);
+ const bank=d.release_id?(await publicRelease(db,d.release_id)).recognition:d.question_type===Practice.TYPES.recognition?legacyRecognition:legacySynonym;
+ const questions=new Map(bank.questions.map(q=>[q.id,q]));
+ if(!Array.isArray(d.answers)||!d.answers.length||d.answers.length>ids.length||d.finished!==(ids.length===d.answers.length))fail();
+ try{
+  for(const a of parent.answers){
+   const q=questions.get(a.question_id);
+   if(!q||q.question_type!==d.question_type||a.question_version!==(q.question_version||1)||
+      Practice.grade(q,a.selected_option_ids).correct!==a.correct||!!a.skipped!==!a.selected_option_ids.length)fail();
+  }
+  for(const [i,a] of d.answers.entries()){
+   const q=questions.get(ids[i]),options=a.displayed_options.map(o=>q.options.find(v=>v.id===o.id));
+   if(options.length!==q.options.length||new Set(options).size!==options.length||!iso(a.completed_at))fail();
+   const grade=Practice.grade(q,a.selected_option_ids);
+   const expected={...Practice.snapshot(q,options,grade,a.completed_at),skipped:!grade.selected_option_ids.length};
+   if(JSON.stringify(canonical(a))!==JSON.stringify(canonical(expected)))fail();
+  }
+ }catch{fail()}
+}
+
 export async function putRecord(db,studentId,input,chunked=false){
  const kind=input?.kind,payload=input?.payload,recordId=input?.id,assignmentId=input?.assignmentId??null;
  if(!['session','check','daily'].includes(kind)||!id(recordId)||!payload||typeof payload!=='object'||Array.isArray(payload))throw new InputError('学习记录格式无效');
@@ -106,7 +146,13 @@ export async function putRecord(db,studentId,input,chunked=false){
   if(assigned.revoked_at||assigned.expires_at<=new Date().toISOString())throw new InputError('作业已撤销或到期，未接收本次提交；请联系老师',410);
  }
  const plan=await releasePlan(db,hashSpec);
- if(plan)verifyPlan(plan,kind,assignmentId,payload);
+ if(payload.attempt_type==='retry_wrong'){
+  if(kind!=='daily')throw new InputError('纠错类型无效');
+  await verifyRetry(db,studentId,assignmentId,payload,plan);
+ }else{
+  if(payload.parent_attempt_id||payload.root_attempt_id)throw new InputError('纠错标记缺失');
+  if(plan)verifyPlan(plan,kind,assignmentId,payload);
+ }
  if(hashSpec.startsWith(marker)||Study.is(payload.pack)){
   if(kind!=='session'||(assignmentId&&!hashSpec.startsWith(marker)))throw new InputError('作业类型不匹配');
   checkStudy(payload,assignmentId,hashSpec);
@@ -122,8 +168,8 @@ export async function putRecord(db,studentId,input,chunked=false){
  const prior=await db.prepare('SELECT payload_hash,updated_at,assignment_id FROM student_records WHERE student_id=? AND kind=? AND record_id=?').bind(studentId,kind,recordId).first();
  if(prior){
   if(prior.payload_hash===hash&&prior.assignment_id===assignmentId)return {saved:false,duplicate:true};
-  if(kind!=='session'||prior.assignment_id!==assignmentId||timestamp<=prior.updated_at)throw new InputError('同一记录编号的内容冲突',409);
-  const updated=await db.prepare('UPDATE student_records SET payload_json=?,payload_hash=?,updated_at=? WHERE student_id=? AND kind=? AND record_id=? AND updated_at<?').bind(json,hash,timestamp,studentId,kind,recordId,timestamp).run();
+  if(('baseHash' in input&&input.baseHash!==prior.payload_hash)||kind!=='session'||prior.assignment_id!==assignmentId||timestamp<=prior.updated_at)throw new InputError('同一记录编号的内容冲突',409);
+  const updated=await db.prepare('UPDATE student_records SET payload_json=?,payload_hash=?,updated_at=? WHERE student_id=? AND kind=? AND record_id=? AND updated_at<? AND payload_hash=?').bind(json,hash,timestamp,studentId,kind,recordId,timestamp,prior.payload_hash).run();
   if((updated?.meta?.changes??updated?.changes)===0)throw new InputError('进度已被其他设备更新，请重新同步',409);
   return {saved:true,duplicate:false};
  }
@@ -148,6 +194,22 @@ async function pageRows(db,student,rows,limit){
   if(bytes>1500000)break;
  }
  return page;
+}
+const envelope=row=>({kind:row.kind,id:row.record_id,payload:JSON.parse(row.payload_json),assignmentId:row.assignment_id,updatedAt:row.updated_at,hash:row.payload_hash});
+export async function jobProgress(db,student,job){
+ const a=await db.prepare('SELECT expires_at,revoked_at FROM assignments WHERE student_id=? AND id=?').bind(student,job).first();
+ if(!a)throw new InputError('作业与当前学生不匹配',403);
+ if(a.revoked_at||a.expires_at<=new Date().toISOString())throw new InputError('作业已撤销或过期，请联系老师',410);
+ const rows=(await db.prepare("SELECT * FROM student_records WHERE student_id=? AND assignment_id=? AND kind='session' ORDER BY updated_at DESC").bind(student,job).all()).results;
+ return {records:rows.map(envelope)};
+}
+export async function changesSince(db,student,after,upper=null){
+ const max=(await db.prepare('SELECT COALESCE(MAX(seq),0) AS n FROM record_changes WHERE student_id=?').bind(student).first()).n;
+ const high=upper??max;
+ if(!Number.isSafeInteger(high)||!Number.isSafeInteger(after)||after<0||high>max||after>high)throw new InputError('游标失效，请重新同步',416);
+ const rows=(await db.prepare('SELECT c.seq AS cursor,r.kind,r.record_id,r.payload_hash,r.payload_json,r.updated_at,r.assignment_id FROM record_changes c JOIN student_records r USING(student_id,kind,record_id) WHERE c.student_id=? AND c.seq>? AND c.seq<=? ORDER BY c.seq LIMIT 101').bind(student,after,high).all()).results;
+ const page=await pageRows(db,student,rows,100);
+ return {records:page.map(envelope),high,nextCursor:page.length<rows.length?page.at(-1).cursor:null};
 }
 export async function listRecords(db,studentId,after=0){
  if(!Number.isSafeInteger(after)||after<0)throw new InputError('分页位置无效');
