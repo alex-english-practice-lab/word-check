@@ -47,3 +47,28 @@ test('email reporting stays off until its Worker secrets are enabled',async()=>{
  const input=daily('disabled-report',f.assignment.id);await f.putRecord(f.DB,f.student.id,input);delete f.env.REPORT_EMAIL_ENABLED;
  assert.equal((await f.reports.queueEmailReport(f.DB,f.student.id,input,f.env)).status,'disabled');assert.equal(f.reports.emailReportConfiguration(f.env).configured,false);
 }finally{f.DB.close()}});
+
+test('B02: duplicate finish sends a single whole-round email, no report before finish',async()=>{
+ const f=await fixture();
+ try{
+  const {handle}=await import('../backend/src/index.js'),{openAssignment}=await import('../backend/src/records.js');
+  const {digest}=await import('../backend/src/auth.js');
+  const {accessToken}=await openAssignment(f.DB,f.assignment.token);
+  const input=daily('chunked-email',f.assignment.id),p=input.payload;
+  p.assignmentId=f.assignment.id;
+  p.answers=Array.from({length:1296},(_,i)=>({...p.answers[0],question_id:'q'+i}));
+  p.planned_question_ids=p.answers.map(a=>a.question_id);
+  const raw=JSON.stringify(input),parts=raw.match(/[\s\S]{1,60000}/g);
+  const meta={id:input.id,total:parts.length,checksum:await digest(raw)},messages=[];
+  const post=async fields=>{
+   const request=new Request('https://test.local/api/student/records/parts',{method:'POST',headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},body:JSON.stringify({...meta,...fields})});
+   const response=await handle(request,f.env,{fetcher:async(url,options)=>{messages.push(JSON.parse(options.body));return Response.json({id:'mock'})}});
+   const result=await response.json();assert.equal(response.status,200,JSON.stringify(result));return result;
+  };
+  for(const [part,data] of parts.entries())await post({op:'part',part,data});
+  assert.equal(messages.length,0);
+  assert.equal((await post({op:'finish'})).saved,true);
+  assert.equal((await post({op:'finish'})).duplicate,true);
+  assert.equal(messages.length,1);assert.ok(messages[0].subject.includes('0/1296'));
+ }finally{f.DB.close()}
+});

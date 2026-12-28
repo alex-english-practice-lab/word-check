@@ -181,6 +181,7 @@
     });
     if (!state.answers.length) { const tr = el('tr'), td = el('td', '', '本轮没有已提交的题目。'); td.colSpan = 4; tr.append(td); table.append(tr); }
     text('storageMessage', saved ? '答题历史及错题状态已保存在当前浏览器。' : '本浏览器未能保存记录；可继续练习，但数据可能丢失。');
+    window.WordCloudSync?.localResult(document.getElementById('storageMessage'),attempt,saved);
     state.lastMisses = state.answers.filter(a=>!a.correct).map(a=>state.queue.find(x=>x.question.id===a.question_id).question);
     $('retryWrong').disabled = !state.lastMisses.length;
     visible('results');
