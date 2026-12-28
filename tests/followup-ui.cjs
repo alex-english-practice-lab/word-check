@@ -1,0 +1,60 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
+const out=process.env.WC_SHOTS||'test-artifacts';
+fs.mkdirSync(out,{recursive:true});
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.WORD_CHECK_CHROMIUM});
+ try{
+ const {topicIndex}=await import('../backend/src/daily-topics.js');
+ const master=require('../data/daily_v3_master.json'),q=require('../data/recognition_v3_pilot.json').questions.find(q=>q.prompt_en==='figure skating'),word=master.entries.find(w=>w.id===q.word_id);
+ const draft={id:'demo',state:'open',revision:1,baseReleaseId:'release',changes:[],count:1,updatedAt:new Date().toISOString()};
+ const {summarize}=await import('../backend/src/overview.js');
+ const at='2026-12-28T20:00:00.000Z';
+ const attempt={record_id:'test',student_id:'a',display_name:'测试学生 A',assignment_id:'example1',updated_at:at,kind:'daily',payload:{question_type:'recognition_single',planned_question_ids:Array(20),answers:Array.from({length:20},(_,i)=>({question_id:String(i),correct:i<14})),finished:true}};
+ const data=summarize([attempt,{...attempt,record_id:'retry',payload:{attempt_type:'retry_wrong',root_attempt_id:'test',answers:attempt.payload.answers.slice(14).map((a,i)=>({...a,correct:i<5}))}},
+ {...attempt,student_id:'b',display_name:'测试学生 B',assignment_id:'example2',payload:{...attempt.payload,answers:attempt.payload.answers.slice(0,8),finished:false}}],'2026-12-28','2026-12-28');
+ for(const width of [390,1280]){
+ const page=await browser.newPage({viewport:{width,height:940}}),errors=[];page.setDefaultTimeout(7000);page.on('pageerror',e=>errors.push(e.message));
+ let saved;
+ await page.route('**/*',r=>{
+  const p=new URL(r.request().url()).pathname;
+  if(p==='/student-config.js')return r.fulfill({contentType:'text/javascript',body:'window.WordCheckStudentConfig={apiBase:location.origin}'});
+  if(!p.startsWith('/api/'))return fs.existsSync('.'+p)?r.fulfill({path:path.resolve('.'+p)}):r.fulfill({status:404});
+  if(p.endsWith('/students'))return r.fulfill({json:{students:[{displayName:'测试学生 A',id:'a'}]}});
+  if(p.endsWith('/overview'))return r.fulfill({json:{...data,updatedAt:at}});
+  if(p.endsWith('/daily'))return r.fulfill({json:{enabled:true,releaseId:'release',words:master.entries,questions:[q],archived:[],topics:master.original_sections,topicIndex:topicIndex(master.entries)}});
+  if(p.endsWith('/releases'))return r.fulfill({json:{releases:[]}});
+  if(p.endsWith('/drafts'))return r.fulfill({json:r.request().method()==='GET'?{drafts:[draft]}:draft});
+  if(p.endsWith('/copy')){
+   const input=r.request().postDataJSON();
+   if(input.save){saved=input.decisions[0];return r.fulfill({json:{...draft,id:'copy'}})}
+   const mine={...q,options:q.options.map((o,i)=>i===1?{...o,text:'速滑'}:o)};
+   return r.fulfill({json:{count:0,conflicts:[{index:0,kind:'question',reason:'最新题目已停用',base:q,mine,current:{...q,disabled:true},word}]}});
+  }
+  return r.fulfill({json:{}});
+ });
+ await page.goto('https://teacher.test/teacher/daily.html');
+ await page.locator('#draftManager summary').click();await page.getByText('另存合并',{exact:true}).click();
+ await page.locator('#resolveDraft fieldset').waitFor();
+ await page.locator('#resolveDraft').getByText('取消',{exact:true}).click();assert.equal(saved,undefined);
+ await page.getByText('另存合并',{exact:true}).click();
+ await page.getByLabel('处理方式').selectOption('hold');
+ await page.getByLabel('选项 2',{exact:true}).fill('短道速滑');
+ await page.locator('#resolveDraft').evaluate(n=>n.scrollIntoView());
+ assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+ await page.screenshot({path:path.join(out,'merge-'+width+'.png')});
+ await page.getByText('确认另存到最新版本',{exact:true}).click();
+ await page.locator('#draftSummary').filter({hasText:'copy'}).waitFor({state:'attached'});
+ assert.equal(saved.mode,'hold');assert.equal(saved.value.options[1].text,'短道速滑');
+ await page.goto('https://teacher.test/teacher/dashboard.html');
+ await page.locator('#overviewRows').filter({hasText:'已纠正 5/6'}).waitFor();
+ await page.fill('#fromDay','2026-12-28');await page.fill('#toDay','2026-12-28');
+ await page.locator('#overviewRefresh').click();
+ await page.locator('#overviewRows').filter({hasText:'已纠正 5/6'}).waitFor();
+ assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+ await page.locator('#received').evaluate(n=>n.scrollIntoView());
+ await page.screenshot({path:path.join(out,'received-'+width+'.png')});
+ await page.selectOption('#overviewStatus','待纠错');await page.waitForFunction(()=>document.querySelectorAll('#overviewRows button').length===1);
+ assert.deepEqual(errors,[]);await page.close();console.log('PASS forms / received',width);
+ }
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});

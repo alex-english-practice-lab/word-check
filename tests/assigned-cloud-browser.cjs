@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const {DatabaseSync}=require('node:sqlite'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
-function database(){const db=new DatabaseSync(':memory:');for(const file of ['0001_students.sql','0002_assignments_records.sql','0003_assignment_revocation.sql','0006_daily_library.sql'])db.exec(fs.readFileSync(path.join(root,'backend/migrations',file),'utf8'));
+function database(){const db=new DatabaseSync(':memory:');for(const file of ['0001_students.sql','0002_assignments_records.sql','0003_assignment_revocation.sql','0006_daily_library.sql','0010_record_changes.sql'])db.exec(fs.readFileSync(path.join(root,'backend/migrations',file),'utf8'));
  const prep=(sql,args=[])=>({bind:(...values)=>prep(sql,values),first:async()=>db.prepare(sql).get(...args)||null,all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>db.prepare(sql).run(...args)});
  return {prepare:sql=>prep(sql),async batch(statements){db.exec('BEGIN');try{const result=[];for(const s of statements)result.push(await s.run());db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}},count:()=>db.prepare('SELECT COUNT(*) AS n FROM student_records').get().n,close:()=>db.close()};
 }
@@ -82,6 +82,7 @@ async function main(scenario){await import('../scripts/build-teacher-assets.mjs'
   await teacher.locator('#tlSelection').selectOption('range');await teacher.locator('#tlScope').selectOption('prefix');await teacher.locator('#tlPrefix').fill('60');await teacher.locator('#tlCount').fill('2');await teacher.waitForFunction(()=>!document.querySelector('#tlGenerate').disabled);await teacher.locator('#tlGenerate').click();
   await teacher.locator('#tlLinkPanel').waitFor({state:'visible'});const learnUrl=await teacher.locator('#tlLink').inputValue();assert.match(learnUrl,/#assigned=/);
   const learnContext=await browser.newContext({viewport:{width:390,height:844}}),learner=await learnContext.newPage();await learner.goto(learnUrl);await learner.locator('#learnCards').waitFor({state:'visible',timeout:15000});assert.equal(await learner.evaluate(()=>WordStudentIdentity.current.id),A);const learningId=await learner.evaluate(()=>WordStudentIdentity.assignmentId);
+  await require('./stale-progress.cjs')(learner,db,A);
   await learner.locator('#flashcard').click();const firstSeen=await learner.evaluate(()=>WordCheckLearning.activeSession.session.seenIds[0]);
   for(let i=0;i<100;i++){const row=await db.prepare('SELECT payload_json FROM student_records WHERE kind=? AND assignment_id=?').bind('session',learningId).first();if(row&&JSON.parse(row.payload_json).session.seenIds.includes(firstSeen))break;await new Promise(resolve=>setTimeout(resolve,100))}
   const resumedContext=await browser.newContext({viewport:{width:1280,height:900}}),resumed=await resumedContext.newPage();await resumed.goto(learnUrl);await resumed.locator('#learnCards').waitFor({state:'visible',timeout:15000});assert.deepEqual(await resumed.evaluate(()=>WordCheckLearning.activeSession.session.seenIds),[firstSeen]);
