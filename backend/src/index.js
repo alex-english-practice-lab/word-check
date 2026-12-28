@@ -1,7 +1,8 @@
+import {overview} from './overview.js';
 import {receive,cleanParts} from './record-parts.js';
 import {InputError,selectStudent,createStudent,listStudents,updateStudent} from './identity.js';
 import {issueSession,requireStudent,revokeStudent,requireTeacher,diagnoseTeacher} from './auth.js';
-import {createAssignment,openAssignment,putRecord,listRecords,listTeacherRecords,listTeacherAssignments,updateAssignment} from './records.js';
+import {changesSince,jobProgress,createAssignment,openAssignment,putRecord,listRecords,listTeacherRecords,listTeacherAssignments,updateAssignment} from './records.js';
 import {emailReportConfiguration,queueEmailReport,deliverEmailReport,processPendingEmailReports} from './email-report.js';
 import {assessmentMetadata,startAssessment,getAssessment,getAssessmentReview,submitAssessmentAnswer,listTeacherAssessments,listStudentAssessments} from './assessment.js';
 import {deliverAssessmentNotification,processAssessmentNotifications} from './assessment-notification.js';
@@ -74,13 +75,20 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
   if(path==='/api/student/records'&&request.method==='GET'){
    const s=await requireStudent(request,env.DB),raw=new URL(request.url).searchParams.get('after')||'0';
    if(!/^\d+$/.test(raw))throw new InputError('分页位置无效');
+   const q=new URL(request.url).searchParams;
+   if(q.has('job'))return json(await jobProgress(env.DB,s.id,q.get('job')),200,cors);
+   if(q.has('changes')&&env.RECORD_DELTAS!=='off'){
+    return json(await changesSince(env.DB,s.id,Number(raw),q.has('high')?Number(q.get('high')):null),200,cors);
+   }
    return json(await listRecords(env.DB,s.id,Number(raw)),200,cors);
   }
   if(['/api/student/records','/api/student/records/parts'].includes(path)&&request.method==='POST'){
    const s=await requireStudent(request,env.DB),raw=await body(request,200000),chunked=path.endsWith('/parts');
    const result=chunked?await receive(env.DB,s.id,raw):{input:raw};
    if(!result.input&&chunked)return json(result,200,cors);
-   const input=result.input,saved=await putRecord(env.DB,s.id,input,chunked?result:false);
+   const input=result.input;
+   if(env.RETRY_WRONG==='off'&&input?.payload?.attempt_type==='retry_wrong')throw new InputError('纠错提交暂停，稍后重试',503);
+   const saved=await putRecord(env.DB,s.id,input,chunked?result:false);
    const emailReport=saved.saved||chunked?await queueEmailReport(env.DB,s.id,input,env):{status:'duplicate'};
    if(emailReport.status==='queued'){
     const task=deliverEmailReport(env,{studentId:s.id,kind:input.kind,recordId:input.id},{fetcher});
@@ -123,6 +131,7 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
     return json(await listTeacherAssessments(env.DB,query.get('studentId'),query.get('before'),env),200,cors);
    }
    if(path==='/api/teacher/email-report-status'&&request.method==='GET')return json(emailReportConfiguration(env),200,cors);
+   if(path==='/api/teacher/overview'&&request.method==='GET'&&env.TEACHER_OVERVIEW!=='off')return json(await overview(env.DB,new URL(request.url).searchParams),200,cors);
    if(path==='/api/teacher/records'&&request.method==='GET'){
     const query=new URL(request.url).searchParams;
     const raw=query.get('before');if(raw!==null&&!/^[1-9]\d*$/.test(raw))throw new InputError('分页位置无效');
