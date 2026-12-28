@@ -93,6 +93,25 @@ async function main(scenario){await import('../scripts/build-teacher-assets.mjs'
   await db.prepare('UPDATE assignments SET expires_at=? WHERE id=?').bind('2020-01-01T00:00:00.000Z',saved.assignment_id).run();const expired=await browser.newPage();await expired.goto(url);await expired.locator('#presetError').waitFor({state:'visible'});assert.match(await expired.locator('#presetErrorMessage').innerText(),/过期/);
   // Teacher Dashboard reads through Access, never a student bearer token.
   const blocked=await browser.newPage();await blocked.goto(origin+'/word-check/teacher/dashboard.html');await blocked.locator('#dashError').filter({hasText:'未授权'}).waitFor({timeout:5000}).catch(async e=>{console.error('dashboard blocked diagnostic',await blocked.evaluate(()=>({base:WordCheckStudentConfig.apiBase,error:document.querySelector('#dashError')?.textContent,status:document.querySelector('#dashStatus')?.textContent,ready:document.readyState})));throw e});assert.equal(await blocked.locator('#dashRecords article').count(),0);
+  const standalone=await other.newPage(),faults=[];
+  standalone.on('pageerror',e=>faults.push(e.message));
+  await standalone.goto(origin+'/word-check/practice.html');
+  await standalone.waitForFunction(()=>window.WordStudentIdentity.current?.id);
+  const status=await standalone.evaluate(()=>WordCloudSync.ready);assert.equal(status.status,'synced',await standalone.locator('[data-issues]').first().textContent({timeout:500}).catch(()=>status.error));
+  assert.deepEqual(faults,[]);
+  await standalone.fill('#questionCount','1');await standalone.click('#start');
+  await standalone.click('#skip');
+  await standalone.evaluate(()=>{window.restoreStorage=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('quota')}});
+  await standalone.click('#next');
+  await standalone.locator('#storageMessage').filter({hasText:'尚未保存'}).waitFor({timeout:5000});
+  const exportAttempt=standalone.waitForEvent('download');
+  await standalone.getByText('导出本轮',{exact:true}).click();assert.ok(await exportAttempt);
+  await standalone.evaluate(()=>Storage.prototype.setItem=window.restoreStorage);
+  await standalone.getByText('重试保存',{exact:true}).click();
+  await standalone.locator('#storageMessage').filter({hasText:'本轮已同步'}).waitFor({timeout:10000});
+  await guest.goto(origin+'/word-check/practice.html');
+  assert.equal((await guest.evaluate(()=>WordCloudSync.ready)).status,'guest');
+  assert.deepEqual(faults,[]);
   const dashboard=await teacherContext.newPage();await dashboard.goto(origin+'/word-check/teacher/dashboard.html');await dashboard.locator('#dashStudent').selectOption(B);await dashboard.locator('#dashRecords').filter({hasText:'尚无已提交记录'}).waitFor();
   for(let i=0;i<26;i++)await db.prepare('INSERT INTO student_records(student_id,kind,record_id,payload_json,payload_hash,updated_at,assignment_id) VALUES(?,?,?,?,?,?,?)').bind(A,'daily','dashboard-page-'+i,JSON.stringify({id:'dashboard-page-'+i,finished:true,answers:[],completed_at:at}),'test-hash-'+i,at,null).run();
 
