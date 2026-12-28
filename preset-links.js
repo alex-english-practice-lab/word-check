@@ -147,7 +147,23 @@ function expandLearning(input){
  return validateLearning({v:LEARNING_VERSION,l:input.l,lv:input.x,w:input.w.split('.').map(id=>decodeWordId(id,input.l)),m:input.m?'single':'full',f:Boolean(input.f),name:input.n,t:input.t,h:Boolean(input.h),...(input.u?{u:input.u}:{}),...(input.i!==undefined?{i:Boolean(input.i)}:{})});
 }
 
-function validate(input){return input?.v===LEARNING_VERSION?compactLearning(input):input?.v===SCOPED_RANDOM_VERSION?validateScopedRandom(input):input?.v===DAILY_VERSION?compactDaily(input):input?.v===RANDOM_VERSION?validateRandom(input):input?.v===VERSION?compact(input):validateLegacy(input)}
+function released(p){
+ const fixed=p.a==='fixed',n=fixed?p.q?.length:p.n;
+ if(p.v!==8||p.l!=='practice:daily-v3'||p.m!=='recognition'||!['fixed','random'].includes(p.a)||
+    typeof p.g!=='string'||!/^[-a-f0-9]{36}$/.test(p.releaseId)||!/^[a-f0-9]{64}$/.test(p.digest)||
+    !Number.isSafeInteger(n)||n<1||n>100||
+    Object.keys(p).some(k=>!['v','l','m','a','releaseId','digest','g',fixed?'q':'n'].includes(k))||
+    fixed&&(!Array.isArray(p.q)||new Set(p.q).size!==n||!p.q.every(nonempty)))throw Error('发布版作业设置无效');
+ return p;
+}
+function releasedPool(p,r){
+ released(p);
+ const pool=r.recognition.questions.filter(q=>!q.disabled&&(!p.g||p.g===q.category));
+ const ids=new Map(pool.map(q=>[q.id,q]));
+ if(r.releaseId!==p.releaseId||r.digest!==p.digest||(p.a==='fixed'?!p.q.every(id=>ids.has(id)):p.n>ids.size))throw Error('题库版本或范围不匹配，请联系老师');
+ return p.q?p.q.map(id=>ids.get(id)):pool;
+}
+function validate(input){return input?.v===8?released(input):input?.v===LEARNING_VERSION?compactLearning(input):input?.v===SCOPED_RANDOM_VERSION?validateScopedRandom(input):input?.v===DAILY_VERSION?compactDaily(input):input?.v===RANDOM_VERSION?validateRandom(input):input?.v===VERSION?compact(input):validateLegacy(input)}
 async function createToken(input){
  const payload=validate(input),encoded=encodeBytes(encoder.encode(JSON.stringify(payload)));
  return encoded+'.'+await fingerprint(encoded);
@@ -156,7 +172,7 @@ async function readToken(token){
  const parts=String(token).split('.');if(parts.length!==2||!parts[0]||!parts[1])throw Error('作业链接格式无效。');
  const expected=await fingerprint(parts[0]);if(expected!==parts[1])throw Error('作业链接已损坏或被修改。');
  let parsed;try{parsed=JSON.parse(decoder.decode(decodeBytes(parts[0])))}catch{throw Error('作业链接内容无法读取。')}
- return parsed?.v===LEARNING_VERSION?expandLearning(parsed):parsed?.v===SCOPED_RANDOM_VERSION?validateScopedRandom(parsed):parsed?.v===DAILY_VERSION?expandDaily(parsed):parsed?.v===RANDOM_VERSION?validateRandom(parsed):parsed?.v===VERSION?expand(parsed):validateLegacy(parsed);
+ return parsed?.v===8?released(parsed):parsed?.v===LEARNING_VERSION?expandLearning(parsed):parsed?.v===SCOPED_RANDOM_VERSION?validateScopedRandom(parsed):parsed?.v===DAILY_VERSION?expandDaily(parsed):parsed?.v===RANDOM_VERSION?validateRandom(parsed):parsed?.v===VERSION?expand(parsed):validateLegacy(parsed);
 }
 async function createUrl(input,href=root.location?.href){
  const url=new URL(href);url.search='';url.hash='preset='+await createToken(input);return url.href;
@@ -164,6 +180,6 @@ async function createUrl(input,href=root.location?.href){
 async function readHash(hash=root.location?.hash||''){
  const value=new URLSearchParams(String(hash).replace(/^#/, '')).get('preset');if(!value)throw Error('没有找到作业设置。');return readToken(value);
 }
-const api={VERSION,RANDOM_VERSION,DAILY_VERSION,SCOPED_RANDOM_VERSION,LEARNING_VERSION,validateLearning,compactLearning,expandLearning,validateRandom,sampleRandom,validateScopedRandom,sampleScopedRandom,compactDaily,expandDaily,validate,createToken,readToken,createUrl,readHash};
+const api={releasedPool,VERSION,RANDOM_VERSION,DAILY_VERSION,SCOPED_RANDOM_VERSION,LEARNING_VERSION,validateLearning,compactLearning,expandLearning,validateRandom,sampleRandom,validateScopedRandom,sampleScopedRandom,compactDaily,expandDaily,validate,createToken,readToken,createUrl,readHash};
 if(typeof module!=='undefined')module.exports=api;else root.WordPresetLinks=api;
 })(typeof window!=='undefined'?window:globalThis);

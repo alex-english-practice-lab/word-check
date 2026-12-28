@@ -5,8 +5,30 @@ const root=path.join(__dirname,'..');
 async function main(){
  const {handle}=await import('../backend/src/index.js'),{createStudent}=await import('../backend/src/identity.js'),{createAssignment,putRecord}=await import('../backend/src/records.js');
  const sql=new DatabaseSync(':memory:');for(const file of fs.readdirSync(path.join(root,'backend/migrations')).sort())sql.exec(fs.readFileSync(path.join(root,'backend/migrations',file),'utf8'));
- const prep=(query,args=[])=>({bind:(...a)=>prep(query,a),first:async()=>sql.prepare(query).get(...args)||null,all:async()=>({results:sql.prepare(query).all(...args)}),run:async()=>sql.prepare(query).run(...args)});
+ const prep=(query,args=[])=>({bind:(...a)=>prep(query,a),first:async()=>sql.prepare(query).get(...args)||null,all:async()=>({results:sql.prepare(query).all(...args)}),run:async()=>({meta:sql.prepare(query).run(...args)})});
  const DB={prepare:prep,batch:async statements=>{sql.exec('BEGIN');try{const r=[];for(const s of statements)r.push(await s.run());sql.exec('COMMIT');return r}catch(e){sql.exec('ROLLBACK');throw e}}};
+ const api=await import('../backend/src/daily.js');
+ if(process.env.RECOGNITION_SNAPSHOT){
+  const db={...DB,sqlite:sql},owner='test',readFileSync=fs.readFileSync;
+  const {releaseId,digest,master,recognition}=JSON.parse(readFileSync(process.env.RECOGNITION_SNAPSHOT,'utf8'));
+  const {entries,...m}=master,{questions,...q}=recognition;
+  db.sqlite.prepare("INSERT INTO daily_releases(id,actor,note,master_meta,recognition_meta,word_count,question_count,active_words,active_questions,digest,created_at,state) VALUES(?,'test','test',?,?,?,?,?,?,?,?,'published')").run(releaseId,JSON.stringify(m),JSON.stringify(q),entries.length,questions.length,entries.length,questions.length,digest,new Date().toISOString());
+  const add=db.sqlite.prepare('INSERT INTO daily_items(release_id,kind,id,payload_json) VALUES(?,?,?,?)');
+  for(const [kind,rows] of [['word',entries],['question',questions]])for(const item of rows)add.run(releaseId,kind,item.id,JSON.stringify(item));
+  db.sqlite.prepare('INSERT INTO daily_head(library_id,release_id) VALUES(?,?)').run('daily-common-v3',releaseId);
+  const view=await api.teacherDaily(db),{id}=await api.createDailyDraft(db,owner);
+  assert.equal(view.reviewBatch.ready,987);assert.equal(view.reviewBatch.held.length,14);
+  const change={kind:'question',action:'reviewBatch',id:view.reviewBatch.id};
+  await assert.rejects(api.saveDailyDraft(db,id,owner,{revision:0,changes:[change,change]}),/空草稿/);
+  await api.saveDailyDraft(db,id,owner,{revision:0,changes:[change]});
+  const check=await api.previewDailyDraft(db,id,owner);
+  assert.equal(check.questionDelta,987);assert.equal(check.wordDelta,0);
+  assert.equal((await api.currentDaily(db)).questions,309);
+  const input={revision:1,requestId:crypto.randomUUID(),note:'review'};
+  const next=await api.publishDaily(db,id,owner,input);
+  assert.equal((await api.publishDaily(db,id,owner,input)).releaseId,next.releaseId);
+
+ }else await api.initializeDaily(DB,'test');
  const person=await createStudent(DB,{displayName:'Student A',aliases:['a','alpha']}),other=await createStudent(DB,{displayName:'Student B',aliases:['b']});
  const task=await createAssignment(DB,{studentId:person.id,presetHash:'#preset=abc'});
  await putRecord(DB,person.id,{id:'old-result',kind:'daily',assignmentId:task.id,payload:{id:'old-result',completed_at:new Date().toISOString(),answers:[]}});
@@ -58,6 +80,49 @@ async function main(){
   await teacher.locator('#linkType').selectOption('fixed');const fixed=await generate();
   for(const random of ['0.1','0.9']){await student.evaluate(v=>sessionStorage.setItem('test-rng',v),random);await student.goto('about:blank');await student.goto(fixed);await student.locator('#v3Quiz').waitFor({state:'visible'});for(let i=0;i<2;i++){await student.locator('#v3Skip').click();await student.locator('#v3Next').click()}await student.evaluate(()=>WordCloudSync.queue())}
   const fixedId=await student.evaluate(()=>WordStudentIdentity.assignmentId),fixedRows=sql.prepare("SELECT payload_json FROM student_records WHERE assignment_id=? AND kind='daily'").all(fixedId);assert.equal(fixedRows.length,2);assert.deepEqual(...fixedRows.map(r=>JSON.parse(r.payload_json).answers.map(a=>a.question_id).sort()));
+  if(process.env.RECOGNITION_SNAPSHOT){
+   await teacher.locator('[name=v3PracticeMode][value=recognition]').check();
+   await teacher.selectOption('#v3Category','高频动作 Verbs');
+   await teacher.fill('#v3QuestionCount','20');
+   assert.match(await teacher.innerText('#presetHelp'),/40.*20/);
+   for(const width of [390,1280]){
+    await teacher.setViewportSize({width,height:900});
+    assert.ok(await teacher.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    if(process.env.WC_SHOTS)await teacher.screenshot({path:path.join(process.env.WC_SHOTS,'release-'+width+'.png'),fullPage:true});
+   }
+   await teacher.selectOption('#assignmentStudent','');
+   await teacher.selectOption('#v3Category','');
+   await teacher.fill('#v3QuestionCount','100');
+   const hundred=await generate();
+   assert.ok(hundred.length<16000);
+   await context.grantPermissions(['clipboard-read','clipboard-write'],{origin});
+   await teacher.bringToFront();await teacher.click('#copyPreset');
+   await teacher.waitForFunction(()=>document.querySelector('#copyPreset').textContent==='已复制');
+   assert.equal(await teacher.evaluate(()=>navigator.clipboard.readText()),hundred);
+   await student.goto(hundred);
+   await student.locator('#v3Quiz').waitFor({state:'visible'});
+   assert.equal(await student.innerText('#v3ProgressText'),'1 / 100');
+   await createAssignment(DB,{studentId:person.id,presetHash:new URL(hundred).hash});
+   await teacher.selectOption('#v3Category','高频动作 Verbs');
+   await teacher.fill('#v3QuestionCount','20');
+   for(const target of ['',person.id]){
+    await teacher.selectOption('#assignmentStudent',target);
+    const url=await generate();
+    await student.goto('about:blank');await student.goto(url);
+    await student.locator('#v3Quiz').waitFor({state:'visible'});
+    assert.equal(await student.innerText('#v3ProgressText'),'1 / 20');
+    await student.click('#v3Skip');await student.click('#v3Exit');
+    if(target){
+     await student.evaluate(()=>WordCloudSync.queue());
+     const id=await student.evaluate(()=>WordStudentIdentity.assignmentId);
+     const payload=JSON.parse(sql.prepare('SELECT payload_json FROM student_records WHERE assignment_id=?').get(id).payload_json);
+     const preset=await require('../preset-links.js').readHash(sql.prepare('SELECT preset_hash FROM assignments WHERE id=?').get(id).preset_hash);
+     assert.deepEqual(payload.planned_question_ids,preset.q);assert.equal(payload.finished,false);
+     payload.answers[0].correct=true;
+     await assert.rejects(putRecord(DB,person.id,{kind:'daily',assignmentId:id,id:payload.id,payload}),/快照/);
+    }
+   }
+  }
   assert.deepEqual(errors,[]);console.log('PASS assigned recurring spelling, Recognition, Synonym: repeated opens, resampling, separate results, student isolation, fixed-link regression');
  }finally{await browser?.close();sql.close()}
 }

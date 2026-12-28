@@ -163,7 +163,7 @@ $('createPreset').onclick=async()=>{
   const random=$('linkType').value==='random';
   let payload,questions,summary;
   if(sourceKind==='v3'){
-   const built=H.buildPreset(random?'random':'fixed');payload=built.payload;questions=built.questions;
+   const built=await H.buildPreset(random?'random':'fixed');payload=built.payload;questions=built.questions;
    summary=(random?'每次按设置重新抽取':'已固定')+' '+questions+' 道题 · '+(payload.m==='recognition'?'Recognition 四选一':'Synonym 多选')+(payload.g?' · '+payload.g:'')+(random?' · 刷新或再练会重新抽题，可能与上一轮重合':' · 学生每次打开时随机排列');
   }else{
    if(activeLibrary?.source.type!=='builtin')throw Error('临时导入的 TXT 无法生成学生链接。');
@@ -181,7 +181,8 @@ $('createPreset').onclick=async()=>{
    summary=(random?'每次按设置重新抽取':'已固定')+' '+questions+' 个单词 · '+quiz.label+' · '+(quiz.options.timeLimit?'每题 '+quiz.options.timeLimit+' 秒':'不限时')+' · '+(quiz.options.hintsAllowed?'允许提示':'不提供提示')+(random?' · 刷新或再练会重新抽词，可能与上一轮重合':' · 学生每次打开时随机排列');
   }
   let url=await P.createUrl(payload,window.WordCheckStudentConfig?.studentHome||new URL('./',document.baseURI).href);
-  if(url.length>2000)throw Error('链接过长，请减少题量或选择范围。');
+  if(payload.v===8){summary=summary.replace("学生每次打开时随机排列","题序固定，选项打乱")+" · "+payload.releaseId.slice(0,8)}
+  if(url.length>(payload.v===8?16000:2000))throw Error('链接过长，请减少题量或选择范围。');
   if(window.WordAssignedTeacher?.assigned){url=await window.WordAssignedTeacher.wrap(url);summary+=' · 已指定学生，成绩需提交到服务端'}
   $('presetLink').value=url;$('presetSummary').textContent=summary;$('presetLinkPanel').hidden=false;$('presetLink').focus();$('presetLink').select();
  }catch(e){$('setupError').textContent=e.message}
@@ -248,7 +249,7 @@ async function initialize(){
    return;
   }
   const preset=await P.readHash(assigned?window.WordAssignedPreset.presetHash:location.hash);
-  if(preset.v===P.DAILY_VERSION){setSourceKind('v3');await H.startPreset(preset);return}
+  if(preset.v===8||preset.v===P.DAILY_VERSION){setSourceKind('v3');await H.startPreset(preset);return}
   await ensureCatalog();
   if(!libraries.list().some(entry=>entry.id===preset.l))throw Error('这份练习使用的词库目前不可用。');
   await loadLibrary(preset.l);

@@ -82,6 +82,21 @@ if(process.env.RECOGNITION_SNAPSHOT)test('59328531 review preview, release, held
   assert.deepEqual(current.recognition.questions.filter(q=>old.has(q.id)),prior.recognition.questions);
   assert.equal(current.recognition.questions.length,1296);
   core.validateQuestions(current.recognition,core.TYPES.recognition,current.master);
+  const links=require('../preset-links.js'),content=require('../daily-content.js');
+  const verbs=current.recognition.questions.filter(q=>q.category==='高频动作 Verbs');
+  assert.equal(verbs.length,40);assert.ok(verbs.every(q=>!old.has(q.id)));
+  for(const n of [1,20,100]){
+   const p={v:8,l:'practice:daily-v3',m:'recognition',a:'fixed',releaseId:current.releaseId,digest:current.digest,g:n===20?'高频动作 Verbs':'',q:(n===20?verbs:current.recognition.questions).slice(0,n).map(q=>q.id)};
+   const hash='#preset='+await links.createToken(p);assert.ok(hash.length<16000);
+   assert.deepEqual(links.releasedPool(await links.readHash(hash),current).map(q=>q.id),p.q);
+   assert.throws(()=>links.releasedPool(p,prior));
+   assert.throws(()=>links.validate({...p,q:[p.q[0],p.q[0]]}));
+   assert.throws(()=>links.validate({...p,n:1}));
+   const {q,...rest}=p,random={...rest,a:'random',n};
+   for(const count of [0,101])assert.throws(()=>links.validate({...random,n:count}));
+   assert.equal(core.pickQuestions(links.releasedPool(random,current),n).length,n);
+   await assert.rejects(content.pinned(p,{core,fetchJson:async()=>prior}),/指定发布版/);
+  }
   const teacher=await api.teacherDaily(db);
   assert.equal(teacher.withoutQuestion,14);assert.equal(teacher.reviewBatch,null);
   const holds=teacher.questions.filter(q=>q.disabled);

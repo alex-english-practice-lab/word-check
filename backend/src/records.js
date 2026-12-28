@@ -35,9 +35,47 @@ const id=value=>typeof value==='string'&&value.length>0&&value.length<=180&&/^[\
 function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])]));return value}
 function preset(value){if(typeof value!=='string'||value.length>16000||!/^#preset=[A-Za-z0-9._~-]+$/.test(value))throw new InputError('练习链接格式无效');return value}
 
+import Links from '../../preset-links.js';
+import Practice from '../../practice-core.js';
+
+// Legacy assignments are opaque, including pre-codec tokens.
+async function releasePlan(db,hash,creating=false){
+ if(!hash.startsWith('#preset='))return;
+ let version;
+ try{
+  const raw=hash.slice(8).split('.')[0].replace(/-/g,'+').replace(/_/g,'/');
+  version=JSON.parse(atob(raw)).v;
+ }catch{return}
+ if(version!==8)return;
+ try{
+  const p=await Links.readHash(hash);
+  if(creating&&(await currentDaily(db)).releaseId!==p.releaseId)throw Error();
+  const pool=Links.releasedPool(p,await publicRelease(db,p.releaseId));
+  return {p,questions:new Map(pool.map(q=>[q.id,q]))};
+ }catch{throw new InputError('发布版或选题范围无效，请重新核对')}
+}
+function verifyPlan({p,questions},kind,assignmentId,data){
+ const ids=data.planned_question_ids,answers=data.answers;
+ try{
+  if(kind!=='daily'||data.assignmentId!==assignmentId||data.release_id!==p.releaseId||
+     data.question_type!==Practice.TYPES.recognition||data.library_id!=='daily-common-v3'||data.source!=='assignment'||
+     !Array.isArray(ids)||new Set(ids).size!==ids.length||!ids.every(id=>questions.has(id))||
+     (p.q?JSON.stringify(ids)!==JSON.stringify(p.q):ids.length!==p.n)||
+     !Array.isArray(answers)||!answers.length||answers.length>ids.length||data.finished!==(answers.length===ids.length))throw Error();
+  answers.forEach((a,i)=>{
+   const q=questions.get(ids[i]),options=a.displayed_options.map(o=>q.options.find(v=>v.id===o.id));
+   if(new Set(options).size!==q.options.length||options.length!==q.options.length||!iso(a.completed_at))throw Error();
+   const grade=Practice.grade(q,a.selected_option_ids);
+   const expected={...Practice.snapshot(q,options,grade,a.completed_at),skipped:!grade.selected_option_ids.length};
+   if(JSON.stringify(canonical(expected))!==JSON.stringify(canonical(a)))throw Error();
+  });
+ }catch{throw new InputError('作业计划、答案快照或选项不匹配')}
+}
+
 export async function createAssignment(db,body){
  if(!id(body?.studentId)||!/^[0-9a-f-]{36}$/i.test(body.studentId))throw new InputError('请选择有效的学生');
  const hash=body.dailyStudy?await fixedStudy(db,body.dailyStudy):preset(body.presetHash),days=body.expiresInDays??30;
+ await releasePlan(db,hash,true);
  if(!Number.isInteger(days)||days<1||days>90)throw new InputError('链接有效期需在 1–90 天之间');
  const student=await db.prepare('SELECT id FROM students WHERE id=? AND status=?').bind(body.studentId,'active').first();
  if(!student)throw new InputError('学生不存在或已停用',404);
@@ -66,6 +104,8 @@ export async function putRecord(db,studentId,input){
   hashSpec=assigned.preset_hash||'';
   if(assigned.revoked_at||assigned.expires_at<=new Date().toISOString())throw new InputError('作业已撤销或到期，未接收本次提交；请联系老师',410);
  }
+ const plan=await releasePlan(db,hashSpec);
+ if(plan)verifyPlan(plan,kind,assignmentId,payload);
  if(hashSpec.startsWith(marker)||Study.is(payload.pack)){
   if(kind!=='session'||(assignmentId&&!hashSpec.startsWith(marker)))throw new InputError('作业类型不匹配');
   checkStudy(payload,assignmentId,hashSpec);

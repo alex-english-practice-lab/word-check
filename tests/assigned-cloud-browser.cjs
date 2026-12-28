@@ -8,6 +8,7 @@ function database(){const db=new DatabaseSync(':memory:');for(const file of ['00
 const enc=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
 async function main(scenario){await import('../scripts/build-teacher-assets.mjs');const {handle}=await import('../backend/src/index.js'),db=database();let browser,server;
  try{
+  if(!scenario)await (await import('../backend/src/daily.js')).initializeDaily(db,'test');
   const at=new Date().toISOString();for(const [id,name,alias] of [[A,'Zining','isabella'],[B,'Irving','irving']]){await db.prepare('INSERT INTO students(id,display_name,status,created_at,updated_at) VALUES(?,?,?,?,?)').bind(id,name,'active',at,at).run();await db.prepare('INSERT INTO student_aliases(normalized_alias,student_id,active,created_at) VALUES(?,?,1,?)').bind(alias,id,at).run()}
   const pair=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']),jwk=await crypto.subtle.exportKey('jwk',pair.publicKey);jwk.kid='browser-test';
   const issuer='https://teacher.cloudflareaccess.com',claims={iss:issuer,aud:'word-check-test',email:'teacher@example.test',sub:'teacher',exp:Math.floor(Date.now()/1000)+3600},head=enc({alg:'RS256',kid:jwk.kid}),body=enc(claims),signature=Buffer.from(await crypto.subtle.sign('RSASSA-PKCS1-v1_5',pair.privateKey,new TextEncoder().encode(head+'.'+body))).toString('base64url'),jwt=head+'.'+body+'.'+signature;
