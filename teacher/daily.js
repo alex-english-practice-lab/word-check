@@ -33,7 +33,7 @@
   $('questionWord').replaceChildren();for(const word of draftWords()){const option=new Option(`${word.term_en} · ${word.meaning_zh}`,word.id);$('questionWord').add(option)}
   $('draftSummary').textContent=state.draft?`草稿 ${state.draft.id.slice(0,8)} · ${state.draft.changes.length} 项改动 · 基于 ${state.draft.baseReleaseId.slice(0,8)}`:'尚无草稿';
   $('draftChanges').replaceChildren();state.draft?.changes.forEach((change,index)=>{
-   const label=change.action==='reviewBatch'?'认词单选题 · '+batch.ready+' 道可用，'+batch.held.length+' 道暂缓':change.kind==='word'?(change.value?.term_en||view.words.find(w=>w.id===change.id)?.term_en||change.id):change.value?.prompt_en||change.id;
+   const label=change.keepDisabled?'保持停用 · '+(change.value?.prompt_en||change.id):change.action==='reviewBatch'?'认词单选题 · '+batch.ready+' 道可用，'+batch.held.length+' 道暂缓':change.kind==='word'?(change.value?.term_en||view.words.find(w=>w.id===change.id)?.term_en||change.id):change.value?.prompt_en||change.id;
    const row=node('div',`${index+1}. ${{upsert:change.id?'编辑':'新增',archive:'归档',restore:'恢复',disable:'停用',reviewBatch:'第二轮复审'}[change.action]} · ${label}${change.kind==='word'&&!change.id&&!change.value?.meaning_zh&&change.action==='upsert'?' · 中文待补':''}`);
    if(change.kind==='word'&&change.action==='upsert'&&!change.id){const button=node('button','补充/编辑');button.type='button';button.className='secondary';button.addEventListener('click',()=>editDraftWord(index));row.append(' ',button)}
    const remove=node('button','移除');remove.type='button';remove.className='secondary';remove.addEventListener('click',()=>saveChanges(state.draft.changes.filter((_,i)=>i!==index)).catch(showError));row.append(' ',remove);$('draftChanges').append(row);
@@ -60,7 +60,7 @@
   const saved=localStorage.getItem('wordcheck.daily.teacherDraft');if(saved){try{const draft=await api('/drafts/'+saved);if(draft.state==='open'&&draft.baseReleaseId===state.view.releaseId){state.draft=draft;render();return draft}if(draft.state==='open'&&draft.changes.length){$('draftManager').open=true;throw Error('草稿基于旧版本，请在我的草稿选择另存合并。原草稿已保留。')}}catch(e){if(e.status!==404)throw e}}
   state.draft=await api('/drafts','POST',{});localStorage.setItem('wordcheck.daily.teacherDraft',state.draft.id);render();return state.draft;
  }
- function saved(draft){state.draft=draft;localStorage.setItem('wordcheck.daily.teacherDraft',draft.id);$('resolveDraft').replaceChildren();state.checked=false;state.issue='';state.publishRequestId=null;resetSource();render();message('草稿已保存，学生尚不可见')}
+ function saved(draft){$('impactDetails')?.remove();state.draft=draft;localStorage.setItem('wordcheck.daily.teacherDraft',draft.id);$('resolveDraft').replaceChildren();state.checked=false;state.issue='';state.publishRequestId=null;resetSource();render();message('草稿已保存，学生尚不可见')}
  async function saveChanges(changes){await getDraft();saved(await api('/drafts/'+state.draft.id,'PATCH',{revision:state.draft.revision,changes}))}
  async function add(changes){await getDraft();return saveChanges([...state.draft.changes,...changes])}
  async function restore(item){let target;try{target=await api('/releases/'+item.id)}catch(error){showError(error);return}const words=target.master.entries.filter(w=>!w.archived).length,questions=target.recognition.questions.filter(q=>!q.disabled).length;
@@ -244,6 +244,13 @@
    const r=await api('/drafts/'+draft.id+'/preview','POST',{});
    if(draft!==state.draft||r.revision!==draft.revision)throw Error('草稿已变化，请刷新后重新核对');
    state.checked=true;
+   $('impactDetails')?.remove();
+   if(r.impacts?.length){
+    const details=node('details','');details.id='impactDetails';
+    details.append(node('summary',['启用','停用','归档','恢复'].map(t=>t+' '+r.impacts.filter(x=>x.action===t).length).join(' · ')));
+    for(const i of r.impacts)details.append(node('div',i.action+' · '+i.label+' · '+i.id));
+    $('impact').after(details);
+   }
    state.report='核对通过 · 新词 '+r.newWords+' · 新义项 '+r.newSenses+' · 新分类关联 '+r.newTopics+' · 停用题 '+r.disabled+'。发布后 '+r.counts.words+' 词、'+r.counts.questions+' 题。';
    message('已核对草稿');
   }catch(e){state.issue=e.message;showError(e)}finally{state.checking=false;publication()}
@@ -314,16 +321,76 @@
  async function copy(d,decisions,save=false){
   const data=await api('/drafts/'+d.id+'/copy','POST',{revision:d.revision,baseReleaseId:state.view.releaseId,decisions,save});
   if(data.id){saved(data);await drafts();return}
-  const box=$('resolveDraft');box.replaceChildren(node('p','可合并 '+data.count+' 项，冲突 '+data.conflicts.length+' 项。原草稿保留。'));
-  const resolve=[];
-  for(const c of data.conflicts){
-   const pre=node('pre',JSON.stringify({原始:c.base,草稿:c.mine,最新:c.current},null,2));pre.style.whiteSpace='pre-wrap';
-   const select=node('select',''),manual=node('textarea','');manual.hidden=true;manual.value=JSON.stringify(c.mine,null,2);
-   for(const [v,t] of [['','请选择'],['mine','保留草稿'],['latest','保留最新'],['manual','手动修订 JSON']])select.add(new Option(t,v));
-   select.onchange=()=>{manual.hidden=select.value!=='manual'};box.append(pre,select,manual);
-   resolve.push(()=>{if(!select.value)throw Error('请逐项选择');decisions[c.index]=select.value==='manual'?JSON.parse(manual.value):select.value});
+  const box=$('resolveDraft'),list=data.conflicts;
+  box.replaceChildren(node('h3','自动合并 '+data.count+' 项 · 待处理 '+list.length+' 项 · 涉及停用 '+list.filter(c=>c.current?.disabled).length+' 题'));
+  const filter=node('input','');filter.placeholder='筛选英文、分类、题目、词条或停用状态';box.append(filter);
+  const cards=[];
+  for(const c of list){
+   const question=c.kind==='question',mine=c.mine,current=c.current||{},base=c.base||{},card=node('fieldset','');
+   const title=(question?'题目 · ':'词条 · ')+(mine.prompt_en||mine.term_en)+' · '+(mine.category||mine.sections?.join(' / ')||'未分类');
+   card.append(node('legend',title),node('strong',c.reason),node('p','ID '+(current.id||'新增')+' · 基准 '+state.view.releaseId.slice(0,8)));
+   const mode=node('select','');mode.setAttribute('aria-label','处理方式');
+   const choices=question?[['hold','保存修改，保持停用'],['enable','复核后启用']]:[['edit',current.archived?'修改并确认恢复归档':'保存修改']];
+   for(const [v,t] of [['','请选择处理方式'],['latest','保留最新发布版'],...choices])mode.add(new Option(t,v));
+   const fields=node('div','');card.append(mode,fields);box.append(card);
+   const value={},getters=[];
+   function field(label,read,save){
+    const row=node('div','');row.className='compare';
+    const values=[base,mine,current].map(o=>read(o)??'');
+    const changed=new Set(values).size>1;
+    fields.append(node('strong',label+(changed?' · 有变化':'')),row);
+    values.forEach((v,i)=>{const cell=node('div','');cell.append(node('span',['原始','草稿','最新'][i]),node('b',v||'—'));if(changed&&i&&v!==values[0])cell.className='changed';row.append(cell)});
+    const final=node('div',''),input=node('input',''),pick=node('select','');
+    for(const [k,t] of [['1','采用草稿'],['2','采用最新'],['3','手动编辑']])pick.add(new Option(t,k));
+    pick.value=values[1]===values[0]?'2':'1';input.value=values[Number(pick.value)];
+    pick.onchange=()=>{if(pick.value!=='3')input.value=values[Number(pick.value)];else input.focus()};
+    input.setAttribute('aria-label',label);input.oninput=()=>pick.value='3';final.append(pick,input);row.append(final);
+    getters.push(()=>save(input.value.trim()));
+   }
+   if(question){
+    field('题干',o=>o.prompt_en,v=>value.prompt_en=v);
+    field('分类',o=>o.category,v=>value.category=v);
+    value.options=current.options?.map(o=>({...o}))||[];
+    const correct=node('select',''),sense=node('select','');
+    value.options.forEach((o,i)=>{
+     field('选项 '+(i+1),x=>x.options?.[i]?.text,v=>o.text=v);
+     correct.add(new Option('选项 '+(i+1),o.id));
+    });
+    correct.value=current.correct_option_id;
+    sense.add(new Option('请选择有效义项',''));
+    for(const s of c.word?.senses||[])sense.add(new Option(s.meaning_zh,s.id));
+    sense.value=current.tested_sense_id||'';
+    fields.append('正确答案',correct,'被测义项',sense);
+    getters.push(()=>{
+     value.correct_option_id=correct.value;value.tested_sense_id=sense.value||current.tested_sense_id;
+     if(value.options.length!==4||value.options.some(o=>!o.text)||new Set(value.options.map(o=>o.text.normalize('NFKC'))).size!==4||!correct.value)throw Error('请核对四个不同选项及正确答案');
+     if(mode.value==='enable'&&!sense.value)throw Error('请选择有效义项');
+    });
+   }else{
+    for(const [k,t] of [['term_en','英文'],['meaning_zh','释义']])field(t,o=>o[k],v=>value[k]=v);
+    field('分类',o=>o.sections?.join(' / '),v=>value.sections=v.split(' / ').filter(Boolean));
+    value.senses=[];
+    const ids=new Set([mine,current,base].flatMap(o=>o.senses?.map(s=>s.id)||[]));
+    for(const id of ids){
+     const order=[base,mine,current].map(o=>(o.senses?.findIndex(s=>s.id===id)??-1)+1||'无').join(' → ');
+     field('义项 '+id+' · 顺序 '+order,o=>o.senses?.find(s=>s.id===id)?.meaning_zh,v=>{if(v)value.senses.push({id,meaning_zh:v})});
+    }
+   }
+   cards.push({card,mode,read(){
+    if(!mode.value){card.hidden=false;mode.focus();throw Error('请先处理 '+title)}
+    if(mode.value==='latest')return 'latest';
+    if(!question)value.senses=[];
+    getters.forEach(fn=>fn());
+    const restore=!question&&!!current.archived,enable=mode.value==='enable';
+    if((restore||enable)&&!confirm(title+(restore?' · 确认恢复归档？':' · 已核对本版题干、义项、答案与干扰项，确认启用？')))throw Error('已取消确认');
+    return {mode:mode.value,value,confirmed:enable,restore,releaseId:state.view.releaseId};
+   },index:c.index});
   }
-  action(box,'确认另存到最新版本',()=>{resolve.forEach(fn=>fn());return copy(d,decisions,true)});
+  filter.oninput=()=>cards.forEach(({card})=>card.hidden=!card.textContent.toLowerCase().includes(filter.value.trim().toLowerCase()));
+  if(list.length)action(box,'全部保留最新',()=>{if(confirm('全部 '+list.length+' 项采用最新发布内容？'))cards.forEach(({mode})=>mode.value='latest')});
+  action(box,'取消',()=>box.replaceChildren());
+  action(box,'确认另存到最新版本',()=>{const selected={};for(const c of cards)selected[c.index]=c.read();return copy(d,selected,true)});
+  cards[0]?.mode.focus();
  }
  $('newDraft').onclick=async()=>{try{saved(await api('/drafts','POST',{}));await drafts()}catch(e){showError(e)}};
  $('reloadDrafts').onclick=()=>drafts().catch(showError);

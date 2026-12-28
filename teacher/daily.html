@@ -1,4 +1,11 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>日常词库 · Word Check</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/teacher/dashboard.css"></head>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>日常词库 · Word Check</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/teacher/dashboard.css"><style>
+#resolveDraft .compare{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(160px,1.25fr);gap:.7rem;align-items:center;padding:.7rem 0;border-bottom:1px solid #dde4f3}
+#resolveDraft .compare span{display:block;color:#596888;font-size:.82rem}
+#resolveDraft .changed{background:#fff7e0}
+#resolveDraft input,#resolveDraft select{box-sizing:border-box;width:100%;min-width:0}
+#resolveDraft fieldset{min-width:0;margin:1rem 0;padding:.8rem;border:1px solid #d0daef;border-radius:12px}
+@media(max-width:650px){#resolveDraft .compare{grid-template-columns:1fr}#resolveDraft .compare span{display:inline;margin-right:.6rem}}
+</style></head>
 <body class="home-page"><header><a class="brand" href="/teacher/setup">Word Check</a><a href="/teacher/dashboard">学生记录</a></header>
 <main class="dashboard"><div class="page-heading"><div><span class="eyebrow">TEACHER · DAILY VOCABULARY</span><h1>日常词库</h1></div></div>
 <style>
@@ -67,4 +74,4 @@ dialog{width:min(90vw,600px);box-sizing:border-box}dialog::backdrop{background:#
 <p id="impact" role="status"></p></details>
 <details class="panel"><summary>高级工具 · 手工补识别题</summary><section class="panel" style="padding:1.5rem"><h2>补识别题</h2><p>选择词条及义项，填写四个互不重复的中文选项。答案固定为第一项，学生端会打乱展示顺序。</p><form id="questionForm"><input id="questionId" type="hidden"><label>词条 <select id="questionWord"></select></label> <label>所测义项 <select id="questionSense"></select></label><p><label>正确答案 <input id="answer" required></label> <label>干扰项 1 <input class="distractor" required></label> <label>干扰项 2 <input class="distractor" required></label> <label>干扰项 3 <input class="distractor" required></label></p><button type="submit">预览并加入草稿</button> <button id="questionClear" type="button">清空</button></form><div id="questionPreview"></div><details><summary>现有题目与待复核题目</summary><div id="questionList"></div></details></section></details>
 <details class="panel"><summary>版本历史与恢复</summary><div id="history"></div></details></main>
-<script src="/teacher/import.js?v=2"></script><script src="/teacher/daily.js?v=5"></script></body></html>
+<script src="/teacher/import.js?v=2"></script><script src="/teacher/daily.js?v=101"></script></body></html>
