@@ -90,6 +90,21 @@ async function main(){
     assert.ok(await teacher.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     if(process.env.WC_SHOTS)await teacher.screenshot({path:path.join(process.env.WC_SHOTS,'release-'+width+'.png'),fullPage:true});
    }
+   await teacher.selectOption('#assignmentStudent','');
+   await teacher.selectOption('#v3Category','');
+   await teacher.fill('#v3QuestionCount','100');
+   const hundred=await generate();
+   assert.ok(hundred.length<16000);
+   await context.grantPermissions(['clipboard-read','clipboard-write'],{origin});
+   await teacher.bringToFront();await teacher.click('#copyPreset');
+   await teacher.waitForFunction(()=>document.querySelector('#copyPreset').textContent==='已复制');
+   assert.equal(await teacher.evaluate(()=>navigator.clipboard.readText()),hundred);
+   await student.goto(hundred);
+   await student.locator('#v3Quiz').waitFor({state:'visible'});
+   assert.equal(await student.innerText('#v3ProgressText'),'1 / 100');
+   await createAssignment(DB,{studentId:person.id,presetHash:new URL(hundred).hash});
+   await teacher.selectOption('#v3Category','高频动作 Verbs');
+   await teacher.fill('#v3QuestionCount','20');
    for(const target of ['',person.id]){
     await teacher.selectOption('#assignmentStudent',target);
     const url=await generate();
