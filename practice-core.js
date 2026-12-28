@@ -88,11 +88,14 @@
     }
     return store;
   }
-  function saveAttempt(storage, attempt) {
+  function saveAttempt(storage, attempt, remote=false) {
     const { store, warning } = readStoreDetailed(storage); if (warning) return false;
     // Idempotency for one browser session (no cloud-level guarantee).
     const prior = store.attempts.find(a => a.id === attempt.id);
     if (prior) return JSON.stringify(prior) === JSON.stringify(attempt);
+    if(!remote&&storage.keys&&storage.getItem('sync.cursor')!==null){
+      try{storage.setItem('pending.daily:'+attempt.id,globalThis.crypto.randomUUID())}catch{return false}
+    }
     store.attempts.unshift(attempt);
     // Keep the facts needed to reconstruct progress. Older installations may
     // already have lost attempts trimmed by previous releases.

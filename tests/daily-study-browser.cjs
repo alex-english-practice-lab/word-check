@@ -49,6 +49,7 @@ require('./assigned-cloud-browser.cjs')(async({setup,browser,origin,db,A,B})=>{
  await student.goto(home+new URL(await setup.inputValue('#tlLink')).hash);
  await student.waitForSelector('#flashcard');
  const snapshot=()=>student.evaluate(()=>WordCheckLearning.activeSession);
+ await require('./stale-progress.cjs')(student,db,A);
  const initial=await snapshot();assert.equal(initial.pack.wordIds.length,21);
  for(let i=0;i<20;i++){await student.click('#flashcard');await student.click('#learnNext')}
  await student.click('#learnContinue');await student.click('#reviewEnd');await student.click('#learnFinish');
@@ -56,7 +57,7 @@ require('./assigned-cloud-browser.cjs')(async({setup,browser,origin,db,A,B})=>{
  await student.reload();await student.waitForSelector('#flashcard');assert.deepEqual((await snapshot()).pack.wordIds,initial.pack.wordIds);
  assert.equal((await snapshot()).session.offset,20);
  await student.click('#flashcard');await student.click('#learnNext');await student.click('#learnContinue');await student.click('#flashcard');await student.click('#reviewAgain');await student.click('#learnFinish');
- assert.equal((await student.evaluate(()=>WordCloudSync.queue())).status,'synced');
+ assert.equal((await student.evaluate(()=>WordCloudSync.queue())).status,'blocked');
  await student.route('**/api/daily/releases/**',route=>route.abort());
  await assert.rejects(()=>student.evaluate(p=>DailyPicker.load(p,true),initial.pack),/无法验证指定版本/);
  const changed=structuredClone(initial);

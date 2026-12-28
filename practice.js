@@ -70,7 +70,8 @@
     $('start').disabled = count === 0 || !valid;
     text('setupError', !valid ? '请输入 0 或正整数题量。' : count ? '' : (state.entries.length ? '当前选择没有可用题目，请修改条件。' : '词库正在加载…'));
   }
-  function begin(questions, label) {
+  function begin(questions, label, parent=null) {
+    state.retry=parent?{attempt_type:'retry_wrong',parent_attempt_id:parent.id,root_attempt_id:parent.root_attempt_id||parent.id}:{};
     if (!questions.length) { text('setupError', '没有可用的题目'); return; }
     state.queue = questions.map(question => ({ question, orderedOptions: C.shuffle(question.options) }));
     state.answers = []; state.index = 0; state.graded = false; state.selected.clear();
@@ -157,11 +158,13 @@
   function finish() {
     if (!state.active) return;
     state.active = false;
-    const attempt = { id: state.attemptId, library_id: state.mode === 'recognition' ? 'daily-common-v3' : 'synonym-core-v3',
+    const attempt = { ...state.retry, id: state.attemptId, library_id: state.mode === 'recognition' ? 'daily-common-v3' : 'synonym-core-v3',
       source: 'free_practice', question_type: practiceType(), release_id: state.mode === 'recognition' ? state.releaseId : null, started_at: state.startedAt,
       completed_at: new Date().toISOString(), finished: state.answers.length === state.queue.length,
       planned_question_ids: state.queue.map(x => x.question.id),
       answers: state.answers.slice() };
+    attempt.topics=Object.fromEntries(state.queue.map(({question:q})=>[q.id,q.category||'未分类']));
+    state.lastAttempt=attempt;
     let saved = true;
     if (attempt.answers.length) {saved = C.saveAttempt(window.WordStudentIdentity?.storage||window.localStorage, attempt);if(saved)window.WordCloudSync?.queue()}
     const right = state.answers.filter(a=>a.correct).length;
@@ -198,7 +201,7 @@
   $('next').addEventListener('click',next);
   $('exit').addEventListener('click',()=>{ if (window.confirm('结束本轮并查看已答题目的结果？')) finish(); });
   $('restart').addEventListener('click',()=>{ visible('setup'); updateSetup(); });
-  $('retryWrong').addEventListener('click',()=>begin(C.shuffle(state.lastMisses), '本轮错题重练'));
+  $('retryWrong').addEventListener('click',()=>begin(C.shuffle(state.lastMisses), '本轮错题重练',state.lastAttempt));
   window.addEventListener('beforeunload', e=>{ if (state.active) { e.preventDefault(); e.returnValue = ''; } });
   load();
 })();

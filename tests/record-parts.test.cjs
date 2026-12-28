@@ -26,7 +26,7 @@ async function client(attempts,post){
  return window.WordCloudSync;
 }
 test('B01–03: byte sizing, missing parts, response loss, ordered history, account isolation',async()=>{
- const db=database(),{receive,cleanParts}=await import('../backend/src/record-parts.js'),{listRecords,putRecord,listTeacherRecords}=await import('../backend/src/records.js');
+ const db=database(),{receive,cleanParts}=await import('../backend/src/record-parts.js'),{listRecords,putRecord,listTeacherRecords,changesSince}=await import('../backend/src/records.js');
  const attempts=[309,20,400,1296].map(attempt),sent=[],seen=new Set();let offline=true,lost=true;
  const sync=await client(attempts,async b=>{
   sent.push(b.id);
@@ -56,6 +56,14 @@ test('B01–03: byte sizing, missing parts, response loss, ordered history, acco
   assert.equal(all.length,4);
   for(const p of attempts)assert.deepEqual(all.find(r=>r.id===p.id).payload,p);
  }
+ let after=0,upper,large;
+ do{
+  const response=await changesSince(db,student,after,upper);
+  upper=response.high;after=response.nextCursor;
+  large??=response.records.find(r=>r.id==='test1296');
+ }while(after!==null);
+ assert.deepEqual(large.payload,attempts.at(-1));
+ assert.equal((await changesSince(db,student,upper)).records.length,0);
  db.sql.close();
 });
 test('B03–04: isolate permanent errors, retry temporary errors and stop on identity failure',async()=>{
@@ -66,4 +74,15 @@ test('B03–04: isolate permanent errors, retry temporary errors and stop on ide
  assert.deepEqual(sent.slice(count),['test429','test503','test20']);
  const stop=await client([401,20].map(attempt),async b=>{assert.equal(b.id,'test401');return Response.json({},{status:401})});
  assert.match((await stop.ready).error,/身份/);
+});
+
+test('A03/A05 retry dependency order and unique association',async()=>{
+ const base={assignmentId:'job',release_id:'release',library_id:'daily',source:'assignment',question_type:'recognition_single',started_at:'2026-12-12',completed_at:'2026-12-12',planned_question_ids:['q'],answers:[{question_id:'q',correct:false}]};
+ const formal={...base,id:'formal'},one={...base,id:'one',parent_attempt_id:'formal'},two={...base,id:'two',parent_attempt_id:'one'};
+ const sent=[],sync=await client([two,one,formal],async b=>{sent.push(b.id);return Response.json({saved:true})});
+ await sync.ready;assert.deepEqual(sent,['formal','one','two']);
+ const old={...base,id:'unknown'};
+ assert.equal(sync.candidates(old,[formal]).length,1);
+ assert.equal(sync.candidates(old,[formal,one]).length,2);
+ assert.equal(sync.candidates(old,[{...formal,assignmentId:'elsewhere'}]).length,0);
 });

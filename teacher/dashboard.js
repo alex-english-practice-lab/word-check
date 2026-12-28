@@ -8,7 +8,7 @@ const date=value=>{const n=Date.parse(value);return Number.isFinite(n)?new Date(
 async function get(path){const response=await root.fetch(base+path,{credentials:'include',headers:{Accept:'application/json'}});let value;try{value=await response.json()}catch{throw Error('服务没有返回有效结果')};if(!response.ok)throw Error(response.status===403?'教师访问未授权；请先通过 Access 登录。':value.error||'HTTP '+response.status);return value}
 function cell(row,value){row.append(el('td',value))}
 function table(headers,items){const wrap=el('div',''),t=document.createElement('table'),head=document.createElement('tr'),body=document.createElement('tbody');wrap.className='table-scroll';headers.forEach(h=>head.append(el('th',h)));const thead=document.createElement('thead');thead.append(head);t.append(thead,body);items.forEach(item=>{const tr=document.createElement('tr');item.forEach(value=>cell(tr,value));body.append(tr)});wrap.append(t);return wrap}
-function render(record){const p=record.payload||{},box=document.createElement('article'),title=el('h3',record.kind==='session'?'Learn / Review · 学习进度':record.kind==='check'?'Spelling · 正式检查':'Recognition / Synonym · 正式检查');box.append(title);
+function render(record){const p=record.payload||{},box=document.createElement('article'),title=el('h3',p.attempt_type==='retry_wrong'?'错题重练 · 不计正式成绩':record.kind==='session'?'Learn / Review · 学习进度':record.kind==='check'?'Spelling · 正式检查':'Recognition / Synonym · 正式检查');box.append(title);
  const meta=el('p',date(record.updatedAt)+' · '+(record.assignmentId?'指定作业 '+record.assignmentId.slice(0,8):'自由练习'));meta.className='small';box.append(meta);
  if(record.study){
   const done=p.session.status==='completed';
@@ -31,10 +31,23 @@ function render(record){const p=record.payload||{},box=document.createElement('a
  box.append(details);return box}
 async function load(reset=false){if(!base||!student.value)return;if(busy&&!reset)return;const run=++epoch,id=student.value,selected=assignment.value;busy=true;more.disabled=true;error.textContent='';status.textContent='正在加载记录…';if(reset){cursor=null;records.replaceChildren();results.hidden=true}
  try{const q=new URLSearchParams({studentId:id});if(selected)q.set('assignmentId',selected);if(cursor!==null)q.set('before',cursor);const data=await get('/api/teacher/records?'+q);if(run!==epoch)return;
-  data.records.forEach(r=>records.append(render(r)));cursor=data.nextCursor;results.hidden=false;$('dashTitle').textContent=data.student.displayName+' · 已提交记录';$('dashCounts').textContent=records.querySelectorAll('article').length+' 条已加载记录（含学习进度；重复提交按记录 ID 合并）';if(!records.children.length)records.append(el('p','尚无已提交记录。'));more.hidden=cursor===null;status.textContent=cursor===null?'已加载当前范围的全部记录。':'还有更早记录可加载。';
+  for(const r of data.records){
+   const article=render(r);article.dataset.record=r.id;
+   if(r.payload.attempt_type==='retry_wrong')article.dataset.root=r.payload.root_attempt_id;
+   records.append(article);
+  }
+  for(const child of records.querySelectorAll(':scope > [data-root]')){
+   const parent=[...records.children].find(n=>n.dataset.record===child.dataset.root);
+   if(!parent)continue;
+   let history=parent.querySelector('[data-retries]');
+   if(!history){history=el('details');history.dataset.retries='';history.append(el('summary','展开纠错历史'));parent.append(history)}
+   history.append(child);
+  }cursor=data.nextCursor;results.hidden=false;$('dashTitle').textContent=data.student.displayName+' · 已提交记录';$('dashCounts').textContent=records.querySelectorAll('article').length+' 条已加载记录（含学习进度；重复提交按记录 ID 合并）';if(!records.children.length)records.append(el('p','尚无已提交记录。'));more.hidden=cursor===null;status.textContent=cursor===null?'已加载当前范围的全部记录。':'还有更早记录可加载。';
  }catch(e){if(run===epoch){error.textContent=e.message;status.textContent='读取失败，可点击刷新重试。'}}finally{if(run===epoch){busy=false;more.disabled=false}}}
 async function choose(){const run=++epoch;assignment.disabled=true;assignment.replaceChildren(new Option('全部记录',''));assignments=[];renderManagement();results.hidden=true;records.replaceChildren();error.textContent='';if(!student.value){status.textContent='请选择学生。';return}status.textContent='正在加载作业…';try{const data=await get('/api/teacher/assignments?'+new URLSearchParams({studentId:student.value}));if(run!==epoch)return;assignments=data.assignments;data.assignments.forEach(a=>assignment.add(new Option(date(a.createdAt)+' · '+a.id.slice(0,8)+' · '+assignmentState(a),a.id)));renderManagement();assignment.disabled=false;await load(true)}catch(e){if(run===epoch){error.textContent=e.message;status.textContent='读取失败，可点击刷新重试。'}}}
-async function init(){if(!base){status.textContent='学生服务尚未配置，暂时无法查看云端记录。';student.replaceChildren(new Option('服务尚未配置',''));return}try{const data=await get('/api/teacher/students'),selected=student.value;students=data.students||[];student.replaceChildren(new Option('请选择学生',''),...students.map(s=>new Option(s.displayName+(s.status==='disabled'?' · 已停用':''),s.id)));if(students.some(s=>s.id===selected))student.value=selected;student.disabled=false;$('rosterSubmit').disabled=false;status.textContent='请选择学生查看记录。'}catch(e){student.replaceChildren(new Option('无法加载学生',''));error.textContent=e.message;status.textContent='请检查教师身份与服务连接。'}}
+async function init(){if(!base){status.textContent='学生服务尚未配置，暂时无法查看云端记录。';student.replaceChildren(new Option('服务尚未配置',''));return}try{const data=await get('/api/teacher/students'),selected=student.value;students=data.students||[];
+ $('overviewStudent').replaceChildren(new Option('全部学生',''),...students.map(s=>new Option(s.displayName,s.id)));
+ refreshOverview();student.replaceChildren(new Option('请选择学生',''),...students.map(s=>new Option(s.displayName+(s.status==='disabled'?' · 已停用':''),s.id)));if(students.some(s=>s.id===selected))student.value=selected;student.disabled=false;$('rosterSubmit').disabled=false;status.textContent='请选择学生查看记录。'}catch(e){student.replaceChildren(new Option('无法加载学生',''));error.textContent=e.message;status.textContent='请检查教师身份与服务连接。'}}
 const management=el('details','');management.className='panel management';management.append(el('summary','学生档案与作业管理'));
 const manager=el('div',''),manageStatus=el('p','');manageStatus.setAttribute('role','status');management.append(manager,manageStatus);$('dashResults').before(management);
 const assignmentState=a=>a.revokedAt?'已撤销':Date.parse(a.expiresAt)<=Date.now()?'已到期':'有效';
@@ -91,6 +104,54 @@ rosterForm.addEventListener('submit', async event=>{
   submit.disabled=false;
  }
 });
+const localDay=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',year:'numeric',month:'2-digit',day:'2-digit'});
+let overviewEpoch=0;
+function dates(){
+ const n=$('period').value;if(n==='custom')return;
+ const today=localDay.format(new Date());
+ $('toDay').value=today;$('fromDay').value=new Date(Date.parse(today)-(Number(n)-1)*86400000).toISOString().slice(0,10);
+}
+dates();
+function score(row){
+ const first=row.first,full=row.firstComplete;
+ if(row.type==='session')return '已看 '+first.seen+'/'+first.planned+' · Know '+first.know+' · Again '+first.again+' · 未评 '+Math.max(0,first.planned-first.know-first.again);
+ if(row.type==='check')return '已答 '+first.answered+'/'+first.planned+' · 独立答对 '+(first.spelling.correct||0)+' · 错 '+(first.spelling.wrong||0);
+ return (!first.complete?'首次已答 '+first.answered+'/'+first.planned:'')+(full?(first.complete?'':' · ')+'首次完整 '+full.correct+'/'+full.planned+'（'+Math.round(100*full.correct/full.planned)+'%）':'');
+}
+async function refreshOverview(){
+ const run=++overviewEpoch;
+ const q=new URLSearchParams({from:$('fromDay').value,to:$('toDay').value,student:$('overviewStudent').value,topic:$('overviewTopic').value.trim(),type:$('overviewType').value,status:$('overviewStatus').value,assignment:$('overviewJob').value});
+ const parent=$('overviewRows');parent.replaceChildren();$('repeatWords').textContent='';
+ try{
+  const data=await get('/api/teacher/overview?'+q);
+  if(run!==overviewEpoch)return;
+  const type=$('overviewType').value,status=$('overviewStatus').value;
+  const rows=data.rows.filter(r=>(!type||r.type===type)&&(!status||(status==='待纠错'?r.missed>r.corrected:r.status===status)));
+  $('overviewTime').textContent='更新于 '+date(data.updatedAt)+' · '+rows.length+' 组记录'+(data.planned?' · 四选一首次完整 '+data.correct+'/'+data.planned+'（'+Math.round(100*data.correct/data.planned)+'%）':'');
+  if(!rows.length)parent.append(el('p','当前范围暂无提交。'));
+  for(const row of rows){
+   const b=el('button');b.type='button';
+   const mode={session:'认词自评',check:'拼写',recognition_single:'四选一',synonym_multi:'同义词'}[row.type]||'练习';
+   for(const text of [row.student+' · '+row.date+' · '+(row.assignment?row.assignment.slice(0,8):'自主练习'),mode+' · '+row.status+' · '+row.attempts+' 次',score(row),row.missed?'已纠正 '+row.corrected+'/'+row.missed+' · 待复习 '+(row.missed-row.corrected)+' · 覆盖 '+row.covered+'/'+row.missed:'最近提交 '+new Date(row.last).toLocaleTimeString('zh-CN',{timeZone:'America/Vancouver'})])b.append(el('span',text));
+   b.onclick=async()=>{student.value=row.studentId;await choose();if(row.assignment){assignment.value=row.assignment;await load(true)}results.scrollIntoView({block:'start'})};
+   parent.append(b);
+  }
+  $('repeatWords').textContent=data.repeated.length?'本期间重复出错 · '+data.repeated.map(m=>m.student+' '+m.word+' ×'+m.count).join('、'):'';
+ }catch(e){if(run===overviewEpoch)$('overviewTime').textContent='概览暂不可用 · '+e.message}
+}
+$('period').onchange=()=>{dates();refreshOverview()};
+for(const key of ['overviewType','overviewStatus','overviewStudent','overviewTopic','fromDay','toDay'])$(key).onchange=()=>{if(key.endsWith('Day'))$('period').value='custom';refreshOverview()};
+$('overviewJob').onchange=refreshOverview;
+$('overviewStudent').onchange=async()=>{
+ const id=$('overviewStudent').value,job=$('overviewJob');
+ job.replaceChildren(new Option('全部作业',''));refreshOverview();
+ if(!id)return;
+ try{
+  const result=await get('/api/teacher/assignments?'+new URLSearchParams({studentId:id}));
+  if($('overviewStudent').value===id)for(const a of result.assignments)job.add(new Option(a.id.slice(0,8)+' · '+assignmentState(a),a.id));
+ }catch(e){$('overviewTime').textContent=e.message}
+};
+$('overviewRefresh').onclick=refreshOverview;
 student.addEventListener('change',choose);assignment.addEventListener('change',()=>load(true));more.addEventListener('click',()=>load());$('dashRefresh').addEventListener('click',()=>student.value?choose():init());init();
 })(window);
 

@@ -8,7 +8,9 @@ function createRepository(getStorage){
  const memory=new Map(),dirty=new Set();let warning='';
  const fail=()=>{warning='本浏览器无法保存学习记录；本页可继续，关闭或刷新后进度可能丢失。'};
  function read(key){if(dirty.has(key))return memory.get(key)??null;try{const value=getStorage().getItem(PREFIX+key);if(value!==null)memory.set(key,value);return value??memory.get(key)??null}catch{fail();return memory.get(key)??null}}
- function write(key,value){memory.set(key,value);try{getStorage().setItem(PREFIX+key,value);dirty.delete(key);return true}catch{dirty.add(key);fail();return false}}
+ function write(key,value){memory.set(key,value);try{const storage=getStorage();
+ if(storage.keys&&/^(session|check)\./.test(key)&&storage.getItem('sync.cursor')!==null)storage.setItem('pending.'+key.replace('.',':'),globalThis.crypto.randomUUID());
+ storage.setItem(PREFIX+key,value);dirty.delete(key);return true}catch{dirty.add(key);fail();return false}}
  function parse(key){const raw=read(key);if(raw===null)return null;try{return JSON.parse(raw)}catch{warning='部分本地学习记录已损坏，无法恢复；可以开始新学习包。';return null}}
  let identity=parse('identity');
  const studentId=root.WordStudentIdentity?.mode==='named'?root.WordStudentIdentity.current.id:null;

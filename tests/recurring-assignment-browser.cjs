@@ -118,6 +118,13 @@ async function main(){
      const payload=JSON.parse(sql.prepare('SELECT payload_json FROM student_records WHERE assignment_id=?').get(id).payload_json);
      const preset=await require('../preset-links.js').readHash(sql.prepare('SELECT preset_hash FROM assignments WHERE id=?').get(id).preset_hash);
      assert.deepEqual(payload.planned_question_ids,preset.q);assert.equal(payload.finished,false);
+     await student.click('#v3RetryWrong');await student.click('#v3Skip');await student.click('#v3Next');
+     await student.evaluate(()=>WordCloudSync.queue());
+     const retries=sql.prepare('SELECT payload_json FROM student_records WHERE assignment_id=? ORDER BY rowid').all(id);
+     assert.equal(retries.length,2);
+     const retry=JSON.parse(retries[1].payload_json);
+     assert.equal(retry.parent_attempt_id,payload.id);assert.equal(retry.root_attempt_id,payload.id);
+     assert.equal(retry.finished,true);assert.deepEqual(retry.planned_question_ids,[payload.answers[0].question_id]);
      payload.answers[0].correct=true;
      await assert.rejects(putRecord(DB,person.id,{kind:'daily',assignmentId:id,id:payload.id,payload}),/快照/);
     }

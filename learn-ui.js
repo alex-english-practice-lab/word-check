@@ -216,7 +216,7 @@ function startAssignment(preset,loaded,practiceWords,hash){
  const pack=L.createTeacherPack({library:loaded,words:selected,name:preset.name,assignmentId,settings:{mode:preset.m,timeLimit:preset.t,hintsAllowed:preset.h,assistanceMode:preset.u??(preset.h?'both':'none'),includeFinalCheck:preset.f,showFirstLetter:preset.i}});
  L.resolvePack(pack,loaded,practiceWords);
  library=loaded;words=practiceWords;assignment=true;checkAttached=false;returnButton.hidden=true;
- const prior=repo.sessions().filter(b=>b.pack.id===pack.id&&b.session.status==='in_progress').sort((a,b)=>b.session.updatedAt.localeCompare(a.session.updatedAt))[0];
+ const prior=repo.sessions().filter(b=>(b.assignmentId||null)===(root.WordStudentIdentity?.assignmentId||null)&&b.pack.id===pack.id&&b.session.profileId===repo.identity.profileId&&b.session.status==='in_progress').sort((a,b)=>b.session.updatedAt.localeCompare(a.session.updatedAt))[0];
  bundle=prior||{pack,session:L.createSession(pack,repo.identity.profileId,[])};
  save();render();return bundle;
 }
