@@ -5,7 +5,7 @@ import {createAssignment,openAssignment,putRecord,listRecords,listTeacherRecords
 import {emailReportConfiguration,queueEmailReport,deliverEmailReport,processPendingEmailReports} from './email-report.js';
 import {assessmentMetadata,startAssessment,getAssessment,getAssessmentReview,submitAssessmentAnswer,listTeacherAssessments,listStudentAssessments} from './assessment.js';
 import {deliverAssessmentNotification,processAssessmentNotifications} from './assessment-notification.js';
-import {initializeDaily,currentDaily,publicRelease,teacherDaily,createDailyDraft,getDailyDraft,saveDailyDraft,previewDailyDraft,publishDaily,listDailyReleases,exportDailyRelease,restoreDaily,mergeDaily,previewPaste} from './daily.js';
+import {listDrafts,discardDraft,copyDraft,initializeDaily,currentDaily,publicRelease,teacherDaily,createDailyDraft,getDailyDraft,saveDailyDraft,previewDailyDraft,publishDaily,listDailyReleases,exportDailyRelease,restoreDaily,mergeDaily,previewPaste} from './daily.js';
 function json(value,status=200,headers={}){return new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers}})}
 async function body(request,max=4096){
  if(!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json'))throw new InputError('请提交 JSON');
@@ -94,6 +94,7 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
    if(path.startsWith('/api/teacher/daily/')&&request.method!=='GET'&&env.DAILY_WRITE_ENABLED==='false')throw new InputError('词库发布暂时停用',503);
    if(path==='/api/teacher/daily'&&request.method==='GET')return json(await teacherDaily(env.DB),200,cors);
    if(path==='/api/teacher/daily/initialize'&&request.method==='POST')return json(await initializeDaily(env.DB,teacher.email),200,cors);
+   if(path==='/api/teacher/daily/drafts'&&request.method==='GET')return json(await listDrafts(env.DB,teacher.email),200,cors);
    if(path==='/api/teacher/daily/drafts'&&request.method==='POST')return json(await createDailyDraft(env.DB,teacher.email),201,cors);
    if(path==='/api/teacher/daily/paste'&&request.method==='POST'){
     const input=await body(request,40000),view=await teacherDaily(env.DB);
@@ -105,8 +106,10 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
    if(dailyExport&&request.method==='GET')return json(await exportDailyRelease(env.DB,dailyExport[1]),200,cors);
    const dailyRestore=/^\/api\/teacher\/daily\/releases\/([0-9a-f-]{36})\/restore$/i.exec(path);
    if(dailyRestore&&request.method==='POST')return json(await restoreDaily(env.DB,dailyRestore[1],teacher.email,await body(request)),200,cors);
-   const dailyDraft=/^\/api\/teacher\/daily\/drafts\/([0-9a-f-]{36})(?:\/(preview|publish|merge))?$/i.exec(path);
+   const dailyDraft=/^\/api\/teacher\/daily\/drafts\/([0-9a-f-]{36})(?:\/(preview|publish|merge|copy|discard))?$/i.exec(path);
    if(dailyDraft){
+    if(dailyDraft[2]==='copy'&&request.method==='POST')return json(await copyDraft(env.DB,dailyDraft[1],teacher.email,await body(request,950000)),200,cors);
+    if(dailyDraft[2]==='discard'&&request.method==='POST')return json(await discardDraft(env.DB,dailyDraft[1],teacher.email,await body(request)),200,cors);
     if(!dailyDraft[2]&&request.method==='GET')return json(await getDailyDraft(env.DB,dailyDraft[1],teacher.email),200,cors);
     if(!dailyDraft[2]&&request.method==='PATCH')return json(await saveDailyDraft(env.DB,dailyDraft[1],teacher.email,await body(request,950000)),200,cors);
     if(dailyDraft[2]==='merge'&&request.method==='POST')return json(await mergeDaily(env.DB,dailyDraft[1],teacher.email,await body(request,950000)),200,cors);

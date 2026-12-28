@@ -78,6 +78,8 @@ const path=require('node:path');
   assert.ok(await page.isEnabled('#publish'));
   assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
   assert.deepEqual(errors,[]);
+  await page.locator('#draftManager summary').click();
+  if(process.env.WC_SHOTS)await page.screenshot({path:path.join(process.env.WC_SHOTS,'draft-'+width+'.png'),fullPage:true});
   await page.close();
   console.log('Daily teacher topic review passed at '+width+'px');
   }

@@ -35,7 +35,7 @@ dialog{width:min(90vw,600px);box-sizing:border-box}dialog::backdrop{background:#
 <div id="results"></div>
 <section class="panel" id="topics" aria-label="分类浏览"><div id="groups"></div>
 <details id="audit"><summary>查看分类映射</summary><div id="mappingList"></div></details></section>
-<dialog id="editor"><form id="editForm" hidden><h3 id="editTitle">编辑词条</h3><input id="wordId" type="hidden"><p><label>英文 <input id="wordTerm" required maxlength="120"></label> <label>中文主释义 <input id="wordMeaning" required maxlength="300"></label></p><p><label>第一个义项 <input id="wordSense" required maxlength="300"></label> <span class="small">修改义项会暂停关联旧题，待复核后重新编题。</span></p><p><label>其他义项（每行一个）<textarea id="otherSenses" rows="3" style="width:100%"></textarea></label></p><p><label>原分类与标签（每行一项）<textarea id="wordSections" rows="3" required style="width:100%"></textarea></label></p><label>追加分类 <select id="editTopic"></select></label><p class="error" id="editError"></p><button type="submit">加入草稿</button> <button id="archive" type="button">归档词条</button> <button id="cancelEdit" type="button">取消</button></form></dialog>
+<dialog id="editor"><form id="editForm" hidden><h3 id="editTitle">编辑词条</h3><input id="wordId" type="hidden"><p><label>英文 <input id="wordTerm" required maxlength="120"></label> <label>中文主释义 <input id="wordMeaning" required maxlength="300"></label></p><fieldset><legend>义项与关联题</legend><div id="senseRows"></div><button type="button" id="addSense">添加义项</button><div class="small" id="affected"></div></fieldset><p><label>原分类与标签（每行一项）<textarea id="wordSections" rows="3" required style="width:100%"></textarea></label></p><label>追加分类 <select id="editTopic"></select></label><p class="error" id="editError"></p><button type="submit">加入草稿</button> <button id="archive" type="button">归档词条</button> <button id="cancelEdit" type="button">取消</button></form></dialog>
 <details class="panel"><summary>已归档词条</summary><div id="archived"></div></details>
 <details class="panel" id="bulk"><summary>批量添加与上传合并</summary>
 <input id="file" type="file" accept=".xlsx,.txt,.csv,.tsv,.json">
@@ -55,6 +55,11 @@ dialog{width:min(90vw,600px);box-sizing:border-box}dialog::backdrop{background:#
 <p>仅可加入空草稿。核对影响并确认发布后，学生才能使用新题。</p>
 <button type="button" class="secondary" id="stageReview">加入复审题到草稿</button>
 </section>
+<details class="panel" id="draftManager"><summary>我的草稿与历史副本</summary>
+<button id="newDraft" type="button">新建空草稿</button>
+<button id="reloadDrafts" type="button">刷新列表</button><div id="draftList"></div>
+<div id="resolveDraft" style="overflow-wrap:anywhere"></div></details>
+<p class="small" id="batchReason"></p>
 <details class="panel" id="draft"><summary id="draftSummary">查看草稿 / 发布</summary>
 <div id="draftChanges"></div>
 <p><label>版本说明（必填） <input id="note" maxlength="500" placeholder="例如补充本周生词"></label></p>
@@ -62,4 +67,4 @@ dialog{width:min(90vw,600px);box-sizing:border-box}dialog::backdrop{background:#
 <p id="impact" role="status"></p></details>
 <details class="panel"><summary>高级工具 · 手工补识别题</summary><section class="panel" style="padding:1.5rem"><h2>补识别题</h2><p>选择词条及义项，填写四个互不重复的中文选项。答案固定为第一项，学生端会打乱展示顺序。</p><form id="questionForm"><input id="questionId" type="hidden"><label>词条 <select id="questionWord"></select></label> <label>所测义项 <select id="questionSense"></select></label><p><label>正确答案 <input id="answer" required></label> <label>干扰项 1 <input class="distractor" required></label> <label>干扰项 2 <input class="distractor" required></label> <label>干扰项 3 <input class="distractor" required></label></p><button type="submit">预览并加入草稿</button> <button id="questionClear" type="button">清空</button></form><div id="questionPreview"></div><details><summary>现有题目与待复核题目</summary><div id="questionList"></div></details></section></details>
 <details class="panel"><summary>版本历史与恢复</summary><div id="history"></div></details></main>
-<script src="/teacher/import.js?v=2"></script><script src="/teacher/daily.js?v=4"></script></body></html>
+<script src="/teacher/import.js?v=2"></script><script src="/teacher/daily.js?v=5"></script></body></html>
