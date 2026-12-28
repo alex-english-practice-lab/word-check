@@ -199,6 +199,7 @@
     state.answers.forEach(answer => { const question = state.queue.find(row => row.question.id === answer.question_id).question, tr = el('tr'), term = el('td'); term.appendChild(el('strong', '', answer.prompt)); if (answer.context) term.appendChild(el('small', '', answer.context)); const result = el('td'); result.appendChild(el('span', 'pill ' + (answer.correct ? 'correct' : 'wrong'), answer.correct ? '正确' : '待复习')); tr.append(term, el('td', '', labelForIds(question, answer.selected_option_ids)), result, el('td', '', labelForIds(question, answer.correct_option_ids))); rows.append(tr); });
     if (!state.answers.length) { const tr = el('tr'), td = el('td', '', '本轮没有已提交的题目。'); td.colSpan = 4; tr.append(td); rows.append(tr); }
     text('v3StorageMessage', saved ? '答题历史及错题状态已保存在当前浏览器。' : '本浏览器未能保存记录；可继续练习，但数据可能丢失。');
+    window.WordCloudSync?.localResult(document.getElementById('v3StorageMessage'),attempt,saved);
     state.lastMisses = state.answers.filter(answer => !answer.correct).map(answer => state.queue.find(row => row.question.id === answer.question_id).question); byId('v3RetryWrong').disabled = !state.lastMisses.length; shell().show('v3Results');
   }
 

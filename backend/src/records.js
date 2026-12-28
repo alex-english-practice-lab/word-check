@@ -1,3 +1,4 @@
+import {expandRecord} from './record-parts.js';
 import Study from '../../daily-study.js';
 import {currentDaily,publicRelease} from './daily.js';
 import {topicIndex} from './daily-topics.js';
@@ -55,7 +56,7 @@ export async function openAssignment(db,value){
  return {assignmentId:row.id,presetHash:row.preset_hash,student:{id:row.student_id,displayName:row.display_name},alias:alias.normalized_alias,...session};
 }
 
-export async function putRecord(db,studentId,input){
+export async function putRecord(db,studentId,input,chunked=false){
  const kind=input?.kind,payload=input?.payload,recordId=input?.id,assignmentId=input?.assignmentId??null;
  if(!['session','check','daily'].includes(kind)||!id(recordId)||!payload||typeof payload!=='object'||Array.isArray(payload))throw new InputError('学习记录格式无效');
  let hashSpec='';
@@ -76,7 +77,7 @@ export async function putRecord(db,studentId,input){
  if(kind==='session'&&payload.session?.profileId!==studentId||kind==='check'&&payload.attempt?.identity?.userId!==studentId)throw new InputError('学习记录与当前学生不匹配',403);
  if(kind==='check'&&(!['completed','abandoned'].includes(payload.attempt.status)||!Array.isArray(payload.answers)))throw new InputError('只能提交已结束的检查记录');
  if(kind==='daily'&&!Array.isArray(payload.answers))throw new InputError('选择题记录缺少答案');
- const json=JSON.stringify(canonical(payload));if(json.length>180000)throw new InputError('学习记录过大',413);
+ const json=JSON.stringify(canonical(payload));if(!chunked&&json.length>180000)throw new InputError('学习记录过大',413);
  const hash=await digest(json);
  const prior=await db.prepare('SELECT payload_hash,updated_at,assignment_id FROM student_records WHERE student_id=? AND kind=? AND record_id=?').bind(studentId,kind,recordId).first();
  if(prior){
@@ -86,14 +87,32 @@ export async function putRecord(db,studentId,input){
   if((updated?.meta?.changes??updated?.changes)===0)throw new InputError('进度已被其他设备更新，请重新同步',409);
   return {saved:true,duplicate:false};
  }
- try{await db.prepare('INSERT INTO student_records(student_id,kind,record_id,payload_json,payload_hash,updated_at,assignment_id) VALUES(?,?,?,?,?,?,?)').bind(studentId,kind,recordId,json,hash,timestamp,assignmentId).run()}
- catch{const concurrent=await db.prepare('SELECT payload_hash,assignment_id FROM student_records WHERE student_id=? AND kind=? AND record_id=?').bind(studentId,kind,recordId).first();if(concurrent?.payload_hash===hash&&concurrent.assignment_id===assignmentId)return {saved:false,duplicate:true};throw new InputError('同一记录编号的内容冲突',409)}
+ try{
+  const insert='INSERT INTO student_records(student_id,kind,record_id,payload_json,payload_hash,updated_at,assignment_id) ';
+  const args=[studentId,kind,recordId,chunked?'null':json,hash,timestamp,assignmentId];
+  if(chunked){
+   const written=await db.prepare(insert+"SELECT ?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM record_parts WHERE student_id=? AND record_id=? AND checksum=? AND total=?)=?")
+    .bind(...args,studentId,recordId,chunked.checksum,chunked.total,chunked.total).run();
+   if(!(written.meta?.changes??written.changes))throw new InputError('请补传缺失批次',503);
+  }else await db.prepare(insert+'VALUES(?,?,?,?,?,?,?)').bind(...args).run();
+ }
+ catch(error){if(error instanceof InputError)throw error;const concurrent=await db.prepare('SELECT payload_hash,assignment_id FROM student_records WHERE student_id=? AND kind=? AND record_id=?').bind(studentId,kind,recordId).first();if(concurrent?.payload_hash===hash&&concurrent.assignment_id===assignmentId)return {saved:false,duplicate:true};throw new InputError('同一记录编号的内容冲突',409)}
  return {saved:true,duplicate:false};
+}
+async function pageRows(db,student,rows,limit){
+ const page=[];let bytes=0;
+ for(const row of rows.slice(0,limit)){
+  if(page.length&&(row.payload_json==='null'||bytes+row.payload_json.length*3>1500000))break;
+  await expandRecord(db,student,row);
+  page.push(row);bytes+=row.payload_json.length*3;
+  if(bytes>1500000)break;
+ }
+ return page;
 }
 export async function listRecords(db,studentId,after=0){
  if(!Number.isSafeInteger(after)||after<0)throw new InputError('分页位置无效');
  const rows=(await db.prepare('SELECT rowid AS cursor,kind,record_id,payload_json,updated_at,assignment_id FROM student_records WHERE student_id=? AND rowid>? ORDER BY rowid LIMIT 101').bind(studentId,after).all()).results;
- const page=rows.slice(0,100);return {records:page.map(row=>({kind:row.kind,id:row.record_id,payload:JSON.parse(row.payload_json),assignmentId:row.assignment_id,updatedAt:row.updated_at})),nextCursor:rows.length>100?page[page.length-1].cursor:null};
+ const page=await pageRows(db,studentId,rows,100);return {records:page.map(row=>({kind:row.kind,id:row.record_id,payload:JSON.parse(row.payload_json),assignmentId:row.assignment_id,updatedAt:row.updated_at})),nextCursor:rows.length>page.length?page[page.length-1].cursor:null};
 }
 
 // Teacher reads are deliberately separate from student bearer-token reads. A cursor
@@ -107,7 +126,7 @@ export async function listTeacherRecords(db,{studentId,assignmentId=null,before=
  if(assignmentId){const assigned=await db.prepare('SELECT id FROM assignments WHERE id=? AND student_id=?').bind(assignmentId,studentId).first();if(!assigned)throw new InputError('作业与学生不匹配',404)}
  const sql='SELECT rowid AS cursor,kind,record_id,payload_json,updated_at,assignment_id FROM student_records WHERE student_id=? AND rowid<?'+(assignmentId?' AND assignment_id=?':'')+' ORDER BY rowid DESC LIMIT 26';
  const args=assignmentId?[studentId,before,assignmentId]:[studentId,before];
- const rows=(await db.prepare(sql).bind(...args).all()).results,page=rows.slice(0,25);
+ const rows=(await db.prepare(sql).bind(...args).all()).results,page=await pageRows(db,studentId,rows,25);
  const records=page.map(row=>({kind:row.kind,id:row.record_id,payload:JSON.parse(row.payload_json),assignmentId:row.assignment_id,updatedAt:row.updated_at}));
  const releases=new Map();
  for(const record of records){
@@ -118,7 +137,7 @@ export async function listTeacherRecords(db,{studentId,assignmentId=null,before=
   const release=releases.get(version);
   record.study=release?.digest===pack.digest?Study.report(session,pack,release.master.entries):{summary:'原版本暂不可用，请稍后重试',pending:[]};
  }
- return {student:{id:student.id,displayName:student.display_name,status:student.status},records,nextCursor:rows.length>25?page[page.length-1].cursor:null};
+ return {student:{id:student.id,displayName:student.display_name,status:student.status},records,nextCursor:rows.length>page.length?page[page.length-1].cursor:null};
 }
 export async function listTeacherAssignments(db,studentId){
  if(typeof studentId!=='string'||!/^[0-9a-f-]{36}$/i.test(studentId))throw new InputError('请选择有效的学生');

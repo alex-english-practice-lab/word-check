@@ -1,3 +1,4 @@
+import {expandRecord} from './record-parts.js';
 import Study from '../../daily-study.js';
 import {publicRelease} from './daily.js';
 import {digest} from './auth.js';
@@ -92,6 +93,7 @@ export async function deliverEmailReport(env,key,{fetcher=fetch}={}){
  if(changes(claimed)===0){const prior=await env.DB.prepare('SELECT status FROM email_reports WHERE student_id=? AND kind=? AND record_id=?').bind(key.studentId,key.kind,key.recordId).first();return {status:prior?.status||'missing'}}
  const row=await loadRow(env.DB,key);
  try{
+  await expandRecord(env.DB,key.studentId,row);
   if(row.kind==='session'){
    const {pack,session}=JSON.parse(row.payload_json);
    if(Study.is(pack)){

@@ -1,3 +1,4 @@
+import {receive,cleanParts} from './record-parts.js';
 import {InputError,selectStudent,createStudent,listStudents,updateStudent} from './identity.js';
 import {issueSession,requireStudent,revokeStudent,requireTeacher,diagnoseTeacher} from './auth.js';
 import {createAssignment,openAssignment,putRecord,listRecords,listTeacherRecords,listTeacherAssignments,updateAssignment} from './records.js';
@@ -9,7 +10,7 @@ function json(value,status=200,headers={}){return new Response(JSON.stringify(va
 async function body(request,max=4096){
  if(!request.headers.get('Content-Type')?.toLowerCase().startsWith('application/json'))throw new InputError('请提交 JSON');
  if(Number(request.headers.get('Content-Length')||0)>max)throw new InputError('请求过大',413);
- const raw=await request.text();if(raw.length>max)throw new InputError('请求过大',413);
+ const raw=await request.text();if(raw.length>max||new TextEncoder().encode(raw).length>max)throw new InputError('请求过大',413);
  try{return JSON.parse(raw)}catch{throw new InputError('JSON 格式无效')}
 }
 export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
@@ -75,9 +76,12 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
    if(!/^\d+$/.test(raw))throw new InputError('分页位置无效');
    return json(await listRecords(env.DB,s.id,Number(raw)),200,cors);
   }
-  if(path==='/api/student/records'&&request.method==='POST'){
-   const s=await requireStudent(request,env.DB),input=await body(request,200000),saved=await putRecord(env.DB,s.id,input);
-   const emailReport=saved.saved?await queueEmailReport(env.DB,s.id,input,env):{status:'duplicate'};
+  if(['/api/student/records','/api/student/records/parts'].includes(path)&&request.method==='POST'){
+   const s=await requireStudent(request,env.DB),raw=await body(request,200000),chunked=path.endsWith('/parts');
+   const result=chunked?await receive(env.DB,s.id,raw):{input:raw};
+   if(!result.input&&chunked)return json(result,200,cors);
+   const input=result.input,saved=await putRecord(env.DB,s.id,input,chunked?result:false);
+   const emailReport=saved.saved||chunked?await queueEmailReport(env.DB,s.id,input,env):{status:'duplicate'};
    if(emailReport.status==='queued'){
     const task=deliverEmailReport(env,{studentId:s.id,kind:input.kind,recordId:input.id},{fetcher});
     if(waitUntil)waitUntil(task);else await task;
@@ -135,6 +139,6 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
 }
 export default {
  fetch(request,env,ctx){return handle(request,env,{waitUntil:promise=>ctx.waitUntil(promise)})},
- scheduled(controller,env,ctx){ctx.waitUntil(Promise.allSettled([processPendingEmailReports(env),processAssessmentNotifications(env)]).then(results=>{results.forEach((result,index)=>{if(result.status==='rejected')console.error('Email queue processor failed',index)})}))}
+ scheduled(controller,env,ctx){ctx.waitUntil(Promise.allSettled([cleanParts(env.DB),processPendingEmailReports(env),processAssessmentNotifications(env)]).then(results=>{results.forEach((result,index)=>{if(result.status==='rejected')console.error('Email queue processor failed',index)})}))}
 };
 
