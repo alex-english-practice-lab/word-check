@@ -13,6 +13,7 @@
   const view=state.view;if(!view?.enabled){$('summary').textContent='尚未初始化';$('initialize').hidden=false;return}
   $('initialize').hidden=true;
   const batch=view.reviewBatch;
+  $('batchReason').textContent=!batch?'当前版本已导入或与复审基准不一致。可检查版本历史和来源后再试。':state.draft?.changes.length?'复审导入需要单独的新空草稿。':'';
   $('reviewBatch').hidden=!batch;
   if(batch){
    $('reviewTotals').textContent='可试用 '+batch.ready+' 题 · 暂缓 '+batch.held.length+' 题，需先修订源释义。原题保持不变。';
@@ -29,7 +30,7 @@
   $('archived').replaceChildren();for(const word of view.archived.filter(w=>w.term_en.toLocaleLowerCase().includes(query))){
    const row=node('div',`${word.term_en} · ${word.meaning_zh}`),button=node('button','恢复到草稿');button.type='button';button.className='secondary';button.addEventListener('click',()=>add([{kind:'word',action:'restore',id:word.id}]).catch(showError));row.append(' ',button);$('archived').append(row);
   }
-  $('questionWord').replaceChildren();for(const word of view.words){const option=new Option(`${word.term_en} · ${word.meaning_zh}`,word.id);$('questionWord').add(option)}
+  $('questionWord').replaceChildren();for(const word of draftWords()){const option=new Option(`${word.term_en} · ${word.meaning_zh}`,word.id);$('questionWord').add(option)}
   $('draftSummary').textContent=state.draft?`草稿 ${state.draft.id.slice(0,8)} · ${state.draft.changes.length} 项改动 · 基于 ${state.draft.baseReleaseId.slice(0,8)}`:'尚无草稿';
   $('draftChanges').replaceChildren();state.draft?.changes.forEach((change,index)=>{
    const label=change.action==='reviewBatch'?'认词单选题 · '+batch.ready+' 道可用，'+batch.held.length+' 道暂缓':change.kind==='word'?(change.value?.term_en||view.words.find(w=>w.id===change.id)?.term_en||change.id):change.value?.prompt_en||change.id;
@@ -45,36 +46,35 @@
   }
   publication();
  }
- function renderSenses(){const word=state.view?.words.find(w=>w.id===$('questionWord').value);const previous=$('questionSense').value;$('questionSense').replaceChildren();for(const sense of word?.senses||[])$('questionSense').add(new Option(sense.meaning_zh,sense.id));if(word?.senses.some(x=>x.id===previous))$('questionSense').value=previous}
+ function renderSenses(){const word=draftWords().find(w=>w.id===$('questionWord').value);const previous=$('questionSense').value;$('questionSense').replaceChildren();for(const sense of word?.senses||[])$('questionSense').add(new Option(sense.meaning_zh,sense.id));if(word?.senses.some(x=>x.id===previous))$('questionSense').value=previous}
  function editQuestion(q){$('questionId').value=q.id;$('questionWord').value=q.word_id;renderSenses();$('questionSense').value=q.tested_sense_id;$('answer').value=q.options.find(o=>o.id===q.correct_option_id)?.text||'';const others=q.options.filter(o=>o.id!==q.correct_option_id);document.querySelectorAll('.distractor').forEach((input,i)=>input.value=others[i]?.text||'');$('questionForm').scrollIntoView({block:'center'})}
- function edit(word){state.editDraftIndex=null;$('editTopic').value='';$('editError').textContent='';$('editor').showModal();$('editForm').hidden=false;$('archive').hidden=false;$('wordId').value=word.id;$('editTitle').textContent='编辑 '+word.term_en;$('wordTerm').value=word.term_en;$('wordMeaning').value=word.meaning_zh;$('wordSections').value=word.sections.join('\n');$('wordSense').value=word.senses[0]?.meaning_zh||word.meaning_zh;$('otherSenses').value=word.senses.slice(1).map(s=>s.meaning_zh).join('\n');$('editForm').scrollIntoView({block:'nearest'})}
- function editDraftWord(index){const word=state.draft.changes[index].value;state.editDraftIndex=index;$('editTopic').value='';$('editError').textContent='';$('editor').showModal();$('editForm').hidden=false;$('archive').hidden=true;$('wordId').value='';$('editTitle').textContent='补充草稿 '+word.term_en;$('wordTerm').value=word.term_en;$('wordMeaning').value=word.meaning_zh||'';$('wordSections').value=word.sections?.join('\n')||'';$('wordSense').value=word.senses?.[0]?.meaning_zh||'';$('otherSenses').value=word.senses?.slice(1).map(s=>s.meaning_zh).join('\n')||'';$('editForm').scrollIntoView({block:'nearest'})}
- async function refresh(){state.view=await api('');render();const history=await api('/releases');$('history').replaceChildren();for(const item of history.releases){
+ function edit(word){word=draftWords().find(w=>w.id===word.id)||word;state.editDraftIndex=null;$('editTopic').value='';$('editError').textContent='';$('editor').showModal();$('editForm').hidden=false;$('archive').hidden=false;$('wordId').value=word.id;$('editTitle').textContent='编辑 '+word.term_en;$('wordTerm').value=word.term_en;$('wordMeaning').value=word.meaning_zh;$('wordSections').value=word.sections.join('\n');senseEditor(word);$('editForm').scrollIntoView({block:'nearest'})}
+ function editDraftWord(index){const word=state.draft.changes[index].value;state.editDraftIndex=index;$('editTopic').value='';$('editError').textContent='';$('editor').showModal();$('editForm').hidden=false;$('archive').hidden=true;$('wordId').value='';$('editTitle').textContent='补充草稿 '+word.term_en;$('wordTerm').value=word.term_en;$('wordMeaning').value=word.meaning_zh||'';$('wordSections').value=word.sections?.join('\n')||'';senseEditor(word);$('editForm').scrollIntoView({block:'nearest'})}
+ async function refresh(){state.view=await api('');render();if(state.view.enabled)await drafts();const history=await api('/releases');$('history').replaceChildren();for(const item of history.releases){
    const row=node('div',`${item.created_at} · ${item.id.slice(0,8)} · ${item.word_count} 词 / ${item.question_count} 题 · ${item.note}`);row.style.margin='.5rem 0';
    const exportButton=node('button','导出 JSON');exportButton.className='secondary';exportButton.type='button';exportButton.addEventListener('click',()=>exportRelease(item).catch(showError));row.append(' ',exportButton);
    if(item.id!==state.view.releaseId){const button=node('button','预览并恢复');button.className='secondary';button.type='button';button.addEventListener('click',()=>restore(item));row.append(' ',button)}$('history').append(row);
   }}
  async function exportRelease(item){const data=await api('/releases/'+item.id),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download=`wordcheck-daily-${item.id.slice(0,8)}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  async function getDraft(){if(state.draft?.state==='open'&&state.draft.baseReleaseId===state.view.releaseId)return state.draft;
-  const saved=localStorage.getItem('wordcheck.daily.teacherDraft');if(saved){try{const draft=await api('/drafts/'+saved);if(draft.state==='open'&&draft.baseReleaseId===state.view.releaseId){state.draft=draft;render();return draft}if(draft.state==='open'&&draft.changes.length)throw Error('已保存草稿基于旧版本，无法直接合并。原草稿已保留。')}catch(e){if(e.status!==404)throw e}}
+  const saved=localStorage.getItem('wordcheck.daily.teacherDraft');if(saved){try{const draft=await api('/drafts/'+saved);if(draft.state==='open'&&draft.baseReleaseId===state.view.releaseId){state.draft=draft;render();return draft}if(draft.state==='open'&&draft.changes.length){$('draftManager').open=true;throw Error('草稿基于旧版本，请在我的草稿选择另存合并。原草稿已保留。')}}catch(e){if(e.status!==404)throw e}}
   state.draft=await api('/drafts','POST',{});localStorage.setItem('wordcheck.daily.teacherDraft',state.draft.id);render();return state.draft;
  }
- function saved(draft){state.draft=draft;state.checked=false;state.issue='';state.publishRequestId=null;resetSource();render();message('草稿已保存，学生尚不可见')}
+ function saved(draft){state.draft=draft;localStorage.setItem('wordcheck.daily.teacherDraft',draft.id);$('resolveDraft').replaceChildren();state.checked=false;state.issue='';state.publishRequestId=null;resetSource();render();message('草稿已保存，学生尚不可见')}
  async function saveChanges(changes){await getDraft();saved(await api('/drafts/'+state.draft.id,'PATCH',{revision:state.draft.revision,changes}))}
  async function add(changes){await getDraft();return saveChanges([...state.draft.changes,...changes])}
  async function restore(item){let target;try{target=await api('/releases/'+item.id)}catch(error){showError(error);return}const words=target.master.entries.filter(w=>!w.archived).length,questions=target.recognition.questions.filter(q=>!q.disabled).length;
-  if(!confirm(`恢复 ${item.id.slice(0,8)}：词条 ${state.view.words.length} → ${words}，可用题 ${state.view.questions.filter(q=>!q.disabled).length} → ${questions}。将创建新版本，历史保留。确认？`))return;
+  if(!confirm(`未发布的内容将保留在我的草稿中，恢复后请另存合并。恢复 ${item.id.slice(0,8)}：词条 ${state.view.words.length} → ${words}，可用题 ${state.view.questions.filter(q=>!q.disabled).length} → ${questions}。将创建新版本，历史保留。确认？`))return;
   try{const result=await api('/releases/'+item.id+'/restore','POST',{baseReleaseId:state.view.releaseId,requestId:crypto.randomUUID(),note:'恢复版本 '+item.id.slice(0,8)});state.checked=false;state.draft=null;localStorage.removeItem('wordcheck.daily.teacherDraft');await refresh();message('已恢复为新版本 '+result.releaseId.slice(0,8))}catch(error){showError(error)}}
  $('initialize').addEventListener('click',async()=>{try{message('正在导入初始词库…');await api('/initialize','POST',{});await refresh();message('初始词库已导入')}catch(error){showError(error)}});
  $('search').addEventListener('input',showWords);
  $('cancelEdit').addEventListener('click',()=>{$('editor').close();$('editForm').hidden=true;state.editDraftIndex=null});
  $('editForm').addEventListener('submit',async event=>{event.preventDefault();try{
-   const id=$('wordId').value,word=state.view.words.find(w=>w.id===id),sections=[...new Set([...$('wordSections').value.split(/\r?\n/),$('editTopic').value].map(x=>x.trim()).filter(Boolean))];
+   const id=$('wordId').value,word=draftWords().find(w=>w.id===id),sections=[...new Set([...$('wordSections').value.split(/\r?\n/),$('editTopic').value].map(x=>x.trim()).filter(Boolean))];
    const draftWord=state.editDraftIndex===null?null:state.draft.changes[state.editDraftIndex]?.value;
    const original=word||draftWord;if(!original)throw Error('找不到要编辑的词条');
-   const meanings=[$('wordSense').value,...$('otherSenses').value.split(/\r?\n/)].map(x=>x.trim()).filter(Boolean);
-   if(!meanings.length)meanings.push($('wordMeaning').value.trim());
-   const senses=meanings.map(meaning_zh=>({...original.senses?.find(s=>s.meaning_zh===meaning_zh),meaning_zh}));
+   const senses=senseValues();
+   if(!senses.length||senses.some(s=>!s.meaning_zh))throw Error('请补全义项');
    const change={kind:'word',action:'upsert',...(id?{id}:{}),value:{...original,extraTopics:sections.filter(t=>!original.sections?.includes(t)||original.extraTopics?.includes(t)),term_en:$('wordTerm').value.trim(),meaning_zh:$('wordMeaning').value.trim(),sections,senses}};
    if(state.editDraftIndex!==null){const changes=[...state.draft.changes];changes[state.editDraftIndex]=change;await saveChanges(changes)}else await add([change]);
    $('editor').close();$('editForm').hidden=true;state.editDraftIndex=null;
@@ -213,11 +213,11 @@
 
 
  $('questionForm').addEventListener('submit',async event=>{event.preventDefault();try{
-   const word=state.view.words.find(w=>w.id===$('questionWord').value),options=[$('answer').value,...Array.from(document.querySelectorAll('.distractor'),x=>x.value)].map(text=>({id:'o_'+crypto.randomUUID().replaceAll('-','').slice(0,14),text:text.trim()}));
+   const word=draftWords().find(w=>w.id===$('questionWord').value),options=[$('answer').value,...Array.from(document.querySelectorAll('.distractor'),x=>x.value)].map(text=>({id:'o_'+crypto.randomUUID().replaceAll('-','').slice(0,14),text:text.trim()}));
    if(new Set(options.map(o=>o.text.normalize('NFKC').toLocaleLowerCase())).size!==4)throw Error('四个选项必须不同');
    $('questionPreview').textContent=`学生预览：${word.term_en} → ${options.map(o=>o.text).join(' / ')}；正确答案：${options[0].text}`;
    if(!confirm('已核对题干、义项和干扰项，只有一个合理答案？'))return;
-   await add([{kind:'question',action:'upsert',id:$('questionId').value||undefined,value:{word_id:word.id,tested_sense_id:$('questionSense').value,prompt_en:word.term_en,category:word.sections.at(-1),options,correct_option_id:options[0].id,source:'teacher'}}]);
+   await add([{kind:'question',action:'upsert',confirmed:true,id:$('questionId').value||undefined,value:{word_id:word.id,tested_sense_id:$('questionSense').value,prompt_en:word.term_en,category:word.sections.at(-1),options,correct_option_id:options[0].id,source:'teacher'}}]);
    $('questionId').value='';
   }catch(error){showError(error)}});
  $('stageReview').onclick=async()=>{
@@ -253,5 +253,80 @@
    state.issue='';state.publishing=true;publication();
    const result=await api('/drafts/'+state.draft.id+'/publish','POST',{revision:state.draft.revision,requestId:(state.publishRequestId ||= crypto.randomUUID()),note:$('note').value});state.draft=null;state.checked=false;state.publishRequestId=null;$('note').value='';resetSource();localStorage.removeItem('wordcheck.daily.teacherDraft');await refresh();message('已发布 '+result.releaseId.slice(0,8))
   }catch(error){state.issue=error.message;showError(error)}finally{state.publishing=false;render()}});
+ function draftWords(){
+  const entries=new Map(state.view.words.map(w=>[w.id,w]));
+  for(const c of state.draft?.changes||[])if(c.kind==='word'&&c.id){
+   if(c.action==='archive')entries.delete(c.id);
+   else if(c.action==='upsert')entries.set(c.id,{...entries.get(c.id),...c.value,id:c.id});
+  }
+  return [...entries.values()];
+ }
+ function action(parent,label,fn){
+  const b=node('button',label);b.type='button';b.className='secondary';
+  b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){showError(e)}finally{b.disabled=false}};parent.append(b);
+ }
+ function senseValues(){
+  return [...$('senseRows').querySelectorAll('input')].map(input=>({id:input.dataset.id,meaning_zh:input.value.trim()}));
+ }
+ function senseEditor(word){
+  const rows=$('senseRows');rows.replaceChildren();
+  function impact(){
+   const box=$('affected');box.replaceChildren();
+   const values=senseValues();
+   for(const q of state.view.questions.filter(q=>q.word_id===word.id)){
+    const original=state.view.words.find(w=>w.id===word.id);
+    const old=original.senses.find(s=>s.id===q.tested_sense_id),current=values.find(s=>s.id===q.tested_sense_id);
+    const changed=!current||current.meaning_zh!==old?.meaning_zh||$('wordTerm').value!==original.term_en;
+    box.append(node('p',[q.prompt_en,old?.meaning_zh||'原义项已删','正确答案 '+q.options.find(o=>o.id===q.correct_option_id)?.text,
+     '干扰项 '+q.options.filter(o=>o.id!==q.correct_option_id).map(o=>o.text).join(' / '),changed?'将停用，请复核':q.disabled?'待复核':'保持可用'].join(' · ')));
+   }
+  }
+  function addRow(s){
+   const row=node('div',''),input=node('input','');input.required=true;input.maxLength=300;
+   input.dataset.id=s.id||'s_'+crypto.randomUUID().replaceAll('-','').slice(0,14);
+   input.value=s.meaning_zh||'';input.oninput=impact;input.setAttribute('aria-label','义项');row.append(input);
+   action(row,'上移',()=>{if(row.previousElementSibling)rows.insertBefore(row,row.previousElementSibling);impact()});
+   action(row,'删除',()=>{row.remove();impact()});rows.append(row);
+  }
+  for(const s of word.senses?.length?word.senses:[{meaning_zh:word.meaning_zh}])addRow(s);
+  $('addSense').onclick=()=>addRow({});$('wordTerm').oninput=impact;impact();
+ }
+ async function drafts(){
+  const data=await api('/drafts'),list=$('draftList');list.replaceChildren();
+  for(const d of data.drafts||[]){
+   const path='/drafts/'+d.id,stale=d.baseReleaseId!==state.view.releaseId;
+   const row=node('div',[d.id.slice(0,8),'基准 '+d.baseReleaseId.slice(0,8),new Date(d.updatedAt).toLocaleString(),d.count+' 项',
+    d.state==='open'?(stale?'基准已变化':'编辑中'):d.state==='discarded'?'已放弃':'已发布'].join(' · '));
+   const inspect=async()=>{const draft=await api(path);if(draft.revision!==d.revision)throw Error('草稿已变化，请刷新列表');return draft};
+   action(row,'查看',async()=>{const box=node('pre',JSON.stringify((await inspect()).changes,null,2));box.style.whiteSpace='pre-wrap';$('resolveDraft').replaceChildren(box)});
+   action(row,'导出',async()=>{const a=node('a','');a.href=URL.createObjectURL(new Blob([JSON.stringify(await inspect(),null,2)],{type:'application/json'}));a.download=d.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
+   if(d.state==='open'&&!stale)action(row,'继续编辑',async()=>saved(await inspect()));
+   action(row,'另存合并',()=>copy(d,{}));
+   if(d.state==='open')action(row,'放弃',async()=>{
+    if(!confirm('确认放弃该草稿？仍可导出或另存。'))return;
+    await api(path+'/discard','POST',{revision:d.revision});
+    if(state.draft?.id===d.id){state.draft=null;state.checked=false;localStorage.removeItem('wordcheck.daily.teacherDraft');render()}
+    await drafts();
+   });
+   list.append(row);
+  }
+ }
+ async function copy(d,decisions,save=false){
+  const data=await api('/drafts/'+d.id+'/copy','POST',{revision:d.revision,baseReleaseId:state.view.releaseId,decisions,save});
+  if(data.id){saved(data);await drafts();return}
+  const box=$('resolveDraft');box.replaceChildren(node('p','可合并 '+data.count+' 项，冲突 '+data.conflicts.length+' 项。原草稿保留。'));
+  const resolve=[];
+  for(const c of data.conflicts){
+   const pre=node('pre',JSON.stringify({原始:c.base,草稿:c.mine,最新:c.current},null,2));pre.style.whiteSpace='pre-wrap';
+   const select=node('select',''),manual=node('textarea','');manual.hidden=true;manual.value=JSON.stringify(c.mine,null,2);
+   for(const [v,t] of [['','请选择'],['mine','保留草稿'],['latest','保留最新'],['manual','手动修订 JSON']])select.add(new Option(t,v));
+   select.onchange=()=>{manual.hidden=select.value!=='manual'};box.append(pre,select,manual);
+   resolve.push(()=>{if(!select.value)throw Error('请逐项选择');decisions[c.index]=select.value==='manual'?JSON.parse(manual.value):select.value});
+  }
+  action(box,'确认另存到最新版本',()=>{resolve.forEach(fn=>fn());return copy(d,decisions,true)});
+ }
+ $('newDraft').onclick=async()=>{try{saved(await api('/drafts','POST',{}));await drafts()}catch(e){showError(e)}};
+ $('reloadDrafts').onclick=()=>drafts().catch(showError);
+ $('draftManager').ontoggle=()=>{if($('draftManager').open)drafts().catch(showError)};
  refresh().then(()=>getDraft().catch(showError)).catch(showError);
 })();

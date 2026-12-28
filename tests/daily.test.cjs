@@ -7,6 +7,7 @@ const {resolve}=require('node:path');
 const modulePromise=import(pathToFileURL(resolve(__dirname,'../backend/src/daily.js')));
 function database(){
  const sqlite=new DatabaseSync(':memory:');sqlite.exec(readFileSync(resolve(__dirname,'../backend/migrations/0006_daily_library.sql'),'utf8'));
+ sqlite.exec(readFileSync(resolve(__dirname,'../backend/migrations/0009_draft_archive.sql'),'utf8'));
  const wrap=sql=>({async all(){return {results:sqlite.prepare(sql).all()}},bind(...args){const statement=sqlite.prepare(sql);return {
   async first(){return statement.get(...args)||null},
   async all(){return {results:statement.all(...args)}},
@@ -89,8 +90,28 @@ if(process.env.RECOGNITION_SNAPSHOT)test('59328531 review preview, release, held
   const edit=await api.createDailyDraft(db,owner);
   await assert.rejects(api.saveDailyDraft(db,edit.id,owner,{revision:0,changes:[change]}),/版本不匹配/);
   await assert.rejects(api.previewDailyDraft(db,edit.id,owner,[{kind:'question',action:'upsert',id:holds[0].id,value:holds[0]}]),/修订源义项/);
-  const rollback=await api.restoreDaily(db,releaseId,owner,{baseReleaseId:next.releaseId,note:'rollback',requestId:crypto.randomUUID()});
+  const held=holds[0],word=teacher.words.find(w=>w.id===held.word_id),meaning='修订后的义项';
+  const revise={kind:'word',action:'upsert',id:word.id,value:{...word,senses:word.senses.map(s=>s.id===held.tested_sense_id?{...s,meaning_zh:meaning}:s)}};
+  const confirm={kind:'question',action:'upsert',id:held.id,confirmed:true,value:{...held,options:held.options.map(o=>o.id===held.correct_option_id?{...o,text:meaning}:o)}};
+  await assert.rejects(api.previewDailyDraft(db,edit.id,owner,[confirm]),/修订源义项/);
+  const {id:ignored,...value}=confirm.value;
+  await assert.rejects(api.previewDailyDraft(db,edit.id,owner,[revise,{...confirm,id:undefined,value}]),/修订源义项/);
+  const changes=[confirm,revise];
+  await api.saveDailyDraft(db,edit.id,owner,{revision:0,changes});
+  assert.equal((await api.previewDailyDraft(db,edit.id,owner)).counts.questions,1297);
+  const second=await api.publishDaily(db,edit.id,owner,{revision:1,requestId:crypto.randomUUID(),note:'one hold'});
+  assert.equal((await api.teacherDaily(db)).questions.filter(q=>q.disabled).length,13);
+  assert.equal((await api.publicRelease(db,next.releaseId)).digest,current.digest);
+  const rollback=await api.restoreDaily(db,releaseId,owner,{baseReleaseId:second.releaseId,note:'rollback',requestId:crypto.randomUUID()});
   assert.equal((await api.publicRelease(db,rollback.releaseId)).digest,digest);
+  assert.equal((await api.teacherDaily(db)).reviewBatch.ready,987);
+  const again=await api.createDailyDraft(db,owner);
+  await api.saveDailyDraft(db,again.id,owner,{revision:0,changes:[change]});
+  assert.equal((await api.previewDailyDraft(db,again.id,owner)).counts.questions,1296);
+  for(const version of [releaseId,next.releaseId,second.releaseId,rollback.releaseId]){
+   const r=await api.publicRelease(db,version);
+   console.log('isolated release',version,r.sourceDigest,r.digest,r.recognition.questions.length);
+  }
  }finally{db.close()}
 });
 test('paste checks duplicates, conflict and short phrase; publication and restore preserve history',async()=>{
@@ -276,5 +297,34 @@ test('topic-only merge, publish and rollback preserve links, student history, ID
   const restored=await api.restoreDaily(db,seed.releaseId,owner,{baseReleaseId:next.releaseId,note:'restore',requestId:crypto.randomUUID()});
   assert.equal((await api.publicRelease(db,restored.releaseId)).digest,old.digest);
   assert.deepEqual(history(),snapshot);
+ }finally{db.close()}
+});
+
+test('C01/C02/C04: draft isolation, stale copy, conflicts, reordering and soft discard',async()=>{
+ const api=await modulePromise,db=database(),owner='teacher';
+ try{
+  await api.initializeDaily(db,owner);
+  const view=await api.teacherDaily(db),q=view.questions[0],w=view.words.find(x=>x.id===q.word_id);
+  const a=await api.createDailyDraft(db,owner),b=await api.createDailyDraft(db,owner);
+  const change=senses=>({kind:'word',action:'upsert',id:w.id,value:{...w,senses}});
+  const revised=meaning=>change(w.senses.map(s=>s.id===q.tested_sense_id?{...s,meaning_zh:meaning}:s));
+  assert.equal((await api.previewDailyDraft(db,a.id,owner,[change([...w.senses,{id:'extra',meaning_zh:'补充'}].reverse())])).disabled,0);
+  for(const [draft,value] of [[a,'甲'],[b,'乙']])await api.saveDailyDraft(db,draft.id,owner,{revision:0,changes:[revised(value)]});
+  assert.equal((await api.previewDailyDraft(db,a.id,owner)).disabled,1);
+  await assert.rejects(api.saveDailyDraft(db,a.id,owner,{revision:0,changes:[]}),/已变更/);
+  const unrelated=await api.createDailyDraft(db,owner);
+  const other=view.words.find(o=>o.id!==w.id);
+  await api.saveDailyDraft(db,unrelated.id,owner,{revision:0,changes:[{kind:'word',action:'upsert',id:other.id,value:{...other,meaning_zh:'独立修改'}}]});
+  const head=await api.publishDaily(db,b.id,owner,{revision:1,note:'edit',requestId:crypto.randomUUID()});
+  const input={baseReleaseId:head.releaseId,revision:1,save:true};
+  assert.equal((await api.copyDraft(db,unrelated.id,owner,input)).changes.length,1);
+  assert.equal((await api.copyDraft(db,a.id,owner,input)).conflicts.length,1);
+  const copy=await api.copyDraft(db,a.id,owner,{...input,decisions:{0:'mine'}});
+  assert.notEqual(copy.id,a.id);
+  assert.deepEqual(copy.changes,(await api.getDailyDraft(db,a.id,owner)).changes);
+  assert.deepEqual((await api.listDrafts(db,'other')).drafts,[]);
+  await api.discardDraft(db,a.id,owner,{revision:1});
+  assert.equal((await api.getDailyDraft(db,a.id,owner)).state,'discarded');
+  await assert.rejects(api.saveDailyDraft(db,a.id,owner,{revision:2,changes:[]}));
  }finally{db.close()}
 });

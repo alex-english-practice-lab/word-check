@@ -7,6 +7,7 @@ const holds=new Map(held.map(q=>[q.word_id,q]));
 const fail=message=>{throw new InputError(message,422)};
 const correct=q=>q.options.find(o=>o.id===q.correct_option_id)?.text;
 
+export const originalRelease=batch.source_release;
 export function reviewInfo(releaseId,digest){
  if(releaseId!==batch.source_release||digest!==batch.source_digest)return null;
  return {id:batchId,ready:batch.questions.length-held.length,held:held.map(q=>q.prompt_en)};
@@ -16,7 +17,7 @@ export function checkReviewDraft(changes,base){
  if(!changes.some(c=>c.action==='reviewBatch'))return false;
  const [c]=changes;
  if(changes.length!==1||c.kind!=='question'||c.id!==batchId)fail('请单独使用空草稿导入本次识别题');
- if(!reviewInfo(base.info.id,base.info.digest))fail('复审题库与当前发布版本不匹配，请重新核对');
+ if(!reviewInfo(base.reviewSource||base.info.id,base.info.digest))fail('复审题库与当前发布版本不匹配，请重新核对');
  return true;
 }
 
@@ -48,5 +49,5 @@ export function checkHold(word,q){
  const original=holds.get(q.word_id);
  if(!original)return;
  const sense=word?.senses?.find(s=>s.id===q.tested_sense_id);
- if(!sense||sense.meaning_zh===correct(original)||correct(q)!==sense.meaning_zh)fail('请先修订源义项，并核对正确答案：'+original.prompt_en);
+ if(q.id!==original.id||q.tested_sense_id!==original.tested_sense_id||!sense||sense.meaning_zh.normalize('NFKC').trim()===correct(original).normalize('NFKC').trim()||correct(q)!==sense.meaning_zh)fail('请先修订源义项，并核对正确答案：'+original.prompt_en);
 }
