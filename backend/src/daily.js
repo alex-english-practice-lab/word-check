@@ -1,3 +1,4 @@
+import {reviewInfo,checkReviewDraft,applyReview,checkHold} from './recognition-review.js';
 import {topicIndex,associated,destination} from './daily-topics.js';
 import masterBaseline from '../../data/daily_v3_master.json' with {type:'json'};
 import recognitionBaseline from '../../data/recognition_v3_pilot.json' with {type:'json'};
@@ -102,7 +103,7 @@ export async function teacherDaily(db){
  const current=await currentDaily(db);if(!current.enabled)return current;
  const data=await release(db,current.releaseId),words=data.master.entries,questions=data.recognition.questions;
  const covered=new Set(questions.filter(q=>!q.disabled).map(q=>q.word_id));
- return {...current,topics:data.master.original_sections,topicIndex:topicIndex(words.filter(w=>!w.archived)),words:words.filter(w=>!w.archived),archived:words.filter(w=>w.archived),questions,withoutQuestion:words.filter(w=>!w.archived&&!covered.has(w.id)).length};
+ return {...current,reviewBatch:reviewInfo(current.releaseId,data.info.digest),topics:data.master.original_sections,topicIndex:topicIndex(words.filter(w=>!w.archived)),words:words.filter(w=>!w.archived),archived:words.filter(w=>w.archived),questions,withoutQuestion:words.filter(w=>!w.archived&&!covered.has(w.id)).length};
 }
 export async function createDailyDraft(db,owner){
  const h=await head(db);if(!h)fail('请先初始化 V3 词库',409);
@@ -117,17 +118,23 @@ export async function getDailyDraft(db,id,owner){
 export async function saveDailyDraft(db,id,owner,input){
  const draft=await getDailyDraft(db,id,owner);if(draft.state!=='open'||input?.revision!==draft.revision)fail('草稿已变更，请刷新',409);
  if(!Array.isArray(input.changes)||input.changes.length>2000||new TextEncoder().encode(JSON.stringify(input.changes)).length>900000)fail('草稿超出限制');
- for(const change of input.changes){if(!bodyObject(change)||!['word','question'].includes(change.kind)||!['upsert','archive','restore','disable'].includes(change.action)||!bodyObject(change.value)&&change.action==='upsert')fail('草稿操作无效')}
+ for(const change of input.changes){if(!bodyObject(change)||!['word','question'].includes(change.kind)||!['upsert','archive','restore','disable','reviewBatch'].includes(change.action)||!bodyObject(change.value)&&change.action==='upsert')fail('草稿操作无效')}
  if((await head(db))?.release_id!==draft.baseReleaseId)fail('草稿基准版本已变化，请重新核对',409);
  // Let teachers progressively remove invalid rows from legacy drafts.
  let cursor=0;
  for(const change of draft.changes)if(cursor<input.changes.length&&JSON.stringify(change)===JSON.stringify(input.changes[cursor]))cursor++;
- if(cursor!==input.changes.length||draft.changes.length<=input.changes.length)draftIndex((await release(db,draft.baseReleaseId)).master.entries,input.changes);
+ if(cursor!==input.changes.length||draft.changes.length<=input.changes.length){
+  const base=await release(db,draft.baseReleaseId);
+  if(checkReviewDraft(input.changes,base))applyReview(base);
+  draftIndex(base.master.entries,input.changes);
+ }
  const result=await db.prepare("UPDATE daily_drafts SET changes_json=?,revision=revision+1,updated_at=? WHERE id=? AND owner=? AND revision=? AND state='open' AND base_release_id=(SELECT release_id FROM daily_head WHERE library_id=?)").bind(JSON.stringify(input.changes),now(),id,owner,input.revision,LIBRARY).run();
  if(!result.meta.changes)fail('草稿已变更，请刷新',409);
  return getDailyDraft(db,id,owner);
 }
-function applyChanges(master,recognition,changes){
+function applyChanges(base,changes){
+ if(checkReviewDraft(changes,base))return applyReview(base);
+ const {master,recognition}=base;
  const words=new Map(master.entries.map(x=>[x.id,x])),questions=new Map(recognition.questions.map(x=>[x.id,x]));
  for(const change of changes){
   const {kind,action,id,value}=change,items=kind==='word'?words:questions,prior=id?items.get(id):null;
@@ -148,6 +155,10 @@ function applyChanges(master,recognition,changes){
    }else{
     next.question_type='recognition_single';next.question_version=(prior?.question_version||0)+1;next.review_status='ready_for_pilot';next.disabled=false;
     if(!Array.isArray(next.options)||next.options.length!==4||!next.options.every(o=>o.id&&clean(o.text))||!next.options.some(o=>o.id===next.correct_option_id))fail('题目需要四个选项和正确答案');
+    if(recognition.questions.some(q=>q.word_id===next.word_id&&q.quality_flags?.includes('source_meaning_revision_required'))){
+     checkHold(words.get(next.word_id),next);
+     next.quality_flags=(next.quality_flags||[]).filter(flag=>flag!=='source_meaning_revision_required');
+    }
     next.answer_snapshot={prompt_en:next.prompt_en,correct_answer_text:next.options?.find(o=>o.id===next.correct_option_id)?.text,option_texts:next.options?.map(o=>o.text)};
    }
    items.set(next.id,next);
@@ -166,7 +177,7 @@ export async function previewDailyDraft(db,id,owner,changes=null){
  if((await head(db))?.release_id!==draft.baseReleaseId)fail('草稿基准版本已变化，请重新核对',409);
  draftIndex(base.master.entries,changes??draft.changes);
  for(const [i,c] of (changes??draft.changes).entries())if(c.kind==='word'&&c.action==='upsert'&&!c.id&&!clean(c.value.meaning_zh))fail('第 '+(i+1)+' 项 '+c.value.term_en+' 缺少中文释义，请补充后重新检查');
- const [master,recognition]=applyChanges(base.master,base.recognition,changes??draft.changes);
+ const [master,recognition]=applyChanges(base,changes??draft.changes);
  const counts=validateRelease(master,recognition);
  const old=new Map(base.master.entries.map(w=>[w.id,w])),active=master.entries.filter(w=>!w.archived);
  const added=(field,keyOf)=>active.reduce((n,w)=>n+w[field].filter(x=>!old.get(w.id)?.[field]?.some(y=>keyOf(y)===keyOf(x))).length,0);
@@ -180,7 +191,7 @@ export async function publishDaily(db,id,owner,input){
  const draft=await getDailyDraft(db,id,owner),h=await head(db);
  if(draft.state!=='open'||draft.revision!==input?.revision||draft.baseReleaseId!==h?.release_id)fail('版本已更新，请重新核对',409);
  if(!draft.changes.length)fail('草稿为空');
- const base=await release(db,draft.baseReleaseId),[master,recognition]=applyChanges(base.master,base.recognition,draft.changes);
+ const base=await release(db,draft.baseReleaseId),[master,recognition]=applyChanges(base,draft.changes);
  draftIndex(base.master.entries,draft.changes);
  const candidate=await insertCandidate(db,{master,recognition,parentId:h.release_id,draftId:id,actor:owner,note,requestId});
  const [switched]=await db.batch([db.prepare('UPDATE daily_head SET release_id=?,revision=revision+1 WHERE library_id=? AND release_id=? AND revision=? AND EXISTS (SELECT 1 FROM daily_drafts WHERE id=? AND revision=? AND state=\'open\')').bind(candidate.id,LIBRARY,h.release_id,h.revision,id,draft.revision),db.prepare("UPDATE daily_releases SET state='published' WHERE id=? AND EXISTS (SELECT 1 FROM daily_head WHERE release_id=?)").bind(candidate.id,candidate.id),db.prepare("UPDATE daily_drafts SET state='published' WHERE id=? AND EXISTS (SELECT 1 FROM daily_head WHERE release_id=?)").bind(id,candidate.id)]);
