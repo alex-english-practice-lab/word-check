@@ -24,11 +24,11 @@
     if (state.entries.length) return;
     if (!loadPromise) loadPromise = Promise.all([
       root.WordDailyContent.load({fetchJson,core:C,storage:root.localStorage,apiBase:root.WordCheckStudentConfig?.apiBase}), fetchJson('data/synonyms_v3_questions.json'),fetchJson('data/recognition_v3_pilot.json')
-    ]).then(([{master,recognition,label,releaseId}, synonym,baseline]) => {
+    ]).then(([{master,recognition,label,releaseId,digest}, synonym,baseline]) => {
       if (!Array.isArray(master.entries) || !master.entries.length) throw new Error('日常词汇 V3 主词库为空');
       C.validateQuestions(recognition, C.TYPES.recognition, master);
       C.validateQuestions(synonym, C.TYPES.synonym);
-      state.entries = master.entries; state.recognition = recognition.questions; state.presetRecognition=baseline.questions;state.synonym = synonym.questions;state.releaseId=releaseId;state.releaseLabel=label;
+      state.entries = master.entries; state.recognition = recognition.questions; state.presetRecognition=baseline.questions;state.synonym = synonym.questions;state.releaseId=releaseId;state.releaseLabel=label;state.digest=digest;
       populateCategories();
     }).catch(error => { loadPromise = null; throw error; });
     return loadPromise;
@@ -80,9 +80,9 @@
     text('setupError', !valid ? '请输入 0 或正整数题量。' : available ? '' : (state.entries.length ? '当前范围没有可用题目，请修改条件。' : '词库正在加载…'));
     byId('start').disabled = !valid || available === 0;
     if (document.body.dataset.teacher === 'true') {
-      const reviewOnly = byId('v3ReviewOnly').checked, presetAvailable=(state.mode==='recognition'?state.presetRecognition:state.synonym).filter(question=>!category||question.category===category).length, presetActual=requested===0?presetAvailable:Math.min(requested,presetAvailable),shareable = valid && presetActual > 0 && presetActual <= 100 && !reviewOnly;
+      const reviewOnly = byId('v3ReviewOnly').checked, shareable = valid && actual>0 && actual<=100 && requested<=100 && !reviewOnly && (state.mode!=='recognition'||!!state.releaseId);
       byId('createPreset').disabled = !shareable;
-      byId('presetHelp').textContent = reviewOnly ? '本机错题记录无法放进学生链接，请关闭“仅练本机错题”。' : actual > 100 ? '学生链接最多支持 100 题，请减少题量。' : '链接会保留题型、分类和题量；固定测试保持同一批题目，随机练习每次重新抽题。';
+      byId('presetHelp').textContent = state.mode==='recognition'&&!state.releaseId?'没有可用发布版，暂不能生成四选一链接。':reviewOnly ? '本机错题记录无法放进学生链接，请关闭“仅练本机错题”。' : actual > 100 || requested>100 ? '学生链接最多支持 100 题，请减少题量。' : [state.mode==='recognition'?state.releaseLabel:'同义词',category||'全部分类','可用 '+available+' 题','实际 '+actual+' 题',byId('linkType').value==='random'?'每次随机抽题':'固定题目'].join(' · ');
     }
   }
 
@@ -105,6 +105,10 @@
   function presetLabel(preset) { return preset.m === 'recognition' ? (preset.g || '全部分类') : '近义词词库'; }
   function questionsForPreset(preset) {
     state.mode = preset.m;
+    if(preset.v===8){
+      const pool=P.releasedPool(preset,state.pinned);
+      return preset.q?pool:C.pickQuestions(pool,preset.n,'');
+    }
     const all = preset.m === 'recognition' ? state.presetRecognition : state.synonym, eligible = preset.m === 'recognition' && preset.g ? all.filter(question => question.category === preset.g) : all;
     if (!eligible.length) throw new Error('学生链接指定的题目范围目前不可用。');
     let pool;
@@ -115,13 +119,23 @@
     if (!pool.length || pool.length > 100) throw new Error('学生链接的实际题量需在 1–100 之间。');
     return pool;
   }
-  function buildPreset(kind) {
+  async function buildPreset(kind) {
     updateSetup();
     if (byId('v3ReviewOnly').checked) throw new Error('本机错题记录无法放进学生链接，请关闭“仅练本机错题”。');
     const category = state.mode === 'recognition' ? byId('v3Category').value : '';
-    const sourcePool=state.mode==='recognition'?state.presetRecognition:state.synonym;
+    const sourcePool=currentPool();
     const requested = Number(byId('v3QuestionCount').value), questions = C.pickQuestions(sourcePool, requested, category);
     if (!questions.length || questions.length > 100) throw new Error('学生链接的实际题量需在 1–100 之间。');
+    if(state.mode==='recognition'){
+      if(!state.releaseId||requested>100)throw Error('请选择已发布版本，最多 100 题');
+      const current=await fetchJson(root.WordCheckStudentConfig.apiBase+'/api/daily/current');
+      if(!current.enabled||current.releaseId!==state.releaseId)throw Error('发布版已变更，请刷新并重新核对范围。');
+      if(requested>questions.length&&!root.confirm('仅有 '+questions.length+' 题，按实际题量生成？'))throw Error('已取消生成');
+      const payload={v:8,l:SOURCE_ID,m:'recognition',a:kind,g:category,releaseId:state.releaseId,digest:state.digest,
+        ...(kind==='fixed'?{q:questions.map(q=>q.id)}:{n:questions.length})};
+      P.validate(payload);
+      return {payload,questions:questions.length,label:presetLabel(payload)};
+    }
     const payload = { v: P.DAILY_VERSION, l: SOURCE_ID, lv: VERSION, m: state.mode, a: kind, g: category };
     if (kind === 'fixed') {
       const indexes = new Map(sourcePool.map((question, index) => [question.id, index]));
@@ -131,8 +145,9 @@
     return { payload, questions: questions.length, label: presetLabel(payload) };
   }
   async function startPreset(preset) {
-    if (preset.l !== SOURCE_ID || preset.lv !== VERSION) throw new Error('这份练习使用的日常词汇版本目前不可用。');
-    await ensureLoaded(); renderPreview();
+    if (preset.l !== SOURCE_ID || preset.v!==8 && preset.lv !== VERSION) throw new Error('这份练习使用的日常词汇版本目前不可用。');
+    if(preset.v===8)state.pinned=await root.WordDailyContent.pinned(preset,{fetchJson,core:C,storage:root.localStorage,apiBase:root.WordCheckStudentConfig?.apiBase});
+    else {await ensureLoaded(); renderPreview();}
     const pool = questionsForPreset(preset);
     state.preset = preset;
     document.querySelector(`input[name=v3PracticeMode][value="${preset.m}"]`).checked = true;
@@ -143,7 +158,7 @@
 
   function begin(questions, label) {
     if (!questions.length) { text('setupError', '没有可用题目'); return; }
-    state.queue = C.shuffle(questions).map(question => ({ question, orderedOptions: C.shuffle(question.options) }));
+    state.queue = (state.preset?.v===8&&state.preset.q?questions:C.shuffle(questions)).map(question => ({ question, orderedOptions: C.shuffle(question.options) }));
     state.answers = []; state.index = 0; state.graded = false; state.selected.clear(); state.active = true;
     state.startedAt = new Date().toISOString(); state.attemptId = crypto.randomUUID ? crypto.randomUUID() : 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2);
     state.sourceLabel = label; shell().show('v3Quiz'); renderQuestion();
@@ -191,7 +206,7 @@
   function next() { if (!state.graded) return; if (++state.index >= state.queue.length) finish(); else renderQuestion(); }
   function finish() {
     if (!state.active) return; state.active = false;
-    const attempt = { id: state.attemptId, library_id: state.mode === 'recognition' ? 'daily-common-v3' : 'synonym-core-v3', source: state.preset ? 'assignment' : 'free_practice', release_id: state.mode === 'recognition' && !state.preset ? state.releaseId : null, question_type: practiceType(), started_at: state.startedAt, completed_at: new Date().toISOString(), finished: state.answers.length === state.queue.length, planned_question_ids: state.queue.map(row => row.question.id), answers: state.answers.slice(), ...(root.WordStudentIdentity?.assignmentId?{assignmentId:root.WordStudentIdentity.assignmentId}:{}) };
+    const attempt = { id: state.attemptId, library_id: state.mode === 'recognition' ? 'daily-common-v3' : 'synonym-core-v3', source: state.preset ? 'assignment' : 'free_practice', release_id: state.preset?.releaseId ?? (state.mode === 'recognition' && !state.preset ? state.releaseId : null), question_type: practiceType(), started_at: state.startedAt, completed_at: new Date().toISOString(), finished: state.answers.length === state.queue.length, planned_question_ids: state.queue.map(row => row.question.id), answers: state.answers.slice(), ...(root.WordStudentIdentity?.assignmentId?{assignmentId:root.WordStudentIdentity.assignmentId}:{}) };
     let saved = true; if (attempt.answers.length) {saved = C.saveAttempt(storage(), attempt);if(saved)root.WordCloudSync?.queue()}
     const correct = state.answers.filter(answer => answer.correct).length;
     text('v3ResultTitle', attempt.finished ? '本轮练习完成' : '本轮已结束'); text('v3ResultSummary', `${modeLabel()} · ${state.sourceLabel} · 已作答 ${state.answers.length} / ${state.queue.length} 题`); text('v3CorrectCount', correct); text('v3WrongCount', state.answers.length - correct);
@@ -211,5 +226,6 @@
     else { shell().show('setup'); updateSetup(); }
   }); byId('v3RetryWrong').addEventListener('click', () => begin(C.shuffle(state.lastMisses), '本轮错题重练'));
   root.addEventListener('beforeunload', event => { if (state.active) { event.preventDefault(); event.returnValue = ''; } });
+  byId('linkType')?.addEventListener('change',()=>{if(state.entries.length)updateSetup()});
   root.WordCheckHomeV3 = { SOURCE_ID, VERSION, NAME: '日常词汇 V3', activate, updateSetup, start, buildPreset, startPreset, get active() { return state.active; }, get loaded() { return !!state.entries.length; } };
 })(window);

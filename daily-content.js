@@ -28,5 +28,16 @@
    return fallback('内置 V3（动态词库暂不可用）');
   }
  }
- return {load,verify};
+ async function pinned(p,{fetchJson,core,storage,apiBase}){
+  async function checked(data){
+   if(data?.releaseId!==p.releaseId||data.digest!==p.digest)throw Error();
+   return verify(data,core,globalThis.crypto);
+  }
+  try{return await checked(await fetchJson(apiBase+'/api/daily/releases/'+encodeURIComponent(p.releaseId)))}
+  catch{
+   try{return await checked(JSON.parse(storage?.getItem(key)))}
+   catch{throw Error('指定发布版无法校验，请重试或联系老师。')}
+  }
+ }
+ return {load,verify,pinned};
 });
