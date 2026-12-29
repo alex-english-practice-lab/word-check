@@ -1,3 +1,4 @@
+import {quick} from "./quick.js";
 import {overview} from './overview.js';
 import {receive,cleanParts} from './record-parts.js';
 import {InputError,selectStudent,createStudent,listStudents,updateStudent} from './identity.js';
@@ -22,6 +23,10 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
  try{
   if(!env.DB)throw new InputError('数据库尚未配置',503);
   const path=new URL(request.url).pathname;
+  if(path==="/internal/diagnostic"){
+   if(request.method!=="POST"||origin||env.QUICK_ENABLED!=="1"||!env.QUICK_SECRET||request.headers.get("Authorization")!=="Bearer "+env.QUICK_SECRET)return json({error:"Unavailable"},403);
+   return json(await quick(env.DB,await body(request,16384)));
+  }
   // A same-origin teacher dashboard avoids third-party Access cookies. The
   // Worker checks the same signed Access assertion as the teacher API before
   // serving its HTML, script and stylesheet, even if an Access path is missed.
@@ -151,6 +156,6 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
 }
 export default {
  fetch(request,env,ctx){return handle(request,env,{waitUntil:promise=>ctx.waitUntil(promise)})},
- scheduled(controller,env,ctx){ctx.waitUntil(Promise.allSettled([cleanParts(env.DB),processPendingEmailReports(env),processAssessmentNotifications(env)]).then(results=>{results.forEach((result,index)=>{if(result.status==='rejected')console.error('Email queue processor failed',index)})}))}
+ scheduled(controller,env,ctx){ctx.waitUntil(Promise.allSettled([...(env.QUICK_ENABLED==='1'?[env.DB.prepare('DELETE FROM diagnostic_quick WHERE expires < ?').bind(Date.now()).run()]:[]),cleanParts(env.DB),processPendingEmailReports(env),processAssessmentNotifications(env)]).then(results=>{results.forEach((result,index)=>{if(result.status==='rejected')console.error('Email queue processor failed',index)})}))}
 };
 
