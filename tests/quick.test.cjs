@@ -42,3 +42,33 @@ test('disabled by default and no student access',async()=>{
   assert.equal(r.status,403)
  }
 })
+
+test('QK02 stable options, coverage and stale finish',async()=>{
+ const {candidate,pool}=await import('../backend/src/qk02.js')
+ const {quick,mode,result}=await import('../backend/src/quick.js')
+ assert.equal(pool().length,28)
+ assert.equal(candidate(['reduce'])[1].term,'protect')
+ assert.throws(()=>candidate(['reduce','protect','refuse']))
+ for(let n=0;n<4;n++){
+  const items=candidate([],ids=>ids.slice(4-n).concat(ids.slice(0,4-n)))
+  for(const num of [0,8,16]){
+   const answers=items.map((_,i)=>({option:i<num?n:null}))
+   const r=result('id',{items,answers,end:'now',form:'QK02'})
+   assert.deepEqual([r.correct,r.answered,r.skipped],[num,num,16-num])
+   assert.equal(result('id',{items,answers:items.map(()=>({option:(n+1)%4})),end:'now'}).correct,0)
+  }
+ }
+ const db=fixture(),base={attempt:crypto.randomUUID(),ownerHash:'f'.repeat(64),mode,form:'QK02'}
+ const call=p=>quick(db,{...base,...p})
+ const start=await call({op:'start'})
+ base.assessmentId=start.assessmentId
+ assert.deepEqual(start,await call({op:'resume'}))
+ assert.doesNotMatch(JSON.stringify(start),/correct|ids|why|sourceId/)
+ const p={op:'answer',index:0,option:0,requestId:crypto.randomUUID()}
+ assert.deepEqual(await call(p),await call(p))
+ await assert.rejects(call({op:'finish',index:0}))
+ await call({op:'finish',index:1})
+ assert.equal((await call({op:'result'})).unseen,15)
+ db.prepare('update diagnostic_quick set expires=?').bind(Date.now()).run()
+ await assert.rejects(call({op:'resume'}),e=>e.status===410)
+})
