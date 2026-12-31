@@ -69,3 +69,16 @@ test('G02 concurrent start freezes new and standard sessions through flag change
   assert.doesNotMatch(JSON.stringify(a),/order|correct|strategy|sourceId/)
  }
 })
+
+test('G03 isolated questionnaire contract, enabled service and no student tables',async()=>{
+ const {handle}=await import('../backend/src/index.js'),{mode,form}=await import('../backend/src/quick.js')
+ const db=fixture(),args={attempt:crypto.randomUUID(),mode,form,op:'start',ownerHash:'a'.repeat(64)}
+ const request=()=>new Request('https://local/internal/diagnostic',{method:'POST',headers:{Authorization:'Bearer fixture','Content-Type':'application/json'},body:JSON.stringify(args)})
+ const env={DB:db,QUICK_SECRET:'fixture'}
+ assert.equal((await handle(request(),env)).status,403)
+ const response=await handle(request(),{...env,QUICK_ENABLED:'1'})
+ assert.equal(response.status,200)
+ const state=await response.json()
+ assert.equal(state.question.choices.length,4)
+ assert.doesNotMatch(JSON.stringify(state),/order|correct|strategy|stats|report|sourceId/)
+})

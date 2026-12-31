@@ -62,6 +62,15 @@ test('C01 concurrent disable requires a new decision',async()=>{
  const copy=await api.copyDraft(db,a.id,owner,{...input,save:true,decisions:{0:{mode:'hold',value:{options}}}});
  const next=await api.publishDaily(db,copy.id,owner,{revision:1,note:'keep disabled',requestId:crypto.randomUUID()});
  assert.ok(!(await api.publicRelease(db,next.releaseId)).recognition.questions.some(x=>x.id===q.id));
+ const edit=await api.createDailyDraft(db,owner);
+ const held=(await api.teacherDaily(db)).questions.find(x=>x.id===q.id);
+ assert.equal(held.answer_snapshot.correct_answer_text,'花样滑冰');
+ const shuffled=[...held.options].reverse();
+ await api.saveDailyDraft(db,edit.id,owner,{revision:0,changes:[{kind:'question',id:q.id,action:'upsert',value:{options:shuffled},confirmed:true}]});
+ const enabled=await api.publishDaily(db,edit.id,owner,{revision:1,note:'reviewed',requestId:crypto.randomUUID()});
+ const active=(await api.publicRelease(db,enabled.releaseId)).recognition.questions.find(x=>x.id===q.id);
+ assert.equal(active.answer_snapshot.correct_answer_text,'花样滑冰');
+ assert.equal(core.grade(active,[active.options.find(o=>o.text==='花样滑冰').id]).correct,true);
  }finally{db.close()}
 });
 
@@ -194,5 +203,50 @@ test('102 D F task remains attached on replay and facts reconcile',async()=>{
  await records.updateAssignment(db,job.id,{revoke:true},true);
  assert.equal((await view()).rows.length,1);
  await assert.rejects(save({...payload,id:'expired'}));
+ }finally{db.close()}
+});
+
+test('102 D01 D02 D05 scheduled retries, make-up and practice isolation',async()=>{
+ const {summarize}=await import('../backend/src/overview.js');
+ const dates=['2026-12-21','2026-12-23','2026-12-25'];
+ const tasks=dates.map((d,i)=>({student_id:'s',assignment_id:'a',task_id:'t'+i,task_day:d,deadline:d+'T23:59:59Z',type:'recognition_single'}));
+ const submit=(id,i,when=i)=>({...tasks[i],kind:'daily',record_id:id,updated_at:dates[i]+'T20:00:00Z',received:dates[when]+'T20:00:00Z',
+  payload:{finished:true,planned_question_ids:['one'],question_type:'recognition_single',answers:[{question_id:'one',correct:true}]}});
+ const records=[submit('m',0),submit('redo',0),submit('f',2)];
+ const view=()=>summarize(records,dates[0],dates[2],'',{},tasks).rows;
+ assert.equal(view().length,3);assert.equal(view().filter(r=>r.firstComplete).length,2);
+ assert.equal(view().find(r=>r.taskId==='t1').due,'逾期未完成');
+ records.push(submit('late',1,2));
+ assert.equal(view().find(r=>r.taskId==='t1').due,'已补交');
+ assert.equal(view().filter(r=>r.due==='按时完成').length,2);
+ tasks.push({...tasks[2],task_id:'extra',assignment_id:'b'});
+ records.push({...submit('free',2),task_id:null,student_id:'other',assignment_id:null});
+ assert.equal(view().filter(r=>r.taskId).length,4);
+ assert.equal(new Set(view().filter(r=>r.taskId).map(r=>r.studentId)).size,1);
+});
+test('102 C03 C04 next-day corrections and unknown topic denominators',async()=>{
+ const {summarize}=await import('../backend/src/overview.js');
+ const p={question_type:'recognition_single',planned_question_ids:['x','y'],topics:{x:'A',y:'B'},answers:[{question_id:'x',correct:false}],finished:false};
+ const r={student_id:'s',record_id:'a',kind:'daily',updated_at:'2026-01-12T21:00:00Z',payload:p};
+ const retry={...r,record_id:'b',updated_at:'2026-01-13T21:00:00Z',payload:{attempt_type:'retry_wrong',root_attempt_id:'a',answers:[{question_id:'x',correct:true}]}};
+ const view=(topic,to='2026-01-12')=>summarize([r,retry],'2026-01-12',to,topic).rows[0];
+ assert.equal(view('B').first.answered,0);assert.equal(view('B').first.planned,1);
+ assert.equal(view('A').corrected,0);assert.equal(view('A').status,'提前结束');
+ assert.equal(view('A','2026-01-13').corrected,1);
+ delete p.planned_question_ids;delete p.topics;
+ assert.equal(view('未分类').first.planned,null);
+});
+test('102 B02 archive after successive edits retains last content',async()=>{
+ const {api,db,release}=await setup();
+ try{
+ const word=release.master.entries[0],d=await api.createDailyDraft(db,owner);
+ const change={kind:'word',id:word.id};
+ const changes=[...['first','last'].map(meaning_zh=>({...change,action:'upsert',value:{meaning_zh}})),{...change,action:'archive'}];
+ await api.saveDailyDraft(db,d.id,owner,{revision:0,changes});
+ const copied=await api.copyDraft(db,d.id,owner,{revision:1,save:true,baseReleaseId:release.releaseId});
+ await api.publishDaily(db,copied.id,owner,{revision:1,note:'archive',requestId:crypto.randomUUID()});
+ const view=await api.teacherDaily(db);
+ assert.equal(view.archived.find(x=>x.id===word.id).meaning_zh,'last');
+ assert.ok(!view.questions.some(q=>q.word_id===word.id&&!q.disabled));
  }finally{db.close()}
 });

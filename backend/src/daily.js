@@ -137,15 +137,31 @@ function reviewKey(releaseId,q,word){
  const sense=word?.senses?.find(s=>s.id===q.tested_sense_id);
  return JSON.stringify([releaseId,q.id,q.word_id,q.prompt_en,q.tested_sense_id,word?.term_en,sense?.meaning_zh,q.options?.map(o=>[o.id,o.text]),q.correct_option_id]);
 }
-function bindReviews(base,changes){
+const newId=kind=>(kind==='word'?'w_':kind==='sense'?'s_':'r_')+uuid().replaceAll('-','').slice(0,14);
+function allocate(changes){
+ for(const c of changes)if(c.action==='upsert'){
+  if(!c.id){
+   c.localId??=newId(c.kind);
+   if(!/^[wr]_[a-f0-9]{14}$/.test(c.localId)||c.localId[0]!==(c.kind==='word'?'w':'r'))fail('草稿编号无效');
+  }
+  if(c.kind==='word'){
+   if(!c.id&&!c.value.senses&&c.value.meaning_zh)c.value.senses=[{meaning_zh:c.value.meaning_zh}];
+   if(Array.isArray(c.value.senses))for(const s of c.value.senses)if(!s.id)s.id=newId('sense');
+  }
+ }
+}
+function bindReviews(base,changes,revision){
+ allocate(changes);
+ const staged=new Map(base.recognition.questions.map(q=>[q.id,q]));
  const words=new Map(base.master.entries.map(w=>[w.id,w]));
- for(const c of changes)if(c.kind==='word'&&c.id&&c.value)words.set(c.id,{...words.get(c.id),...c.value});
+ for(const c of changes)if(c.kind==='word'&&c.value)words.set(c.id||c.localId,{...words.get(c.id),...c.value});
  for(const c of changes)if(c.kind==='question'&&c.confirmed&&c.id&&c.action==='upsert'&&!c.keepDisabled){
-  const q={...base.recognition.questions.find(q=>q.id===c.id),...c.value,id:c.id};
+  const q={...staged.get(c.id),...c.value,id:c.id};
+  staged.set(c.id,q);
   const signature=reviewKey(base.info.id,q,words.get(q.word_id));
   if(c.reviewedAgainst&&c.reviewedAgainst!==signature){
    c.keepDisabled=true;c.confirmed=false;delete c.reviewedAgainst;
-  }else c.reviewedAgainst=signature;
+  }else {c.reviewedAgainst=signature;c.reviewRevision=revision}
  }
 }
 export async function saveDailyDraft(db,id,owner,input){
@@ -156,11 +172,11 @@ export async function saveDailyDraft(db,id,owner,input){
  // Let teachers progressively remove invalid rows from legacy drafts.
  let cursor=0;
  for(const change of draft.changes)if(cursor<input.changes.length&&JSON.stringify(change)===JSON.stringify(input.changes[cursor]))cursor++;
- if(cursor!==input.changes.length||draft.changes.length<=input.changes.length){
+ if(cursor!==input.changes.length||draft.changes.length<=input.changes.length||input.changes.some(c=>c.reviewedAgainst)){
   const base=await release(db,draft.baseReleaseId);
   if(checkReviewDraft(input.changes,base))applyReview(base);
   draftIndex(base.master.entries,input.changes);
-  bindReviews(base,input.changes);
+  bindReviews(base,input.changes,draft.revision+1);
  }
  const result=await db.prepare("UPDATE daily_drafts SET changes_json=?,revision=revision+1,updated_at=? WHERE id=? AND owner=? AND revision=? AND state='open' AND base_release_id=(SELECT release_id FROM daily_head WHERE library_id=?)").bind(JSON.stringify(input.changes),now(),id,owner,input.revision,LIBRARY).run();
  if(!result.meta.changes)fail('草稿已变更，请刷新',409);
@@ -175,7 +191,8 @@ function applyChanges(base,changes){
   if(action==='upsert'){
    if(id&&!prior)fail('找不到原条目：'+id);
    if(!id&&value.id)fail('新增条目不能指定 ID');
-   const next={...prior,...value,id:id||(''+(kind==='word'?'w_':'r_')+uuid().replaceAll('-','').slice(0,14))};
+   const next={...prior,...value,id:id||change.localId||newId(kind)};
+   if(!id&&items.has(next.id))fail('草稿编号重复');
    if(kind==='word'){
     next.term_en=limit(next.term_en,120,'英文');next.meaning_zh=limit(next.meaning_zh,300,'中文');
     next.sections=Array.isArray(next.sections)?next.sections.map(x=>limit(x,120,'分类')):[];
@@ -191,17 +208,17 @@ function applyChanges(base,changes){
     if(change.reviewedAgainst&&change.reviewedAgainst!==reviewKey(base.info.id,next,words.get(next.word_id)))fail('题目或义项已变化，请重新复核');
     if(!change.keepDisabled&&key(next.prompt_en)!==key(words.get(next.word_id)?.term_en))fail('请核对题干与词条');
     next.question_type='recognition_single';next.question_version=(prior?.question_version||0)+1;next.review_status='ready_for_pilot';next.disabled=false;
-    if(!Array.isArray(next.options)||next.options.length!==4||new Set(next.options.map(o=>o?.id)).size!==4||new Set(next.options.map(o=>key(o?.text))).size!==4||!next.options.every(o=>typeof o.id==='string'&&clean(o.id)&&typeof o.text==='string'&&clean(o.text))||!next.options.some(o=>o.id===next.correct_option_id))fail('题目需要四个选项和正确答案');
+    if(!Array.isArray(next.options)||next.options.length!==4||new Set(next.options.map(o=>o?.id)).size!==4||new Set(next.options.map(o=>key(o?.text))).size!==4||!next.options.every(o=>o&&typeof o.id==='string'&&clean(o.id)&&typeof o.text==='string'&&clean(o.text))||(!(change.keepDisabled&&!next.correct_option_id)&&!next.options.some(o=>o.id===next.correct_option_id)))fail('题目需要四个选项和正确答案');
     if(!change.keepDisabled&&recognition.questions.some(q=>q.word_id===next.word_id&&q.quality_flags?.includes('source_meaning_revision_required'))){
      checkHold(words.get(next.word_id),next);
      next.quality_flags=(next.quality_flags||[]).filter(flag=>flag!=='source_meaning_revision_required');
     }
     if(change.keepDisabled){
      if(!prior)fail('停用编辑仅支持已有题');
-     next.disabled=true;next.review_status='needs_review';next.quality_flags=prior.quality_flags||[];
+     next.disabled=true;next.review_status='needs_review';next.correct_option_id||=null;next.quality_flags=prior.quality_flags||[];
     }else if(prior&&change.confirmed!==true)fail('请明确复核题干、答案及干扰项');
     if(!words.get(next.word_id)?.senses.some(s=>s.id===next.tested_sense_id))fail('请核对题目义项');
-    next.answer_snapshot={prompt_en:next.prompt_en,correct_answer_text:next.options?.find(o=>o.id===next.correct_option_id)?.text,option_texts:next.options?.map(o=>o.text)};
+    next.answer_snapshot={prompt_en:next.prompt_en,correct_answer_text:next.options?.find(o=>o.id===next.correct_option_id)?.text??null,option_texts:next.options?.map(o=>o.text)};
    }
    items.set(next.id,next);
   }else{
@@ -242,6 +259,7 @@ export async function publishDaily(db,id,owner,input){
  const draft=await getDailyDraft(db,id,owner),h=await head(db);
  if(draft.state!=='open'||draft.revision!==input?.revision||draft.baseReleaseId!==h?.release_id)fail('版本已更新，请重新核对',409);
  if(!draft.changes.length)fail('草稿为空');
+ for(const c of draft.changes)if(c.reviewedAgainst&&c.reviewRevision!==undefined&&c.reviewRevision!==draft.revision)fail('草稿修订已变化，请重新复核');
  const base=await release(db,draft.baseReleaseId),[master,recognition]=applyChanges(base,draft.changes);
  draftIndex(base.master.entries,draft.changes);
  const candidate=await insertCandidate(db,{master,recognition,parentId:h.release_id,draftId:id,actor:owner,note,requestId});
@@ -273,7 +291,7 @@ function draftIndex(entries,changes){
  const byId=new Map(entries.map(w=>[w.id,w])),added=[];
  for(const [index,c] of changes.entries()){
   if(c.kind!=='word')continue;
-  const word={...byId.get(c.id),...c.value,id:c.id,archived:c.action==='archive',index};
+  const word={...byId.get(c.id),...c.value,id:c.id,archived:c.action==='archive'||!!c.keepArchived,index};
   if(c.id)byId.set(c.id,word);else added.push(word);
  }
  const terms=new Map();
@@ -376,11 +394,12 @@ export async function copyDraft(db,id,owner,input){
   const question=c.kind==='question',word=r=>r.master.entries.find(w=>w.id===(mine.word_id||base?.word_id));
   const oldWord=question&&word(old),newWord=question&&word(latest);
   const dependency=w=>w&&[w.archived||false,w.term_en,w.senses.find(s=>s.id===mine.tested_sense_id)];
-  const risk=c.action==='upsert'&&(c.keepArchived||c.keepDisabled||question?!!current&&(
+  const risk=c.action==='upsert'&&(question?!!current&&(
    (current.disabled&&draft.baseReleaseId!==h.release_id&&!c.keepDisabled)||
    !!base?.disabled!==!!current.disabled||!!current.disabled&&!c.keepDisabled||
    !equal(dependency(oldWord),dependency(newWord))||base?.tested_sense_id!==current.tested_sense_id||
-   base?.prompt_en!==current.prompt_en||base?.correct_option_id!==current.correct_option_id):
+   base?.prompt_en!==current.prompt_en||base?.correct_option_id!==current.correct_option_id||
+   correctText(base)!==correctText(current)||(!c.keepDisabled&&c.confirmed===true)):
    !!current?.archived||!!base?.archived!==!!current?.archived);
   if(!risk&&(equal(content(mine),content(current))||c.action==='disable'&&current?.disabled||c.action==='archive'&&current?.archived))continue;
   if(!c.id&&current&&c.kind==='word'&&key(current.meaning_zh)===key(mine.meaning_zh)&&
@@ -390,7 +409,7 @@ export async function copyDraft(db,id,owner,input){
   }
   if(!risk&&base&&current&&c.action==='upsert'&&!!base.archived===!!current.archived){
    const edited=Object.keys(c.value).filter(k=>!equal(base[k],mine[k]));
-   if((!question||equal(base.options,current.options))&&edited.every(k=>equal(base[k],current[k])||equal(mine[k],current[k]))){
+   if(!c.keepArchived&&!c.keepDisabled&&(!question||equal(base.options,current.options))&&edited.every(k=>equal(base[k],current[k])||equal(mine[k],current[k]))){
     const value={...current};for(const k of edited)value[k]=mine[k];
     if(!equal(value,current)){const merged={...c,value};delete merged.reviewedAgainst;changes.push(merged)}
     continue;
@@ -401,6 +420,7 @@ export async function copyDraft(db,id,owner,input){
   if(choice===undefined){conflicts.push({index,kind:c.kind,reason,base:base||null,mine,current:current||null,word:newWord||null});continue}
   used.add(String(index));
   if(choice==='latest')continue;
+  if(!c.id&&current)fail('新增条目与新版同名，请保留新版并单独核对');
   if(!current&&c.id)fail('原项已删除，请保留新版并单独重新添加');
   if(choice==='mine'&&!risk&&!question&&c.id){changes.push({...c,...(current?{id:current.id}:{})});continue}
   if(!bodyObject(choice)||!bodyObject(choice.value))fail('请逐项核对冲突');
@@ -424,7 +444,7 @@ export async function copyDraft(db,id,owner,input){
  if(conflicts.length||!input.save)return {conflicts,count:changes.length};
  const fresh=await getDailyDraft(db,id,owner);
  if(fresh.revision!==draft.revision||fresh.state!==draft.state)fail('草稿已变更',409);
- bindReviews(latest,changes);
+ bindReviews(latest,changes,1);
  if(new TextEncoder().encode(JSON.stringify(changes)).length>900000)fail('草稿超出限制');
  draftIndex(latest.master.entries,changes);
  validateRelease(...applyChanges(latest,changes));

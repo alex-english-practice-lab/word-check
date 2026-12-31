@@ -38,6 +38,17 @@ fs.mkdirSync(out,{recursive:true});
   return r.fulfill({json:{}});
  });
  await page.goto('https://teacher.test/teacher/daily.html');
+ await page.evaluate(()=>{for(const d of document.querySelectorAll('details'))if(d.querySelector('#questionList'))d.open=true});
+ await page.locator('#questionList button').first().click();
+ assert.equal(await page.inputValue('#correctChoice'),q.correct_option_id);
+ await page.getByText('下移',{exact:true}).nth(2).click();
+ assert.equal(await page.inputValue('#correctChoice'),q.correct_option_id);
+ for(let n=0;n<4;n++){
+  await page.click('#tryQuestion');await page.locator('#questionPreview button').filter({hasText:'花样滑冰'}).click();
+  assert.equal(await page.locator('#questionPreview span').innerText(),'正确');
+ }
+ await page.locator('.distractor').last().fill('修改正确文本');
+ assert.equal(await page.inputValue('#correctChoice'),'');
  await page.locator('#draftManager summary').click();await page.getByText('另存合并',{exact:true}).click();
  await page.locator('#resolveDraft fieldset').waitFor();
  await page.locator('#resolveDraft').getByText('取消',{exact:true}).click();assert.equal(saved,undefined);
@@ -59,7 +70,7 @@ fs.mkdirSync(out,{recursive:true});
  assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
  await page.locator('#received').evaluate(n=>n.scrollIntoView());
  await page.screenshot({path:path.join(out,'received-'+width+'.png')});
- await page.selectOption('#overviewStatus','待纠错');await page.waitForFunction(()=>document.querySelectorAll('#overviewRows button').length===1);
+ await page.selectOption('#overviewStatus','待纠错');await page.waitForFunction(()=>document.querySelectorAll('#overviewRows button').length===2);
  await page.selectOption('#overviewStatus','');await page.selectOption('#overviewStudent','a');
  await page.locator('#trends').filter({hasText:'完成 100%'}).waitFor();
  await page.locator('#received').evaluate(n=>n.scrollIntoView());

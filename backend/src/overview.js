@@ -7,7 +7,7 @@ const valid=t=>typeof t==='string'&&Number.isFinite(Date.parse(t));
 const qid=a=>a.question_id??a.questionId;
 const skipped=a=>a.skipped||a.response?.skipped;
 const right=a=>!skipped(a)&&!!(a.result?.isCorrect??a.correct);
-const topicOf=(p,id)=>p.topics?.[id]||'未分类';
+const topicOf=(p,id)=>typeof p.topics?.[id]==='string'&&p.topics[id]||'未分类';
 const dateOf=row=>row.task_day||day([row.payload.started_at,row.payload.attempt?.startedAt,row.payload.session?.startedAt,row.updated_at].find(valid));
 function project(row,topic){
  const p=row.payload,plan=p.planned_question_ids||p.attempt?.questions?.map(q=>q.id)||p.pack?.wordIds;
@@ -46,7 +46,7 @@ export function summarize(records,from,to,topic='',filters={},tasks=[]){
   const date=row.local_day||dateOf(row),type=row.kind==='daily'?p.question_type||'daily':row.kind;
   if(date<from||date>to||filters.type&&filters.type!==type)continue;
   const part=row.parts?row.parts.find(o=>o.topic===topic):project(row,topic);
-  if(!part)continue;
+  if(!part||!part.item)continue;
   const {item,answers,topics}=part,g=group(row,date,type);
   if(row.task_id&&!g.task)g.task=tasks.find(t=>t.task_id===row.task_id&&t.type===type);
   g.tries.push(item);g.records.push({id:item.id,kind:row.kind});
@@ -55,7 +55,7 @@ export function summarize(records,from,to,topic='',filters={},tasks=[]){
   for(const a of answers){
    if(right(a))continue;
    const id=qid(a),k=JSON.stringify([row.student_id,type,p.release_id,id,a.question_version,a.sense_id]);
-   misses.set(id,{k,word:a.prompt||id,topic:topicOf(p,id),skip:!!skipped(a),time:item.time,result:null});
+   misses.set(id,{k,word:a.prompt||id,topic:topicOf(p,id),skip:!!skipped(a),time:item.time,result:null,refs:[{kind:row.kind,id:item.id}]});
   }
   if(row.kind==='daily')roots.set(row.student_id+':'+item.id,{g,misses});
   g.roots.push(misses);
@@ -66,7 +66,7 @@ export function summarize(records,from,to,topic='',filters={},tasks=[]){
   const root=roots.get(row.student_id+':'+p.root_attempt_id);
   if(!root||root.g.assignment!==row.assignment_id)continue;
   let related=false;
-  for(const a of p.answers)if(root.misses.has(qid(a))){root.misses.get(qid(a)).result=right(a);related=true}
+  for(const a of p.answers)if(root.misses.has(qid(a))){const m=root.misses.get(qid(a));m.result=right(a);m.refs.push({kind:row.kind,id:row.record_id});related=true}
   if(related)root.g.records.push({id:row.record_id,kind:row.kind});
  }
  for(const g of groups.values()){
@@ -81,8 +81,8 @@ export function summarize(records,from,to,topic='',filters={},tasks=[]){
   rows.push({student,studentId,date,assignment,type,topics:[...g.topics],first,firstComplete:full,latestComplete:complete.at(-1),attempts:g.tries.length,last:latest?.time,
    status,missed,covered:results.filter(x=>x.result!==null).length,corrected,records:g.records,deadline,due,taskId:g.task?.task_id});
   for(const m of results)if(!m.skip){
-   if(!mistakes.has(m.k))mistakes.set(m.k,{student,studentId,type,word:m.word,topic:m.topic,count:0,pending:0,identity:m.k});
-   const x=mistakes.get(m.k);x.count++;x.last=m.time;if(!m.result)x.pending++;
+   if(!mistakes.has(m.k))mistakes.set(m.k,{student,studentId,type,word:m.word,topic:m.topic,count:0,pending:0,identity:m.k,id:JSON.parse(m.k)[3],refs:[]});
+   const x=mistakes.get(m.k);x.refs.push(...m.refs);x.count++;x.last=m.time;if(!m.result)x.pending++;
   }
  }
  const words=[...mistakes.values()].sort((a,b)=>b.count-a.count);
@@ -91,6 +91,13 @@ export function summarize(records,from,to,topic='',filters={},tasks=[]){
 async function raw(db,row){
  await expandRecord(db,row.student_id,row);
  row.payload=JSON.parse(row.payload_json);delete row.payload_json;
+ const p=row.payload;
+ if(row.kind==='daily'&&p.release_id&&Array.isArray(p.planned_question_ids)&&p.planned_question_ids.some(id=>!p.topics?.[id])){
+  const mapped=(await db.prepare(`SELECT id,json_extract(payload_json,'$.category') AS topic FROM daily_items
+   WHERE release_id=? AND kind='question' AND id IN (SELECT value FROM json_each(?))`)
+   .bind(p.release_id,JSON.stringify(p.planned_question_ids)).all()).results;
+  p.topics={...Object.fromEntries(mapped.map(r=>[r.id,r.topic])),...p.topics};
+ }
  return row;
 }
 export async function detail(db,q){
@@ -98,7 +105,12 @@ export async function detail(db,q){
  const row=await db.prepare('SELECT * FROM student_records WHERE student_id=? AND kind=? AND record_id=?').bind(student,kind,id).first();
  if(!row)throw new InputError('记录不存在',404);
  const {payload}=await raw(db,row);
- if(topic&&payload.answers)payload.answers=payload.answers.filter(a=>topicOf(payload,qid(a))===topic);
+ const question=q.get('question');
+ if(topic&&payload.attempt_type==='retry_wrong'){
+  const parent=await db.prepare("SELECT * FROM student_records WHERE student_id=? AND kind='daily' AND record_id=?").bind(student,payload.root_attempt_id).first();
+  if(parent)payload.topics=(await raw(db,parent)).payload.topics;
+ }
+ if(payload.answers)payload.answers=payload.answers.filter(a=>(!question||qid(a)===question)&&(!topic||topicOf(payload,qid(a))===topic));
  return {payload,id,kind,updatedAt:row.updated_at,assignmentId:row.assignment_id};
 }
 export async function overview(db,q,env={}){
@@ -117,7 +129,7 @@ export async function overview(db,q,env={}){
   coverage=await db.prepare('SELECT MAX(built) AS updated, (SELECT MIN(local_day) FROM report_facts WHERE root IS NULL) AS earliest FROM report_facts').bind().first();
   await readFacts(db,from,to,student,assignment,records);
  }else for(;;){
-  const rows=(await db.prepare('SELECT r.rowid AS cursor,r.*,s.display_name'+(scheduled?',COALESCE(p.received,f.received) AS received':'')+' FROM student_records r '+(scheduled?'LEFT JOIN report_pending p ON p.rid=r.rowid LEFT JOIN report_facts f ON f.rid=r.rowid ':'')+'JOIN students s ON s.id=r.student_id WHERE r.rowid>? AND (? IS NULL OR r.student_id=?) AND (? IS NULL OR r.assignment_id=?) ORDER BY r.rowid LIMIT 50').bind(cursor,student,student,assignment,assignment).all()).results;
+  const rows=(await db.prepare('SELECT r.rowid AS cursor,r.*,s.display_name'+(scheduled?',COALESCE(p.received,f.received) AS received,h.task_day':'')+' FROM student_records r '+(scheduled?'LEFT JOIN report_pending p ON p.rid=r.rowid LEFT JOIN report_facts f ON f.rid=r.rowid LEFT JOIN homework h ON h.task_id=r.task_id ':'')+'JOIN students s ON s.id=r.student_id WHERE r.rowid>? AND (? IS NULL OR r.student_id=?) AND (? IS NULL OR r.assignment_id=?) ORDER BY r.rowid LIMIT 50').bind(cursor,student,student,assignment,assignment).all()).results;
   for(const row of rows){records.push(await raw(db,row));cursor=row.cursor}
   if(rows.length<50)break;
  }

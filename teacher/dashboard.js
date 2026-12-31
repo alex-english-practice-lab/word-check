@@ -121,7 +121,7 @@ function score(row){
  if(row.type==='check')return '已答 '+first.answered+'/'+first.planned+' · 独立答对 '+(first.spelling.correct||0)+' · 提示后 '+((first.spelling.letter_assisted||0)+(first.spelling.assisted||0))+' · 检查后 '+(first.spelling.checked||0)+' · 错 '+(first.spelling.wrong||0);
  return '首次已答 '+first.answered+'/'+first.planned+' · 正确 '+first.correct+' · 跳过 '+first.skipped+' · 未答 '+first.unanswered+' · 首次完整 '+(full?.planned?full.correct+'/'+full.planned+'（'+Math.round(100*full.correct/full.planned)+'%）':'—');
 }
-function totals(data){
+function totals(data,run){
  const rows=data.rows.filter(r=>r.taskId);
  const box=$('totals'),trends=$('trends');box.replaceChildren();trends.replaceChildren();
  $('scopeTitle').textContent=data.pending?'正在回填 · 暂不统计缺交':rows.length?'指定作业与练习':'已收到的记录';
@@ -152,7 +152,22 @@ function totals(data){
  for(const [key,label] of [['count','错误次数'],['last','最近错误'],['pending','未纠正'],['topic','Topic']])sort.add(new Option(label,key));
  sort.onchange=()=>{
   const sorted=[...(data.words||[])].sort((a,b)=>sort.value==='last'?b.last.localeCompare(a.last):sort.value==='topic'?String(a.topic).localeCompare(b.topic):b[sort.value]-a[sort.value]);
-  list.replaceChildren(...sorted.slice(0,100).map(w=>el('p',w.word+' · '+w.topic+' · 错 '+w.count+' · 未纠正 '+w.pending+' · '+date(w.last))));
+  list.replaceChildren(...sorted.slice(0,100).map(w=>{
+   const panel=el('details');panel.append(el('summary',w.word+' · '+w.topic+' · 错 '+w.count+' · 未纠正 '+w.pending+' · '+date(w.last)));
+   panel.ontoggle=async()=>{
+    if(!panel.open||panel.dataset.loaded)return;
+    panel.dataset.loaded='true';
+    try{
+     for(const ref of w.refs||[]){
+      const args=new URLSearchParams({...ref,student:w.studentId,question:w.id});
+      const record=await get('/api/teacher/overview/detail?'+args);
+      if(run!==overviewEpoch)return;
+      panel.append(render(record));
+     }
+    }catch(e){panel.append(el('p',e.message))}
+   };
+   return panel;
+  }));
  };
  const detail=el('details');detail.append(el('summary','待加强词 · '+(data.words?.length||0)+' 项（显示前 100）'),sort,list);trends.append(detail);sort.onchange();
 }
@@ -164,7 +179,7 @@ async function refreshOverview(){
  try{
   const data=await get('/api/teacher/overview?'+q);
   if(run!==overviewEpoch)return;
-  const rows=data.rows;totals(data);
+  const rows=data.rows;totals(data,run);
   if(data.pending)setTimeout(()=>{if(run===overviewEpoch)refreshOverview()},1500);
   $('exportScope').disabled=!!data.pending;
   $('exportScope').onclick=()=>{
@@ -191,7 +206,13 @@ async function refreshOverview(){
      }
     }catch(e){panel.append(el('p',e.message))}
    };
+   if(row.firstComplete?.received&&row.missed)b.append(el('span','完成 '+date(row.firstComplete.time)+' · 收到 '+date(row.firstComplete.received)));
    if(!row.taskId)b.prepend(el('small',row.assignment?'非应交 / 待核对':'自主练习'));
+   if(!$('overviewStudent').value){
+    const person=el('button','查看 '+row.student+' 的趋势');person.type='button';
+    person.onclick=()=>{$('overviewStudent').value=row.studentId;$('overviewStudent').onchange()};
+    parent.append(person);
+   }
    parent.append(b,panel);
   }
   $('repeatWords').textContent=data.repeated.length?'本期间重复出错 · '+data.repeated.map(m=>m.student+' '+m.word+' ×'+m.count).join('、'):'';

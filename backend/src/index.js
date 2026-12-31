@@ -31,7 +31,7 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
   // A same-origin teacher dashboard avoids third-party Access cookies. The
   // Worker checks the same signed Access assertion as the teacher API before
   // serving its HTML, script and stylesheet, even if an Access path is missed.
-  if(['/teacher','/teacher/','/teacher/dashboard','/teacher/dashboard.html','/teacher/dashboard.js','/teacher/dashboard.css','/teacher/assessments.js','/teacher/daily','/teacher/daily.html','/teacher/daily.js','/teacher/import.js','/teacher/setup','/teacher/setup.html'].includes(path)||path.startsWith('/teacher/setup-assets/')){
+  if(['/schedule-ui.js','/teacher','/teacher/','/teacher/dashboard','/teacher/dashboard.html','/teacher/dashboard.js','/teacher/dashboard.css','/teacher/assessments.js','/teacher/daily','/teacher/daily.html','/teacher/daily.js','/teacher/import.js','/teacher/setup','/teacher/setup.html'].includes(path)||path.startsWith('/teacher/setup-assets/')){
    await requireTeacher(request,env,fetcher);
    if(!env.ASSETS)throw new InputError('教师页面尚未配置',503);
    if(['/teacher','/teacher/'].includes(path))return Response.redirect(new URL('/teacher/dashboard',request.url),302);
@@ -123,6 +123,7 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
    if(dailyRestore&&request.method==='POST')return json(await restoreDaily(env.DB,dailyRestore[1],teacher.email,await body(request)),200,cors);
    const dailyDraft=/^\/api\/teacher\/daily\/drafts\/([0-9a-f-]{36})(?:\/(preview|publish|merge|copy|discard))?$/i.exec(path);
    if(dailyDraft){
+    if(dailyDraft[2]==='copy'&&env.DRAFT_COPY==='off')throw new InputError('另存暂停，请先导出',503);
     if(dailyDraft[2]==='copy'&&request.method==='POST')return json(await copyDraft(env.DB,dailyDraft[1],teacher.email,await body(request,950000)),200,cors);
     if(dailyDraft[2]==='discard'&&request.method==='POST')return json(await discardDraft(env.DB,dailyDraft[1],teacher.email,await body(request)),200,cors);
     if(!dailyDraft[2]&&request.method==='GET')return json(await getDailyDraft(env.DB,dailyDraft[1],teacher.email),200,cors);
