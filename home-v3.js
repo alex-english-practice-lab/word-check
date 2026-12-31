@@ -208,6 +208,7 @@
   function finish() {
     if (!state.active) return; state.active = false;
     const attempt = { ...state.retry, id: state.attemptId, library_id: state.mode === 'recognition' ? 'daily-common-v3' : 'synonym-core-v3', source: state.preset ? 'assignment' : 'free_practice', release_id: state.preset?.releaseId ?? (state.mode === 'recognition' && !state.preset ? state.releaseId : null), question_type: practiceType(), started_at: state.startedAt, completed_at: new Date().toISOString(), finished: state.answers.length === state.queue.length, planned_question_ids: state.queue.map(row => row.question.id), answers: state.answers.slice(), ...(root.WordStudentIdentity?.assignmentId?{assignmentId:root.WordStudentIdentity.assignmentId}:{}) };
+    if(window.WordStudentIdentity?.taskId)attempt.taskId=window.WordStudentIdentity.taskId;
     attempt.topics=Object.fromEntries(state.queue.map(({question:q})=>[q.id,q.category||'未分类']));
     state.lastAttempt=attempt;
     let saved = true; if (attempt.answers.length) {saved = C.saveAttempt(storage(), attempt);if(saved)root.WordCloudSync?.queue()}

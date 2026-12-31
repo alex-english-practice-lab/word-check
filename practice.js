@@ -163,6 +163,7 @@
       completed_at: new Date().toISOString(), finished: state.answers.length === state.queue.length,
       planned_question_ids: state.queue.map(x => x.question.id),
       answers: state.answers.slice() };
+    if(window.WordStudentIdentity?.taskId)attempt.taskId=window.WordStudentIdentity.taskId;
     attempt.topics=Object.fromEntries(state.queue.map(({question:q})=>[q.id,q.category||'未分类']));
     state.lastAttempt=attempt;
     let saved = true;

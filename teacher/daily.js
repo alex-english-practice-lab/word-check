@@ -47,12 +47,52 @@
   publication();
  }
  function renderSenses(){const word=draftWords().find(w=>w.id===$('questionWord').value);const previous=$('questionSense').value;$('questionSense').replaceChildren();for(const sense of word?.senses||[])$('questionSense').add(new Option(sense.meaning_zh,sense.id));if(word?.senses.some(x=>x.id===previous))$('questionSense').value=previous}
- function editQuestion(q){$('questionId').value=q.id;$('questionWord').value=q.word_id;renderSenses();$('questionSense').value=q.tested_sense_id;$('answer').value=q.options.find(o=>o.id===q.correct_option_id)?.text||'';const others=q.options.filter(o=>o.id!==q.correct_option_id);document.querySelectorAll('.distractor').forEach((input,i)=>input.value=others[i]?.text||'');$('questionForm').scrollIntoView({block:'center'})}
+ const inputs=[$('answer'),...document.querySelectorAll('.distractor')],selector=$('correctChoice');
+ const freshOption=()=>'o_'+crypto.randomUUID().replaceAll('-','').slice(0,14);
+ const optionsNow=()=>inputs.map(x=>({id:x.dataset.id,text:x.value.trim()}));
+ function choices(id){
+  selector.replaceChildren(new Option('请确认正确答案',''),...optionsNow().map((o,i)=>new Option((i+1)+' · '+o.text,o.id)));
+  selector.value=id||'';
+ }
+ function fill(q){
+  inputs.forEach((x,i)=>{x.dataset.id=q?.options[i].id||freshOption();x.value=q?.options[i].text||''});
+  $('holdQuestion').hidden=!q;choices(q?.correct_option_id);
+ }
+ fill();
+ function resetAnswer(){
+  $('questionPreview').textContent='原正确答案为'+selector.selectedOptions[0]?.text.split(' · ').slice(1).join(' · ')+'，请重新确认';
+  choices('');
+ }
+ $('questionSense').addEventListener('change',resetAnswer);
+ $('questionWord').addEventListener('change',resetAnswer);
+ inputs.forEach((x,i)=>{
+  x.oninput=()=>selector.value===x.dataset.id?resetAnswer():choices(selector.value);
+  const move=node('button','下移');move.type='button';x.parentNode.after(move);
+  move.onclick=()=>{
+   const y=inputs[(i+1)%4];[x.value,y.value]=[y.value,x.value];[x.dataset.id,y.dataset.id]=[y.dataset.id,x.dataset.id];choices(selector.value);
+  };
+ });
+ $('tryQuestion').onclick=()=>{
+  const target=$('questionPreview'),result=node('span',''),opts=optionsNow(),answer=selector.value;
+  if(!answer)return selector.reportValidity();
+  target.replaceChildren(node('p',$('questionWord').selectedOptions[0].text));
+  for(let i=3;i;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
+  for(const o of opts){const b=node('button',o.text);b.type='button';b.onclick=()=>result.textContent=o.id===answer?'正确':'再试一次';target.append(b)}
+  target.append(result);
+ };
+ function editQuestion(q){
+  for(const c of state.draft?.changes||[])if(c.kind==='question'&&c.id===q.id)
+   q={...q,...c.value,disabled:c.action==='disable'||!!c.keepDisabled};
+  $('questionId').value=q.id;$('questionWord').value=q.word_id;renderSenses();$('questionSense').value=q.tested_sense_id;fill(q);$('questionForm').scrollIntoView({block:'center'})}
  function edit(word){word=draftWords().find(w=>w.id===word.id)||word;state.editDraftIndex=null;$('editTopic').value='';$('editError').textContent='';$('editor').showModal();$('editForm').hidden=false;$('archive').hidden=false;$('wordId').value=word.id;$('editTitle').textContent='编辑 '+word.term_en;$('wordTerm').value=word.term_en;$('wordMeaning').value=word.meaning_zh;$('wordSections').value=word.sections.join('\n');senseEditor(word);$('editForm').scrollIntoView({block:'nearest'})}
  function editDraftWord(index){const word=state.draft.changes[index].value;state.editDraftIndex=index;$('editTopic').value='';$('editError').textContent='';$('editor').showModal();$('editForm').hidden=false;$('archive').hidden=true;$('wordId').value='';$('editTitle').textContent='补充草稿 '+word.term_en;$('wordTerm').value=word.term_en;$('wordMeaning').value=word.meaning_zh||'';$('wordSections').value=word.sections?.join('\n')||'';senseEditor(word);$('editForm').scrollIntoView({block:'nearest'})}
  async function refresh(){state.view=await api('');render();if(state.view.enabled)await drafts();const history=await api('/releases');$('history').replaceChildren();for(const item of history.releases){
    const row=node('div',`${item.created_at} · ${item.id.slice(0,8)} · ${item.word_count} 词 / ${item.question_count} 题 · ${item.note}`);row.style.margin='.5rem 0';
    const exportButton=node('button','导出 JSON');exportButton.className='secondary';exportButton.type='button';exportButton.addEventListener('click',()=>exportRelease(item).catch(showError));row.append(' ',exportButton);
+   const audit=node('div','');action(row,'核对答案变化',async()=>{
+    const data=await api('/audit?id='+encodeURIComponent(item.id));
+    audit.replaceChildren(node('p',data.coverage+' · '+data.changes.length+' 项'),...data.changes.map(c=>node('p',c.label+' · '+c.before+' → '+c.after)));
+   });row.append(audit);
    if(item.id!==state.view.releaseId){const button=node('button','预览并恢复');button.className='secondary';button.type='button';button.addEventListener('click',()=>restore(item));row.append(' ',button)}$('history').append(row);
   }}
  async function exportRelease(item){const data=await api('/releases/'+item.id),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download=`wordcheck-daily-${item.id.slice(0,8)}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
@@ -76,12 +116,12 @@
    const senses=senseValues();
    if(!senses.length||senses.some(s=>!s.meaning_zh))throw Error('请补全义项');
    const change={kind:'word',action:'upsert',...(id?{id}:{}),value:{...original,extraTopics:sections.filter(t=>!original.sections?.includes(t)||original.extraTopics?.includes(t)),term_en:$('wordTerm').value.trim(),meaning_zh:$('wordMeaning').value.trim(),sections,senses}};
-   if(state.editDraftIndex!==null){const changes=[...state.draft.changes];changes[state.editDraftIndex]=change;await saveChanges(changes)}else await add([change]);
+   if(state.editDraftIndex!==null){const changes=[...state.draft.changes];changes[state.editDraftIndex]={...changes[state.editDraftIndex],...change};await saveChanges(changes)}else await add([change]);
    $('editor').close();$('editForm').hidden=true;state.editDraftIndex=null;
   }catch(error){showError(error)}});
  $('archive').addEventListener('click',async()=>{try{await add([{kind:'word',action:'archive',id:$('wordId').value}]);$('editor').close();$('editForm').hidden=true}catch(error){showError(error)}});
  $('questionWord').addEventListener('change',renderSenses);
- $('questionClear').addEventListener('click',()=>{$('questionForm').reset();$('questionId').value='';renderSenses();$('questionPreview').textContent=''});
+ $('questionClear').addEventListener('click',()=>{$('questionForm').reset();fill();$('questionId').value='';renderSenses();$('questionPreview').textContent=''});
  function openPanel(id){$(id).open=true;$(id).scrollIntoView({block:'start'})}
  $('batch').onclick=()=>{openPanel('bulk');$('paste').focus()};
  $('upload').onclick=()=>{openPanel('bulk');$('file').click()};
@@ -213,11 +253,11 @@
 
 
  $('questionForm').addEventListener('submit',async event=>{event.preventDefault();try{
-   const word=draftWords().find(w=>w.id===$('questionWord').value),options=[$('answer').value,...Array.from(document.querySelectorAll('.distractor'),x=>x.value)].map(text=>({id:'o_'+crypto.randomUUID().replaceAll('-','').slice(0,14),text:text.trim()}));
+   const word=draftWords().find(w=>w.id===$('questionWord').value),options=optionsNow(),keepDisabled=event.submitter===$('holdQuestion');
    if(new Set(options.map(o=>o.text.normalize('NFKC').toLocaleLowerCase())).size!==4)throw Error('四个选项必须不同');
-   $('questionPreview').textContent=`学生预览：${word.term_en} → ${options.map(o=>o.text).join(' / ')}；正确答案：${options[0].text}`;
-   if(!confirm('已核对题干、义项和干扰项，只有一个合理答案？'))return;
-   await add([{kind:'question',action:'upsert',confirmed:true,id:$('questionId').value||undefined,value:{word_id:word.id,tested_sense_id:$('questionSense').value,prompt_en:word.term_en,category:word.sections.at(-1),options,correct_option_id:options[0].id,source:'teacher'}}]);
+   $('questionPreview').textContent=`学生预览：${word.term_en} → ${options.map(o=>o.text).join(' / ')}；正确答案：${options.find(o=>o.id===selector.value)?.text||'待确认'}`;
+   if(!keepDisabled&&!confirm('复核后启用，已核对题干、义项和干扰项，只有一个合理答案？'))return;
+   await add([{kind:'question',action:'upsert',confirmed:!keepDisabled,keepDisabled,id:$('questionId').value||undefined,value:{word_id:word.id,tested_sense_id:$('questionSense').value,prompt_en:word.term_en,category:word.sections.at(-1),options,correct_option_id:selector.value,source:'teacher'}}]);
    $('questionId').value='';
   }catch(error){showError(error)}});
  $('stageReview').onclick=async()=>{
@@ -262,9 +302,9 @@
   }catch(error){state.issue=error.message;showError(error)}finally{state.publishing=false;render()}});
  function draftWords(){
   const entries=new Map(state.view.words.map(w=>[w.id,w]));
-  for(const c of state.draft?.changes||[])if(c.kind==='word'&&c.id){
+  for(const c of state.draft?.changes||[])if(c.kind==='word'&&(c.id||c.localId)){
    if(c.action==='archive')entries.delete(c.id);
-   else if(c.action==='upsert')entries.set(c.id,{...entries.get(c.id),...c.value,id:c.id});
+   else if(c.action==='upsert'&&!c.keepArchived&&c.value.senses?.length)entries.set(c.id||c.localId,{...entries.get(c.id),...c.value,id:c.id||c.localId});
   }
   return [...entries.values()];
  }
@@ -330,7 +370,7 @@
    const title=(question?'题目 · ':'词条 · ')+(mine.prompt_en||mine.term_en)+' · '+(mine.category||mine.sections?.join(' / ')||'未分类');
    card.append(node('legend',title),node('strong',c.reason),node('p','ID '+(current.id||'新增')+' · 基准 '+state.view.releaseId.slice(0,8)));
    const mode=node('select','');mode.setAttribute('aria-label','处理方式');
-   const choices=question?[['hold','保存修改，保持停用'],['enable','复核后启用']]:[['edit',current.archived?'修改并确认恢复归档':'保存修改']];
+   const choices=question?[['hold','保存修改，保持停用'],['enable','复核后启用']]:[['archive','保存并归档'],['edit',current.archived?'修改并确认恢复归档':'保存修改']];
    for(const [v,t] of [['','请选择处理方式'],['latest','保留最新发布版'],...choices])mode.add(new Option(t,v));
    const fields=node('div','');card.append(mode,fields);box.append(card);
    const value={},getters=[];
@@ -344,26 +384,39 @@
     for(const [k,t] of [['1','采用草稿'],['2','采用最新'],['3','手动编辑']])pick.add(new Option(t,k));
     pick.value=values[1]===values[0]?'2':'1';input.value=values[Number(pick.value)];
     pick.onchange=()=>{if(pick.value!=='3')input.value=values[Number(pick.value)];else input.focus()};
-    input.setAttribute('aria-label',label);input.oninput=()=>pick.value='3';final.append(pick,input);row.append(final);
-    getters.push(()=>save(input.value.trim()));
+    input.setAttribute('aria-label',label);input.oninput=() =>pick.value='3';final.append(pick,input);row.append(final);
+    getters.push(()=>save(input.value.trim()));return {input,pick};
    }
    if(question){
     field('题干',o=>o.prompt_en,v=>value.prompt_en=v);
     field('分类',o=>o.category,v=>value.category=v);
     value.options=current.options?.map(o=>({...o}))||[];
     const correct=node('select',''),sense=node('select','');
+    const legacy=value.options.some(o=>!mine.options?.some(x=>x.id===o.id)||!base.options?.some(x=>x.id===o.id));
+    const answer=q=>q.options?.find(o=>o.id===q.correct_option_id)?.text;
+    if(legacy)for(const [title,q] of [['原始',base],['草稿',mine],['最新',current]])
+     fields.append(node('p',title+' · '+(q.options||[]).map(o=>o.text).join(' / ')+' · 正确项 '+answer(q)));
+    correct.setAttribute('aria-label','合并正确答案');
+    correct.add(new Option('请重新确认',''));
+    const notice=node('p','');fields.append(notice);
+    const invalidate=()=>{correct.value='';notice.textContent='原正确答案为'+answer(base)+'，请重新确认'};
     value.options.forEach((o,i)=>{
-     field('选项 '+(i+1),x=>x.options?.[i]?.text,v=>o.text=v);
-     correct.add(new Option('选项 '+(i+1),o.id));
+     const {input,pick}=field('选项 '+(i+1),x=>x.options?.find(v=>v.id===o.id)?.text,v=>o.text=v);
+     if(legacy) {pick.value='2';input.value=o.text;pick.options[0].disabled=true}
+     const opt=new Option((i+1)+' · '+input.value,o.id);correct.add(opt);
+     const update=()=>{opt.text=(i+1)+' · '+input.value;if(correct.value===o.id)invalidate()};
+     input.addEventListener('input',update);pick.addEventListener('change',update);
     });
     correct.value=current.correct_option_id;
+    if(legacy||[mine,current].some(x=>x.correct_option_id!==base.correct_option_id||answer(x)!==answer(base)||x.tested_sense_id!==base.tested_sense_id))invalidate();
+    sense.onchange=invalidate;
     sense.add(new Option('请选择有效义项',''));
     for(const s of c.word?.senses||[])sense.add(new Option(s.meaning_zh,s.id));
     sense.value=current.tested_sense_id||'';
     fields.append('正确答案',correct,'被测义项',sense);
     getters.push(()=>{
      value.correct_option_id=correct.value;value.tested_sense_id=sense.value||current.tested_sense_id;
-     if(value.options.length!==4||value.options.some(o=>!o.text)||new Set(value.options.map(o=>o.text.normalize('NFKC'))).size!==4||!correct.value)throw Error('请核对四个不同选项及正确答案');
+     if(value.options.length!==4||value.options.some(o=>!o.text)||new Set(value.options.map(o=>o.text.normalize('NFKC'))).size!==4||(!correct.value&&mode.value!=='hold'))throw Error('请核对四个不同选项及正确答案');
      if(mode.value==='enable'&&!sense.value)throw Error('请选择有效义项');
     });
    }else{
@@ -381,7 +434,7 @@
     if(mode.value==='latest')return 'latest';
     if(!question)value.senses=[];
     getters.forEach(fn=>fn());
-    const restore=!question&&!!current.archived,enable=mode.value==='enable';
+    const restore=mode.value==='edit'&&!!current.archived,enable=mode.value==='enable';
     if((restore||enable)&&!confirm(title+(restore?' · 确认恢复归档？':' · 已核对本版题干、义项、答案与干扰项，确认启用？')))throw Error('已取消确认');
     return {mode:mode.value,value,confirmed:enable,restore,releaseId:state.view.releaseId};
    },index:c.index});
