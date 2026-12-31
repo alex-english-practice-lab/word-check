@@ -110,6 +110,13 @@ export async function publicRelease(db,id){
  const master={...value.master,entries:value.master.entries.filter(w=>!w.archived)},recognition={...value.recognition,questions:value.recognition.questions.filter(q=>!q.disabled)};
  return {releaseId:id,sourceDigest:value.info.digest,digest:await digest([master,recognition]),master,recognition};
 }
+export async function auditAnswers(db,id){
+ const version=await release(db,id);
+ if(version.info.state!=='published')fail('版本不存在',404);
+ const parent=version.info.parent_id?await release(db,version.info.parent_id):null;
+ const prior=new Map(parent?.recognition.questions.map(q=>[q.id,q]));
+ return {coverage:'仅比较所选发布版与父版本。旧草稿未记录合并来源，变化仅供复核。',changes:version.recognition.questions.filter(q=>prior.has(q.id)&&correctText(q)!==correctText(prior.get(q.id))).map(q=>({id:q.id,label:q.prompt_en,before:describe(prior.get(q.id)),after:describe(q)}))};
+}
 export async function teacherDaily(db){
  const current=await currentDaily(db);if(!current.enabled)return current;
  const data=await release(db,current.releaseId),words=data.master.entries,questions=data.recognition.questions;
@@ -174,17 +181,17 @@ function applyChanges(base,changes){
     next.sections=Array.isArray(next.sections)?next.sections.map(x=>limit(x,120,'分类')):[];
     if(!next.sections.length)fail('分类不能为空');
     next.senses=Array.isArray(value.senses)?value.senses.map(s=>({...prior?.senses?.find(old=>old.id===s.id),id:s.id||'s_'+uuid().replaceAll('-','').slice(0,14),meaning_zh:limit(s.meaning_zh,300,'义项')})):(prior?.senses||[{id:'s_'+uuid().replaceAll('-','').slice(0,14),meaning_zh:next.meaning_zh}]);
-    next.revision=(prior?.revision||0)+1;next.archived=false;
+    next.revision=(prior?.revision||0)+1;next.archived=!!change.keepArchived;
    if(prior)for(const [qid,q] of questions)if(q.word_id===id){
     const oldSense=prior.senses?.find(s=>s.id===q.tested_sense_id),newSense=next.senses.find(s=>s.id===q.tested_sense_id);
-    if(key(prior.term_en)!==key(next.term_en)||!oldSense||!newSense||key(oldSense.meaning_zh)!==key(newSense.meaning_zh))questions.set(qid,{...q,disabled:true,review_status:'needs_review'});
+    if(next.archived||key(prior.term_en)!==key(next.term_en)||!oldSense||!newSense||key(oldSense.meaning_zh)!==key(newSense.meaning_zh))questions.set(qid,{...q,disabled:true,review_status:'needs_review'});
    }
    }else{
     if(prior&&prior.word_id!==next.word_id)fail('原题不能改绑词条');
     if(change.reviewedAgainst&&change.reviewedAgainst!==reviewKey(base.info.id,next,words.get(next.word_id)))fail('题目或义项已变化，请重新复核');
     if(!change.keepDisabled&&key(next.prompt_en)!==key(words.get(next.word_id)?.term_en))fail('请核对题干与词条');
     next.question_type='recognition_single';next.question_version=(prior?.question_version||0)+1;next.review_status='ready_for_pilot';next.disabled=false;
-    if(!Array.isArray(next.options)||next.options.length!==4||!next.options.every(o=>o.id&&clean(o.text))||!next.options.some(o=>o.id===next.correct_option_id))fail('题目需要四个选项和正确答案');
+    if(!Array.isArray(next.options)||next.options.length!==4||new Set(next.options.map(o=>o?.id)).size!==4||new Set(next.options.map(o=>key(o?.text))).size!==4||!next.options.every(o=>typeof o.id==='string'&&clean(o.id)&&typeof o.text==='string'&&clean(o.text))||!next.options.some(o=>o.id===next.correct_option_id))fail('题目需要四个选项和正确答案');
     if(!change.keepDisabled&&recognition.questions.some(q=>q.word_id===next.word_id&&q.quality_flags?.includes('source_meaning_revision_required'))){
      checkHold(words.get(next.word_id),next);
      next.quality_flags=(next.quality_flags||[]).filter(flag=>flag!=='source_meaning_revision_required');
@@ -193,8 +200,7 @@ function applyChanges(base,changes){
      if(!prior)fail('停用编辑仅支持已有题');
      next.disabled=true;next.review_status='needs_review';next.quality_flags=prior.quality_flags||[];
     }else if(prior&&change.confirmed!==true)fail('请明确复核题干、答案及干扰项');
-    const tested=words.get(next.word_id)?.senses.find(s=>s.id===next.tested_sense_id);
-    if(!change.keepDisabled&&prior?.disabled&&tested&&key(tested.meaning_zh)!==key(next.options.find(o=>o.id===next.correct_option_id)?.text))fail('请核对新义项和正确答案');
+    if(!words.get(next.word_id)?.senses.some(s=>s.id===next.tested_sense_id))fail('请核对题目义项');
     next.answer_snapshot={prompt_en:next.prompt_en,correct_answer_text:next.options?.find(o=>o.id===next.correct_option_id)?.text,option_texts:next.options?.map(o=>o.text)};
    }
    items.set(next.id,next);
@@ -219,6 +225,9 @@ export async function previewDailyDraft(db,id,owner,changes=null){
  const added=(field,keyOf)=>active.reduce((n,w)=>n+w[field].filter(x=>!old.get(w.id)?.[field]?.some(y=>keyOf(y)===keyOf(x))).length,0);
  const disabled=new Set(recognition.questions.filter(q=>q.disabled).map(q=>q.id));
  const impacts=[];
+ const original=new Map(base.recognition.questions.map(q=>[q.id,q]));
+ for(const q of recognition.questions)if(describe(original.get(q.id))!==describe(q))
+  impacts.push({id:q.id,label:q.prompt_en+' · '+describe(original.get(q.id))+' → '+describe(q),action:'答案核对'});
  for(const [before,after,field,title] of [[base.master.entries,master.entries,'archived',['恢复','归档']],[base.recognition.questions,recognition.questions,'disabled',['启用','停用']]]){
   const prior=new Map(before.map(v=>[v.id,v]));
   for(const row of after)if(prior.has(row.id)?!!prior.get(row.id)[field]!==!!row[field]:field==='disabled'&&!row.disabled)
@@ -327,6 +336,8 @@ export async function discardDraft(db,id,owner,input){
  if(!r.meta.changes)fail('草稿已变更，请刷新',409);
  return {discarded:true};
 }
+const correctText=q=>q?.options?.find(o=>o.id===q.correct_option_id)?.text;
+const describe=q=>q?[correctText(q)||'未确认',q.tested_sense_id,q.disabled?'停用':'启用'].join(' · '):'新增';
 const equal=(a,b)=>JSON.stringify(stable(a))===JSON.stringify(stable(b));
 function content(row){
  if(!row)return row;
@@ -341,21 +352,31 @@ export async function copyDraft(db,id,owner,input){
  const changes=[],conflicts=[];
  if(checkReviewDraft(draft.changes,old)){
   checkReviewDraft(draft.changes,latest);applyReview(latest);changes.push(...draft.changes);
+ }else if(draft.baseReleaseId===h.release_id){
+  if(Object.keys(input.decisions||{}).length)fail('决策与本次冲突不匹配');
+  changes.push(...draft.changes);
  }else {
  const final=new Map(),used=new Set();
  for(const [i,c] of draft.changes.entries()){
   const k=c.id?c.kind+':'+c.id:i,prev=final.get(k)?.[1];
-  final.set(k,[i,prev&&prev.action==='upsert'&&c.action==='upsert'?{...c,value:{...prev.value,...c.value}}:c]);
+  // Fold content independently from later state transitions.
+  let change=c;
+  if(prev?.action==='upsert'){
+   if(c.action==='upsert')change={...c,value:{...prev.value,...c.value}};
+   else if(c.kind==='question')change={...prev,keepDisabled:true,confirmed:false};
+   else change={...prev,keepArchived:c.action==='archive'};
+  }
+  final.set(k,[i,change]);
  }
  for(const [index,c] of final.values()){
   const rows=r=>c.kind==='word'?r.master.entries:r.recognition.questions;
   const find=r=>rows(r).find(v=>c.id?v.id===c.id:key(v.term_en||v.prompt_en)===key(c.value?.term_en||c.value?.prompt_en));
   const base=find(old),current=find(latest);
-  const mine=c.action==='upsert'?{...base,...c.value}:c.kind==='word'?{...base,archived:c.action==='archive'}:{...base,disabled:true};
+  const mine=c.action==='upsert'?{...base,...c.value,...(c.kind==='question'?{disabled:!!c.keepDisabled}:{archived:!!c.keepArchived})}:c.kind==='word'?{...base,archived:c.action==='archive'}:{...base,disabled:true};
   const question=c.kind==='question',word=r=>r.master.entries.find(w=>w.id===(mine.word_id||base?.word_id));
   const oldWord=question&&word(old),newWord=question&&word(latest);
   const dependency=w=>w&&[w.archived||false,w.term_en,w.senses.find(s=>s.id===mine.tested_sense_id)];
-  const risk=c.action==='upsert'&&(question?!!current&&(
+  const risk=c.action==='upsert'&&(c.keepArchived||c.keepDisabled||question?!!current&&(
    (current.disabled&&draft.baseReleaseId!==h.release_id&&!c.keepDisabled)||
    !!base?.disabled!==!!current.disabled||!!current.disabled&&!c.keepDisabled||
    !equal(dependency(oldWord),dependency(newWord))||base?.tested_sense_id!==current.tested_sense_id||
@@ -369,7 +390,7 @@ export async function copyDraft(db,id,owner,input){
   }
   if(!risk&&base&&current&&c.action==='upsert'&&!!base.archived===!!current.archived){
    const edited=Object.keys(c.value).filter(k=>!equal(base[k],mine[k]));
-   if(edited.every(k=>equal(base[k],current[k])||equal(mine[k],current[k]))){
+   if((!question||equal(base.options,current.options))&&edited.every(k=>equal(base[k],current[k])||equal(mine[k],current[k]))){
     const value={...current};for(const k of edited)value[k]=mine[k];
     if(!equal(value,current)){const merged={...c,value};delete merged.reviewedAgainst;changes.push(merged)}
     continue;
@@ -381,7 +402,7 @@ export async function copyDraft(db,id,owner,input){
   used.add(String(index));
   if(choice==='latest')continue;
   if(!current&&c.id)fail('原项已删除，请保留新版并单独重新添加');
-  if(choice==='mine'&&!risk){changes.push({...c,...(current?{id:current.id}:{})});continue}
+  if(choice==='mine'&&!risk&&!question&&c.id){changes.push({...c,...(current?{id:current.id}:{})});continue}
   if(!bodyObject(choice)||!bodyObject(choice.value))fail('请逐项核对冲突');
   const allowed=question?['options','correct_option_id','tested_sense_id','prompt_en','category']:['term_en','meaning_zh','sections','senses'];
   if(Object.keys(choice.value).some(k=>!allowed.includes(k)))fail('不可修改系统字段');
@@ -393,7 +414,8 @@ export async function copyDraft(db,id,owner,input){
    const opts=candidate.value.options;
    if(!Array.isArray(opts)||opts.length!==4||new Set(opts.map(o=>key(o.text))).size!==4||new Set(opts.map(o=>o.id)).size!==4||!opts.every(o=>current.options.some(v=>v.id===o.id)))fail('请核对四个选项');
   }else{
-   if(choice.mode!=='edit'||current?.archived&&!choice.restore)fail('恢复归档词条需单独确认');
+   if(choice.mode==='archive')candidate.keepArchived=true;
+   else if(choice.mode!=='edit'||current?.archived&&!choice.restore)fail('恢复归档词条需单独确认');
   }
   changes.push(candidate);
  }

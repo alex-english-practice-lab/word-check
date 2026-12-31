@@ -1,4 +1,5 @@
 import {quick} from "./quick.js";
+import {auditAnswers} from './daily.js';
 import {overview} from './overview.js';
 import {receive,cleanParts} from './record-parts.js';
 import {InputError,selectStudent,createStudent,listStudents,updateStudent} from './identity.js';
@@ -114,6 +115,7 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
     if(!view.enabled)throw new InputError('请先初始化词库',409);
     return json({rows:previewPaste(input.text,input.category,[...view.words,...view.archived])},200,cors);
    }
+   if(path==='/api/teacher/daily/audit'&&request.method==='GET')return json(await auditAnswers(env.DB,new URL(request.url).searchParams.get('id')),200,cors);
    if(path==='/api/teacher/daily/releases'&&request.method==='GET')return json({releases:await listDailyReleases(env.DB)},200,cors);
    const dailyExport=/^\/api\/teacher\/daily\/releases\/([0-9a-f-]{36})$/i.exec(path);
    if(dailyExport&&request.method==='GET')return json(await exportDailyRelease(env.DB,dailyExport[1]),200,cors);

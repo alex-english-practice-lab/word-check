@@ -27,7 +27,7 @@ fs.mkdirSync(out,{recursive:true});
   if(p.endsWith('/copy')){
    const input=r.request().postDataJSON();
    if(input.save){saved=input.decisions[0];return r.fulfill({json:{...draft,id:'copy'}})}
-   const mine={...q,options:q.options.map((o,i)=>i===1?{...o,text:'速滑'}:o)};
+   const mine={...q,correct_option_id:'new0',options:['花样滑冰','速滑','冰上舞蹈','速度滑冰'].map((text,i)=>({text,id:'new'+i}))};
    return r.fulfill({json:{count:0,conflicts:[{index:0,kind:'question',reason:'最新题目已停用',base:q,mine,current:{...q,disabled:true},word}]}});
   }
   return r.fulfill({json:{}});
@@ -39,12 +39,13 @@ fs.mkdirSync(out,{recursive:true});
  await page.getByText('另存合并',{exact:true}).click();
  await page.getByLabel('处理方式').selectOption('hold');
  await page.getByLabel('选项 2',{exact:true}).fill('短道速滑');
+ await page.getByLabel('合并正确答案').selectOption(q.correct_option_id);
  await page.locator('#resolveDraft').evaluate(n=>n.scrollIntoView());
  assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
  await page.screenshot({path:path.join(out,'merge-'+width+'.png')});
  await page.getByText('确认另存到最新版本',{exact:true}).click();
  await page.locator('#draftSummary').filter({hasText:'copy'}).waitFor({state:'attached'});
- assert.equal(saved.mode,'hold');assert.equal(saved.value.options[1].text,'短道速滑');
+ assert.equal(saved.value.options.find(o=>o.id===saved.value.correct_option_id).text,'花样滑冰');assert.equal(saved.mode,'hold');assert.equal(saved.value.options[1].text,'短道速滑');
  await page.goto('https://teacher.test/teacher/dashboard.html');
  await page.locator('#overviewRows').filter({hasText:'已纠正 5/6'}).waitFor();
  await page.fill('#fromDay','2026-12-28');await page.fill('#toDay','2026-12-28');

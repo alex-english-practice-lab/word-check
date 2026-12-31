@@ -139,3 +139,30 @@ test('C03 a changed tested sense invalidates an existing review',async()=>{
  assert.equal((await api.previewDailyDraft(db,a.id,owner)).disabled,1);
  }finally{db.close()}
 });
+
+test('102 B01 edit before disable',async()=>{
+ const {api,db,release}=await setup();
+ try{
+ const q=release.recognition.questions.find(x=>x.prompt_en==='figure skating'),draft=await api.createDailyDraft(db,owner);
+ const options=q.options.map((o,i)=>o.id===q.correct_option_id?o:{...o,text:'备选'+i});
+ await api.saveDailyDraft(db,draft.id,owner,{revision:0,changes:[{kind:'question',action:'upsert',id:q.id,value:{options},confirmed:true},{kind:'question',action:'disable',id:q.id}]});
+ const copy=await api.copyDraft(db,draft.id,owner,{revision:1,baseReleaseId:release.releaseId,save:true});
+ await api.publishDaily(db,copy.id,owner,{revision:1,note:'hold',requestId:crypto.randomUUID()});
+ const result=(await api.teacherDaily(db)).questions.find(x=>x.id===q.id);
+ assert.ok(result.disabled);assert.deepEqual(result.options,options);assert.equal(result.answer_snapshot.correct_answer_text,'花样滑冰');
+ }finally{db.close()}
+});
+test('102 C01 topic projection',async()=>{
+ const {summarize}=await import('../backend/src/overview.js');
+ const row={kind:'daily',updated_at:'2026-12-28T18:00:00Z',payload:{planned_question_ids:['a','b','c','d'],topics:{a:'A',b:'B',c:'B',d:'B'},answers:[{question_id:'a'},{question_id:'b',correct:true},{question_id:'c',skipped:true}]}};
+ for(const [topic,...expected] of [['A',1,1,0,0],['B',3,2,1,1],['',4,3,1,1]]){
+ const {planned,answered,correct,skipped}=summarize([row],'2026-12-28','2026-12-28',topic).rows[0].first;
+ assert.deepEqual([planned,answered,correct,skipped],expected)}
+});
+test('102 C02 scoped mistakes',async()=>{
+ const {overview}=await import('../backend/src/overview.js'),{db,student}=await setup();
+ try{
+ for(const id of ['a','b'])db.sqlite.prepare("INSERT INTO student_records(student_id,kind,record_id,payload_json,payload_hash,updated_at) VALUES(?,'daily',?,?,?,?)").run(student,id,JSON.stringify({question_type:'recognition_single',answers:[{question_id:'a',correct:false}]}),id,now());
+ for(const query of ['type=check','status=进行中'])assert.equal((await overview(db,new URLSearchParams(query))).repeated.length,0);
+ }finally{db.close()}
+});
