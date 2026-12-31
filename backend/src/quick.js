@@ -55,10 +55,18 @@ export function result(id,s){
    if(s.answers[i].option===q.correct)bucket.correct++
   }
  })
- return {mode,form,assessmentId:id,completedAt:s.end,stats,history:s.history,progress:s.answers.length,
+ return {mode,form,assessmentId:id,strategy:s.strategy||'standard',completedAt:s.end,stats,history:s.history,progress:s.answers.length,
   items:s.items.map(({sourceId,version,revision})=>({sourceId,version,revision}))}
 }
-export async function quick(db,p){
+export function permute(q,random=Math.random){
+ const order=q.choices.map((_,i)=>i)
+ for(let i=order.length-1;i>0;i--){
+  const j=Math.floor(random()*(i+1))
+  ;[order[i],order[j]]=[order[j],order[i]]
+ }
+ return {...q,order,correct:order.indexOf(q.correct),choices:order.map(i=>q.choices[i])}
+}
+export async function quick(db,p,shuffle=true){
  const {op,attempt,ownerHash,assessmentId}=p
  if(op==='students')return {students:(await db.prepare("SELECT id,display_name AS name FROM students WHERE status='active' ORDER BY display_name").all()).results}
  if(op==='history'){
@@ -75,7 +83,8 @@ export async function quick(db,p){
  let row=await lookup()
  if(!row&&op==='start'){
   requireValue(p.mode===mode&&p.form===form)
-  const state={items:assemble(p.excluded||[]),history:p.excluded?.length?'已排除指定词':'训练史未知',answers:[],end:null}
+  const items=assemble(p.excluded||[])
+  const state={strategy:shuffle?'fy-v1':'standard',items:shuffle?items.map(q=>permute(q)):items,history:p.excluded?.length?'已排除指定词':'训练史未知',answers:[],end:null}
   await db.prepare('INSERT OR IGNORE INTO diagnostic_quick(id,attempt,owner_hash,state,expires) VALUES(?,?,?,?,?)')
    .bind(crypto.randomUUID(),attempt,ownerHash,JSON.stringify(state),Date.now()+30*86400000).run()
   row=await lookup()

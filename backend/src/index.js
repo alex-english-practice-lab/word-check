@@ -26,7 +26,7 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
   const path=new URL(request.url).pathname;
   if(path==="/internal/diagnostic"){
    if(request.method!=="POST"||origin||env.QUICK_ENABLED!=="1"||!env.QUICK_SECRET||request.headers.get("Authorization")!=="Bearer "+env.QUICK_SECRET)return json({error:"Unavailable"},403);
-   return json(await quick(env.DB,await body(request,16384)));
+   return json(await quick(env.DB,await body(request,16384),env.QUICK_SHUFFLE!=='off'));
   }
   // A same-origin teacher dashboard avoids third-party Access cookies. The
   // Worker checks the same signed Access assertion as the teacher API before

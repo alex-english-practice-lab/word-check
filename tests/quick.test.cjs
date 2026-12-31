@@ -16,7 +16,7 @@ test('QK01 substitutes within strata only',async()=>{
  assert.throws(()=>assemble(['change','reason','different']))
 })
 test('private, resumable, scoped and idempotent',async()=>{
- const {quick,mode,form}=await import('../backend/src/quick.js')
+ const {quick,mode,form,assemble}=await import('../backend/src/quick.js')
  const db=fixture(),call=p=>quick(db,{...base,...p})
  const base={attempt:crypto.randomUUID(),ownerHash:'f'.repeat(64),mode,form}
  const start=await call({op:'start'})
@@ -24,10 +24,11 @@ test('private, resumable, scoped and idempotent',async()=>{
  assert.doesNotMatch(JSON.stringify(start),/correct|report|sourceId|stats/)
  base.assessmentId=start.assessmentId
  await assert.rejects(call({op:'resume',ownerHash:'a'.repeat(64)}))
- const answer={op:'answer',index:0,option:2,requestId:crypto.randomUUID()}
+ const first=assemble()[0]
+ const answer={op:'answer',index:0,option:start.question.choices.indexOf(first.choices[first.correct]),requestId:crypto.randomUUID()}
  const [a,b]=await Promise.all([call(answer),call(answer)])
  assert.deepEqual(a,b)
- await assert.rejects(call({...answer,option:3}))
+ await assert.rejects(call({...answer,option:(answer.option+1)%4}))
  await call({...answer,index:1,option:null,requestId:crypto.randomUUID()})
  assert.deepEqual(await call(answer),a)
  await call({op:'finish',index:2})
@@ -40,5 +41,31 @@ test('disabled by default and no student access',async()=>{
  for(const env of [{},{QUICK_ENABLED:'1',QUICK_SECRET:'test'}]){
   const r=await handle(new Request('https://local/internal/diagnostic',{method:'POST'}),{...env,DB:fixture()})
   assert.equal(r.status,403)
+ }
+})
+
+test('G01 all 24 display orders for 16 primary and 10 reserve questions',async()=>{
+ const {assemble,permute}=await import('../backend/src/quick.js')
+ const pool=assemble([],true)
+ assert.equal(pool.length,26)
+ for(const question of pool){
+  const seen=new Set()
+  for(let a=0;a<4;a++)for(let b=0;b<3;b++)for(let c=0;c<2;c++){
+   const draws=[a/4,b/3,c/2],q=permute(question,()=>draws.shift())
+   seen.add(q.order.join())
+   assert.equal(q.choices[q.correct],question.choices[question.correct])
+  }
+  assert.equal(seen.size,24)
+ }
+})
+test('G02 concurrent start freezes new and standard sessions through flag changes',async()=>{
+ const {quick,mode,form}=await import('../backend/src/quick.js')
+ const db=fixture()
+ for(const flag of [true,false]){
+  const args={mode,form,attempt:crypto.randomUUID(),ownerHash:'b'.repeat(64),op:'start'}
+  const [a,b]=await Promise.all([quick(db,args,flag),quick(db,args,flag)])
+  assert.deepEqual(a,b)
+  assert.deepEqual(a,await quick(db,{...args,op:'resume',assessmentId:a.assessmentId},!flag))
+  assert.doesNotMatch(JSON.stringify(a),/order|correct|strategy|sourceId/)
  }
 })
