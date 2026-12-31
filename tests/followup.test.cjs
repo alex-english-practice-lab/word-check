@@ -250,3 +250,29 @@ test('102 B02 archive after successive edits retains last content',async()=>{
  assert.ok(!view.questions.some(q=>q.word_id===word.id&&!q.disabled));
  }finally{db.close()}
 });
+
+test('102 F02 replay multipart 1296 and update session through queue',async()=>{
+ const {db,student,records}=await setup();
+ try{
+ db.sqlite.exec(readFileSync('backend/migrations/0012_task_overview.sql','utf8'));
+ const {overview,rebuild,detail}=await import('../backend/src/overview.js');
+ const {receive}=await import('../backend/src/record-parts.js'),{digest}=await import('../backend/src/auth.js');
+ const id='large',ids=Array.from({length:1296},(_,i)=>String(i)),stamp=now();
+ const payload={id,completed_at:stamp,finished:true,planned_question_ids:ids,question_type:'recognition_single',answers:ids.map(question_id=>({question_id,correct:true,prompt:'sample'.repeat(30)}))};
+ const raw=JSON.stringify({kind:'daily',id,payload}),parts=raw.match(/.{1,65000}/g),meta={id,total:parts.length,checksum:await digest(raw)};
+ for(const [part,data] of parts.entries())await receive(db,student,{...meta,op:'part',part,data});
+ const submit=async()=>{
+  const result=await receive(db,student,{...meta,op:'finish'});
+  return records.putRecord(db,student,result.input,result);
+ };
+ assert.ok((await submit()).saved);assert.ok((await submit()).duplicate);
+ const report=()=>overview(db,new URLSearchParams(),{REPORT_FACTS:'on'});
+ assert.equal((await report()).correct,1296);
+ assert.equal((await detail(db,new URLSearchParams({student,kind:'daily',id}))).payload.answers.length,1296);
+ const update=(offset,status)=>records.putRecord(db,student,{kind:'session',id:'s1',payload:{session:{id:'s1',status,profileId:student,startedAt:stamp,updatedAt:new Date(Date.parse(stamp)+offset).toISOString()}}});
+ await update(0,'in_progress');assert.equal((await report()).rows.find(r=>r.type==='session').status,'进行中');
+ await update(1000,'completed');await rebuild(db,true);
+ const final=await report();
+ assert.equal(final.rows.length,2);assert.equal(final.rows.find(r=>r.type==='session').status,'已完成');
+ }finally{db.close()}
+});

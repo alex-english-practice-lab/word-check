@@ -129,8 +129,20 @@ export async function overview(db,q,env={}){
   coverage=await db.prepare('SELECT MAX(built) AS updated, (SELECT MIN(local_day) FROM report_facts WHERE root IS NULL) AS earliest FROM report_facts').bind().first();
   await readFacts(db,from,to,student,assignment,records);
  }else for(;;){
-  const rows=(await db.prepare('SELECT r.rowid AS cursor,r.*,s.display_name'+(scheduled?',COALESCE(p.received,f.received) AS received,h.task_day':'')+' FROM student_records r '+(scheduled?'LEFT JOIN report_pending p ON p.rid=r.rowid LEFT JOIN report_facts f ON f.rid=r.rowid LEFT JOIN homework h ON h.task_id=r.task_id ':'')+'JOIN students s ON s.id=r.student_id WHERE r.rowid>? AND (? IS NULL OR r.student_id=?) AND (? IS NULL OR r.assignment_id=?) ORDER BY r.rowid LIMIT 50').bind(cursor,student,student,assignment,assignment).all()).results;
-  for(const row of rows){records.push(await raw(db,row));cursor=row.cursor}
+  const lower=new Date(Date.parse(from)+7*3600000).toISOString();
+  const columns=scheduled?',COALESCE(p.received,f.received) AS received,h.task_day':'';
+  const joins=scheduled?'LEFT JOIN report_pending p ON p.rid=r.rowid LEFT JOIN report_facts f ON f.rid=r.rowid LEFT JOIN homework h ON h.task_id=r.task_id':'';
+  const sql=`SELECT r.rowid AS cursor,r.*,s.display_name${columns} FROM student_records r ${joins}
+    JOIN students s ON s.id=r.student_id WHERE r.rowid>? AND (r.updated_at>=?${scheduled?' OR h.task_day BETWEEN ? AND ?':''})
+    AND (? IS NULL OR r.student_id=?) AND (? IS NULL OR r.assignment_id=?) ORDER BY r.rowid LIMIT 50`;
+  const rows=(await db.prepare(sql).bind(cursor,lower,...(scheduled?[from,to]:[]),student,student,assignment,assignment).all()).results;
+  for(const row of rows){
+   await raw(db,row);
+   const p=row.payload;
+   if(Array.isArray(p.answers))p.answers=p.answers.map(a=>({question_id:qid(a),prompt:a.prompt,question_version:a.question_version,sense_id:a.sense_id,correct:right(a),skipped:!!skipped(a),result:a.result}));
+   if(Array.isArray(p.attempt?.questions))p.attempt.questions=p.attempt.questions.map(q=>({id:q.id}));
+   records.push(row);cursor=row.cursor;
+  }
   if(rows.length<50)break;
  }
  const due=new Map(tasks.map(t=>[t.task_id,t]));
