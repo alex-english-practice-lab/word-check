@@ -81,7 +81,7 @@ async function dailyAssignment(spec){
  const aid=root.WordStudentIdentity.assignmentId;
  const pack=S.packFor(spec,aid);
  library=await Picks.load(pack,true);words=library.words;assignment=true;
- const prior=repo.sessions().filter(b=>b.assignmentId===aid&&b.pack.id===pack.id).sort((a,b)=>b.session.updatedAt.localeCompare(a.session.updatedAt))[0];
+ const prior=repo.sessions().filter(b=>b.taskId===root.WordStudentIdentity.taskId&&b.assignmentId===aid&&b.pack.id===pack.id).sort((a,b)=>b.session.updatedAt.localeCompare(a.session.updatedAt))[0];
  if(prior&&(prior.pack.digest!==pack.digest||prior.pack.libraryVersion!==pack.libraryVersion||JSON.stringify(prior.pack.wordIds)!==JSON.stringify(pack.wordIds)))throw Error('本机作业与指定词单不匹配。');
  bundle=prior||{pack,session:S.create(pack,repo.identity.profileId)};
  save();render();
@@ -119,7 +119,7 @@ function refreshDashboard(){const data=progress(),current=data.words.filter(w=>w
  }
  text('todayNew',`New Words · ${range.filter(w=>!byId.get(w.id)?.seen).length}`);text('todayDue',`Due for Review · ${range.filter(w=>byId.get(w.id)?.due).length}`);text('todayNeeds',`Needs More Practice · ${range.filter(w=>byId.get(w.id)?.needsPractice).length}`);
  text('learnHistoryNote',dailyData().warning||(daily()?'已查看释义和自评单独统计。客观记录来自独立识别练习。':'今日任务仅作建议；可自行选择其他词库、List 和学习内容。旧版日常词汇最多保留 100 轮历史，已删除的旧记录无法恢复。'));storageNotice();return byId}
-function save(){if(root.WordStudentIdentity?.assignmentId)bundle.assignmentId=root.WordStudentIdentity.assignmentId;repo.saveSession(bundle);root.WordCloudSync?.queue();storageNotice();if(!daily())refreshDashboard()}
+function save(){if(root.WordStudentIdentity?.taskId)bundle.taskId=root.WordStudentIdentity.taskId;if(root.WordStudentIdentity?.assignmentId)bundle.assignmentId=root.WordStudentIdentity.assignmentId;repo.saveSession(bundle);root.WordCloudSync?.queue();storageNotice();if(!daily())refreshDashboard()}
 function catalog(){return catalogPromise||(catalogPromise=registry.loadManifest(new URL('data/catalog.json',document.baseURI).href).catch(error=>{catalogPromise=null;throw error}))}
 function available(){
  if(!library)throw Error('词库尚未加载。');const state=refreshDashboard(),group=$('learnGroup').value,filter=$('learnFilter').value;
@@ -216,7 +216,7 @@ function startAssignment(preset,loaded,practiceWords,hash){
  const pack=L.createTeacherPack({library:loaded,words:selected,name:preset.name,assignmentId,settings:{mode:preset.m,timeLimit:preset.t,hintsAllowed:preset.h,assistanceMode:preset.u??(preset.h?'both':'none'),includeFinalCheck:preset.f,showFirstLetter:preset.i}});
  L.resolvePack(pack,loaded,practiceWords);
  library=loaded;words=practiceWords;assignment=true;checkAttached=false;returnButton.hidden=true;
- const prior=repo.sessions().filter(b=>(b.assignmentId||null)===(root.WordStudentIdentity?.assignmentId||null)&&b.pack.id===pack.id&&b.session.profileId===repo.identity.profileId&&b.session.status==='in_progress').sort((a,b)=>b.session.updatedAt.localeCompare(a.session.updatedAt))[0];
+ const prior=repo.sessions().filter(b=>b.taskId===root.WordStudentIdentity?.taskId&&(b.assignmentId||null)===(root.WordStudentIdentity?.assignmentId||null)&&b.pack.id===pack.id&&b.session.profileId===repo.identity.profileId&&b.session.status==='in_progress').sort((a,b)=>b.session.updatedAt.localeCompare(a.session.updatedAt))[0];
  bundle=prior||{pack,session:L.createSession(pack,repo.identity.profileId,[])};
  save();render();return bundle;
 }
@@ -225,14 +225,14 @@ function onCheckStart({queue,library:loaded,mode,prompts}){
   if(practiceBundle?.attempt.status==='in_progress'){practiceBundle.attempt=R.closeAttempt(practiceBundle.attempt,practiceBundle.answers,{status:'abandoned'});repo.saveCheck(practiceBundle)}
   const questions=queue.map((w,i)=>({wordId:w.id,mode,prompt:prompts[i]}));
   const linked=/^(#preset=|#assigned=)/.test(root.location.hash);const source=linked?{type:'assignment',id:root.WordStudentIdentity?.assignmentId||root.location.hash.slice(0,100)}:{type:'free',id:null};
-  practiceBundle={attempt:R.createAttempt({library:loaded,identity:repo.identity,questions,source}),answers:[],...(root.WordStudentIdentity?.assignmentId?{assignmentId:root.WordStudentIdentity.assignmentId}:{})};repo.saveCheck(practiceBundle);storageNotice();return;
+  practiceBundle={attempt:R.createAttempt({library:loaded,identity:repo.identity,questions,source}),answers:[],...(root.WordStudentIdentity?.assignmentId?{assignmentId:root.WordStudentIdentity.assignmentId,...(root.WordStudentIdentity.taskId?{taskId:root.WordStudentIdentity.taskId}:{})}:{})};repo.saveCheck(practiceBundle);storageNotice();return;
  }
  L.resolvePack(bundle.pack,loaded,V.toPracticeWords(loaded));if(queue.some(w=>!bundle.pack.wordIds.includes(w.id)))throw Error('检查词条不属于当前学习包');
  // A reload/restart begins a new attempt; never silently complete the interrupted one.
  for(const prior of repo.checks().filter(b=>b.sessionId===bundle.session.id&&b.attempt.status==='in_progress')){prior.attempt=R.closeAttempt(prior.attempt,prior.answers,{status:'abandoned'});repo.saveCheck(prior)}
  const questions=queue.map((w,i)=>({wordId:w.id,mode,prompt:prompts[i]}));
  const attempt=R.createAttempt({library:loaded,identity:repo.identity,questions,source:{type:bundle.pack.source.type==='teacher'?'assignment':'preset',id:bundle.pack.id}});
- checkBundle={sessionId:bundle.session.id,attempt,answers:[],...(root.WordStudentIdentity?.assignmentId?{assignmentId:root.WordStudentIdentity.assignmentId}:{})};repo.saveCheck(checkBundle);bundle.session.checkAttemptIds.push(attempt.id);bundle.session.currentStage='check';bundle.session.status='in_progress';save();
+ checkBundle={sessionId:bundle.session.id,attempt,answers:[],...(root.WordStudentIdentity?.assignmentId?{assignmentId:root.WordStudentIdentity.assignmentId,...(root.WordStudentIdentity.taskId?{taskId:root.WordStudentIdentity.taskId}:{})}:{})};repo.saveCheck(checkBundle);bundle.session.checkAttemptIds.push(attempt.id);bundle.session.currentStage='check';bundle.session.status='in_progress';save();
 }
 function onCheckAnswer({index,typed,hints,spellingChecks,skip,reason}){
  const target=checkAttached?checkBundle:practiceBundle;if(!target)return;

@@ -72,6 +72,7 @@ function renderManagement(){
   const d=new Date(a.expiresAt),local=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16),expiry=field(form,'到期时间（本机时区）','datetime-local',local);
   const save=el('button','保存到期时间');save.type='submit';form.append(save);
   form.addEventListener('submit',event=>{event.preventDefault();const value=new Date(expiry.value);if(!Number.isFinite(value.getTime())){manageStatus.textContent='请选择有效时间。';return}saveManagement(form,()=>patch('/api/teacher/assignments/'+a.id,{expiresAt:value.toISOString()}),'到期时间已保存。')});
+  root.scheduleEditor?.(form,()=>a.expiresAt,schedule=>saveManagement(form,()=>patch('/api/teacher/assignments/'+a.id,{schedule}),'已保存排期。'));
   const revoke=el('button','撤销链接');revoke.type='button';revoke.className='secondary';form.append(revoke);revoke.addEventListener('click',()=>{if(!root.confirm('撤销 '+person.displayName+' 的这份作业链接？撤销后不能恢复，已提交成绩保留。'))return;saveManagement(form,()=>patch('/api/teacher/assignments/'+a.id,{revoke:true}),'链接已撤销，已有成绩保留。')});manager.append(form);
  });
 }

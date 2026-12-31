@@ -76,7 +76,7 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
   if(path==='/api/assignment/open'&&request.method==='POST'){
    if(!env.SELECT_LIMITER?.limit)throw new InputError('作业链接暂不可用',503);
    const ip=request.headers.get('CF-Connecting-IP')||'unknown';if(!(await env.SELECT_LIMITER.limit({key:ip})).success)throw new InputError('尝试次数过多，请稍后重试',429);
-   return json(await openAssignment(env.DB,(await body(request)).token),200,cors);
+   return json(await openAssignment(env.DB,(await body(request)).token,env.HOMEWORK==='on'),200,cors);
   }
   if(path==='/api/student/records'&&request.method==='GET'){
    const s=await requireStudent(request,env.DB),raw=new URL(request.url).searchParams.get('after')||'0';
@@ -94,7 +94,7 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
    if(!result.input&&chunked)return json(result,200,cors);
    const input=result.input;
    if(env.RETRY_WRONG==='off'&&input?.payload?.attempt_type==='retry_wrong')throw new InputError('纠错提交暂停，稍后重试',503);
-   const saved=await putRecord(env.DB,s.id,input,chunked?result:false);
+   const saved=await putRecord(env.DB,s.id,input,chunked?result:false,env.HOMEWORK==='on');
    const emailReport=saved.saved||chunked?await queueEmailReport(env.DB,s.id,input,env):{status:'duplicate'};
    if(emailReport.status==='queued'){
     const task=deliverEmailReport(env,{studentId:s.id,kind:input.kind,recordId:input.id},{fetcher});
@@ -146,9 +146,9 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
     return json(await listTeacherRecords(env.DB,{studentId:query.get('studentId'),assignmentId:query.get('assignmentId')||null,before:raw===null?undefined:Number(raw)}),200,cors);
    }
    if(path==='/api/teacher/assignments'&&request.method==='GET')return json({assignments:await listTeacherAssignments(env.DB,new URL(request.url).searchParams.get('studentId'))},200,cors);
-   if(path==='/api/teacher/assignments'&&request.method==='POST')return json(await createAssignment(env.DB,await body(request,180000)),201,cors);
+   if(path==='/api/teacher/assignments'&&request.method==='POST')return json(await createAssignment(env.DB,await body(request,180000),env.HOMEWORK==='on'),201,cors);
    const assignmentMatch=/^\/api\/teacher\/assignments\/([0-9a-f-]{36})$/i.exec(path);
-   if(assignmentMatch&&request.method==='PATCH')return json({assignment:await updateAssignment(env.DB,assignmentMatch[1],await body(request))},200,cors);
+   if(assignmentMatch&&request.method==='PATCH')return json({assignment:await updateAssignment(env.DB,assignmentMatch[1],await body(request),env.HOMEWORK==='on')},200,cors);
    if(path==='/api/teacher/students'&&request.method==='GET')return json({students:await listStudents(env.DB)},200,cors);
    if(path==='/api/teacher/students'&&request.method==='POST')return json({student:await createStudent(env.DB,await body(request))},201,cors);
    const match=/^\/api\/teacher\/students\/([0-9a-f-]{36})$/i.exec(path);
