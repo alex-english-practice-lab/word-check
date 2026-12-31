@@ -114,9 +114,11 @@ function dates(){
 dates();
 function score(row){
  const first=row.first,full=row.firstComplete;
+ if(!first)return '—';
+ if(first.planned==null)return '已答 '+first.answered+' · 题量未知';
  if(row.type==='session')return '已看 '+first.seen+'/'+first.planned+' · Know '+first.know+' · Again '+first.again+' · 未评 '+Math.max(0,first.planned-first.know-first.again);
- if(row.type==='check')return '已答 '+first.answered+'/'+first.planned+' · 独立答对 '+(first.spelling.correct||0)+' · 错 '+(first.spelling.wrong||0);
- return (!first.complete?'首次已答 '+first.answered+'/'+first.planned:'')+(full?(first.complete?'':' · ')+'首次完整 '+full.correct+'/'+full.planned+'（'+Math.round(100*full.correct/full.planned)+'%）':'');
+ if(row.type==='check')return '已答 '+first.answered+'/'+first.planned+' · 独立答对 '+(first.spelling.correct||0)+' · 提示后 '+((first.spelling.letter_assisted||0)+(first.spelling.assisted||0))+' · 检查后 '+(first.spelling.checked||0)+' · 错 '+(first.spelling.wrong||0);
+ return '首次已答 '+first.answered+'/'+first.planned+' · 正确 '+first.correct+' · 跳过 '+first.skipped+' · 未答 '+first.unanswered+' · 首次完整 '+(full?.planned?full.correct+'/'+full.planned+'（'+Math.round(100*full.correct/full.planned)+'%）':'—');
 }
 async function refreshOverview(){
  const run=++overviewEpoch;
@@ -125,16 +127,28 @@ async function refreshOverview(){
  try{
   const data=await get('/api/teacher/overview?'+q);
   if(run!==overviewEpoch)return;
-  const type=$('overviewType').value,status=$('overviewStatus').value;
-  const rows=data.rows.filter(r=>(!type||r.type===type)&&(!status||(status==='待纠错'?r.missed>r.corrected:r.status===status)));
-  $('overviewTime').textContent='更新于 '+date(data.updatedAt)+' · '+rows.length+' 组记录'+(data.planned?' · 四选一首次完整 '+data.correct+'/'+data.planned+'（'+Math.round(100*data.correct/data.planned)+'%）':'');
+  const rows=data.rows;
+  $('overviewTime').textContent='纠错截至温哥华所选末日或当前时间 · 更新于 '+date(data.updatedAt)+' · '+rows.length+' 组记录'+(data.planned?' · 四选一首次完整 '+data.correct+'/'+data.planned+'（'+Math.round(100*data.correct/data.planned)+'%）':'');
   if(!rows.length)parent.append(el('p','当前范围暂无提交。'));
   for(const row of rows){
    const b=el('button');b.type='button';
    const mode={session:'认词自评',check:'拼写',recognition_single:'四选一',synonym_multi:'同义词'}[row.type]||'练习';
    for(const text of [row.student+' · '+row.date+' · '+(row.assignment?row.assignment.slice(0,8):'自主练习'),mode+' · '+row.status+' · '+row.attempts+' 次',score(row),row.missed?'已纠正 '+row.corrected+'/'+row.missed+' · 待复习 '+(row.missed-row.corrected)+' · 覆盖 '+row.covered+'/'+row.missed:'最近提交 '+new Date(row.last).toLocaleTimeString('zh-CN',{timeZone:'America/Vancouver'})])b.append(el('span',text));
-   b.onclick=async()=>{student.value=row.studentId;await choose();if(row.assignment){assignment.value=row.assignment;await load(true)}results.scrollIntoView({block:'start'})};
-   parent.append(b);
+   const panel=el('div');panel.hidden=true;
+   b.onclick=async()=>{
+    panel.hidden=!panel.hidden;if(panel.hidden||panel.childElementCount)return;
+    panel.textContent='正在加载本组答题…';
+    try{
+     for(const ref of row.records){
+      const args=new URLSearchParams({...ref,student:row.studentId,topic:q.get('topic')});
+      const record=await get('/api/teacher/overview/detail?'+args);
+      if(run!==overviewEpoch)return;
+      if(!panel.childElementCount)panel.textContent='';
+      panel.append(render(record));
+     }
+    }catch(e){panel.append(el('p',e.message))}
+   };
+   parent.append(b,panel);
   }
   $('repeatWords').textContent=data.repeated.length?'本期间重复出错 · '+data.repeated.map(m=>m.student+' '+m.word+' ×'+m.count).join('、'):'';
  }catch(e){if(run===overviewEpoch)$('overviewTime').textContent='概览暂不可用 · '+e.message}

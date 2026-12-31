@@ -9,7 +9,7 @@ fs.mkdirSync(out,{recursive:true});
  const draft={id:'demo',state:'open',revision:1,baseReleaseId:'release',changes:[],count:1,updatedAt:new Date().toISOString()};
  const {summarize}=await import('../backend/src/overview.js');
  const at='2026-12-28T20:00:00.000Z';
- const attempt={record_id:'test',student_id:'a',display_name:'测试学生 A',assignment_id:'example1',updated_at:at,kind:'daily',payload:{question_type:'recognition_single',planned_question_ids:Array(20),answers:Array.from({length:20},(_,i)=>({question_id:String(i),correct:i<14})),finished:true}};
+ const attempt={record_id:'test',student_id:'a',display_name:'测试学生 A',assignment_id:'example1',updated_at:at,kind:'daily',payload:{question_type:'recognition_single',planned_question_ids:Array.from({length:20},(_,i)=>String(i)),answers:Array.from({length:20},(_,i)=>({question_id:String(i),correct:i<14})),finished:true}};
  const data=summarize([attempt,{...attempt,record_id:'retry',payload:{attempt_type:'retry_wrong',root_attempt_id:'test',answers:attempt.payload.answers.slice(14).map((a,i)=>({...a,correct:i<5}))}},
  {...attempt,student_id:'b',display_name:'测试学生 B',assignment_id:'example2',payload:{...attempt.payload,answers:attempt.payload.answers.slice(0,8),finished:false}}],'2026-12-28','2026-12-28');
  for(const width of [390,1280]){
@@ -20,7 +20,7 @@ fs.mkdirSync(out,{recursive:true});
   if(p==='/student-config.js')return r.fulfill({contentType:'text/javascript',body:'window.WordCheckStudentConfig={apiBase:location.origin}'});
   if(!p.startsWith('/api/'))return fs.existsSync('.'+p)?r.fulfill({path:path.resolve('.'+p)}):r.fulfill({status:404});
   if(p.endsWith('/students'))return r.fulfill({json:{students:[{displayName:'测试学生 A',id:'a'}]}});
-  if(p.endsWith('/overview'))return r.fulfill({json:{...data,updatedAt:at}});
+  if(p.endsWith('/overview'))return r.fulfill({json:{...data,rows:data.rows.filter(row=>!new URL(r.request().url()).searchParams.get('status')||row.missed>row.corrected),updatedAt:at}});
   if(p.endsWith('/daily'))return r.fulfill({json:{enabled:true,releaseId:'release',words:master.entries,questions:[q],archived:[],topics:master.original_sections,topicIndex:topicIndex(master.entries)}});
   if(p.endsWith('/releases'))return r.fulfill({json:{releases:[]}});
   if(p.endsWith('/drafts'))return r.fulfill({json:r.request().method()==='GET'?{drafts:[draft]}:draft});
