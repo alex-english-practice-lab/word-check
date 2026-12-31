@@ -7,15 +7,16 @@
 <body class="home-page"><header><a class="brand" href="./"><span class="logo">W</span> Word Check</a><a href="teacher/">教师设置</a></header><main class="dashboard"><p><a href="/teacher/daily">管理日常词库 →</a></p><div class="page-heading"><div><span class="eyebrow">TEACHER DASHBOARD</span><h1>学生学习记录</h1></div></div>
 <p class="small">这里显示学生浏览器已成功提交的记录。新版指定四选一作业会核对答案快照。纠错与翻卡自评单独展示。未提交或离线待重试的记录不会出现。</p>
 <section class="panel" id="received" style="padding:1rem">
-<h2>已收到的记录</h2><p class="small">温哥华时间 · 按练习开始日期归组。链接未排期，仅展示已提交数据。</p>
+<h2 id="scopeTitle">已收到的记录</h2><p class="small">温哥华时间 · 按任务日期或练习开始日归组，仅反映服务器已收到的记录。</p>
+<div id="totals"></div>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:.6rem">
 <label>时间范围<select id="period"><option value="1">今天</option><option value="7">近 7 天</option><option value="30">近 30 天</option><option value="custom">自定义</option></select></label>
 <label>开始日期<input type="date" id="fromDay"></label><label>结束日期<input type="date" id="toDay"></label>
 <label>学生<select id="overviewStudent"><option value="">全部学生</option></select></label>
-<label>作业<select id="overviewJob"><option value="">全部作业</option></select></label><label>状态<select id="overviewStatus"><option value="">全部状态</option><option>进行中</option><option>提前结束</option><option>已完成</option><option>待纠错</option></select></label>
+<label>作业<select id="overviewJob"><option value="">全部作业</option></select></label><label>状态<select id="overviewStatus"><option value="">全部状态</option><option>进行中</option><option>提前结束</option><option>已完成</option><option>待纠错</option><option>暂无提交</option><option>逾期未完成</option><option>已补交</option><option>按时完成</option></select></label>
 <label>类型<select id="overviewType"><option value="">全部类型</option><option value="recognition_single">四选一</option><option value="synonym_multi">同义词</option><option value="session">认词自评</option><option value="check">拼写</option></select></label>
 <label>Topic<input id="overviewTopic" placeholder="完整分类名称"></label><button id="overviewRefresh">刷新概览</button>
-</div><p id="overviewTime" class="small"></p><div id="overviewRows"></div><p id="repeatWords"></p>
+</div><p id="overviewTime" class="small"></p><div id="trends"></div><button id="exportScope" class="secondary">导出本次筛选</button><div id="overviewRows"></div><p id="repeatWords"></p>
 </section>
 <details class="panel" style="padding:1rem"><summary>添加学生</summary>
 <form id="rosterForm"><p><label for="rosterEntries">每行一位学生：显示名 | 登录 ID。多个 ID 用英文逗号分隔，共用同一份记录。</label></p>

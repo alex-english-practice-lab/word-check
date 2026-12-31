@@ -20,6 +20,11 @@ fs.mkdirSync(out,{recursive:true});
   if(p==='/student-config.js')return r.fulfill({contentType:'text/javascript',body:'window.WordCheckStudentConfig={apiBase:location.origin}'});
   if(!p.startsWith('/api/'))return fs.existsSync('.'+p)?r.fulfill({path:path.resolve('.'+p)}):r.fulfill({status:404});
   if(p.endsWith('/students'))return r.fulfill({json:{students:[{displayName:'测试学生 A',id:'a'}]}});
+  if(p.endsWith('/assignments'))return r.fulfill({json:{assignments:[]}});
+  if(p.endsWith('/overview')&&new URL(r.request().url()).searchParams.get('student')==='a'){
+   const rows=data.rows.filter(x=>x.studentId==='a').map(x=>({...x,taskId:'demo',due:'按时完成'}));
+   return r.fulfill({json:{...data,rows,updatedAt:at}});
+  }
   if(p.endsWith('/overview'))return r.fulfill({json:{...data,rows:data.rows.filter(row=>!new URL(r.request().url()).searchParams.get('status')||row.missed>row.corrected),updatedAt:at}});
   if(p.endsWith('/daily'))return r.fulfill({json:{enabled:true,releaseId:'release',words:master.entries,questions:[q],archived:[],topics:master.original_sections,topicIndex:topicIndex(master.entries)}});
   if(p.endsWith('/releases'))return r.fulfill({json:{releases:[]}});
@@ -55,6 +60,18 @@ fs.mkdirSync(out,{recursive:true});
  await page.locator('#received').evaluate(n=>n.scrollIntoView());
  await page.screenshot({path:path.join(out,'received-'+width+'.png')});
  await page.selectOption('#overviewStatus','待纠错');await page.waitForFunction(()=>document.querySelectorAll('#overviewRows button').length===1);
+ await page.selectOption('#overviewStatus','');await page.selectOption('#overviewStudent','a');
+ await page.locator('#trends').filter({hasText:'完成 100%'}).waitFor();
+ await page.locator('#received').evaluate(n=>n.scrollIntoView());
+ await page.screenshot({path:path.join(out,'trend-'+width+'.png')});
+ await page.evaluate(()=>{
+  const host=document.createElement('section');host.className='panel';host.style.padding='1rem';
+  document.querySelector('#received').before(host);window.scheduleEditor(host,()=>Date.now()+30*86400000);
+  host.id='sample';host.querySelector('details').open=true;host.scrollIntoView();
+ });
+ await page.selectOption('#sample select','weekly');
+ await page.locator('#sample output').filter({hasText:'预计应交 3 次'}).waitFor();
+ await page.screenshot({path:path.join(out,'schedule-'+width+'.png')});
  assert.deepEqual(errors,[]);await page.close();console.log('PASS forms / received',width);
  }
  }finally{await browser.close()}

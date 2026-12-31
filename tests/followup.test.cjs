@@ -166,3 +166,33 @@ test('102 C02 scoped mistakes',async()=>{
  for(const query of ['type=check','status=进行中'])assert.equal((await overview(db,new URLSearchParams(query))).repeated.length,0);
  }finally{db.close()}
 });
+
+test('102 D F task remains attached on replay and facts reconcile',async()=>{
+ const {db,release,records,student}=await setup();
+ try{
+ db.sqlite.exec(readFileSync('backend/migrations/0012_task_overview.sql','utf8'));
+ const {day,overview,rebuild}=await import('../backend/src/overview.js');
+ const {deadline,dates}=await import('../backend/src/tasks.js');
+ assert.equal(deadline('2026-03-07','23:59'),'2026-03-08T07:59:59.999Z');
+ assert.equal(deadline('2026-03-08','23:59'),'2026-03-09T06:59:59.999Z');
+ assert.throws(()=>deadline('2026-03-08','02:30'));
+ assert.deepEqual(dates({mode:'weekly',weekdays:[1,3,5],start:'2026-12-21',end:'2026-12-27',time:'23:59'},'2027',Date.parse('2026-12-21T12:00Z')).map(t=>t.date),['2026-12-21','2026-12-23','2026-12-25']);
+ const q=release.recognition.questions[0],p={v:8,l:'practice:daily-v3',m:'recognition',a:'fixed',g:'',releaseId:release.releaseId,digest:release.digest,q:[q.id]};
+ const today=day(Date.now()),schedule={mode:'once',start:today,end:today,time:'23:59'};
+ const job=await records.createAssignment(db,{studentId:student,presetHash:'#preset='+await P.createToken(p),schedule},true);
+ const task=db.sqlite.prepare('SELECT * FROM homework').get();
+ const args=new URLSearchParams(),view=()=>overview(db,args,{HOMEWORK:'on',REPORT_FACTS:'on'});
+ assert.equal((await view()).rows[0].status,'暂无提交');
+ const payload={id:'official',taskId:task.task_id,assignmentId:job.id,source:'assignment',library_id:'daily-common-v3',release_id:p.releaseId,question_type:q.question_type,planned_question_ids:p.q,started_at:now(),completed_at:now(),finished:true,answers:[{...core.snapshot(q,q.options,core.grade(q,[q.correct_option_id]),now()),skipped:false}]};
+ const save=value=>records.putRecord(db,student,{kind:'daily',id:value.id,assignmentId:job.id,payload:value},false,true);
+ await assert.rejects(save({...payload,taskId:'other'}));
+ await save(payload);assert.ok((await save(payload)).duplicate);
+ await save({...payload,id:'redo'});
+ const report=await view();
+ assert.equal(report.rows.length,1);assert.equal(report.rows[0].attempts,2);assert.equal(report.correct,1);assert.equal(report.rows[0].due,'按时完成');
+ await rebuild(db,true);assert.deepEqual((await view()).rows,report.rows);
+ await records.updateAssignment(db,job.id,{revoke:true},true);
+ assert.equal((await view()).rows.length,1);
+ await assert.rejects(save({...payload,id:'expired'}));
+ }finally{db.close()}
+});

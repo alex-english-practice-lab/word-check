@@ -139,7 +139,7 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
    }
    if(path==='/api/teacher/email-report-status'&&request.method==='GET')return json(emailReportConfiguration(env),200,cors);
    if(path==='/api/teacher/overview/detail'&&request.method==='GET')return json(await detail(env.DB,new URL(request.url).searchParams),200,cors);
-   if(path==='/api/teacher/overview'&&request.method==='GET'&&env.TEACHER_OVERVIEW!=='off')return json(await overview(env.DB,new URL(request.url).searchParams),200,cors);
+   if(path==='/api/teacher/overview'&&request.method==='GET'&&env.TEACHER_OVERVIEW!=='off')return json(await overview(env.DB,new URL(request.url).searchParams,env),200,cors);
    if(path==='/api/teacher/records'&&request.method==='GET'){
     const query=new URL(request.url).searchParams;
     const raw=query.get('before');if(raw!==null&&!/^[1-9]\d*$/.test(raw))throw new InputError('分页位置无效');

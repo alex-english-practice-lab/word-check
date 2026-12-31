@@ -16,7 +16,7 @@ function project(row,topic){
  const ids=plan?.every(Boolean)?new Set(plan):null;
  const answers=[...new Map((p.answers||[]).filter(a=>match(qid(a))&&(!ids||ids.has(qid(a)))).map(a=>[qid(a),a])).values()];
  if(topic&&!planned&&!answers.length)return;
- const item={id:row.record_id,time:row.updated_at,received:row.received,planned,answered:answers.length,
+ const item={id:row.record_id,time:row.updated_at,received:row.received??null,planned,answered:answers.length,
   correct:answers.filter(right).length,skipped:answers.filter(skipped).length,unanswered:planned==null?null:Math.max(0,planned-answers.length),
   complete:row.kind==='daily'?p.finished===true:(p.session||p.attempt)?.status==='completed'};
  if(row.kind==='session'){
@@ -43,12 +43,12 @@ export function summarize(records,from,to,topic='',filters={},tasks=[]){
  for(const row of records){
   const p=row.payload;
   if(!valid(row.updated_at)||p.attempt_type==='retry_wrong')continue;
-  const date=dateOf(row),type=row.kind==='daily'?p.question_type||'daily':row.kind;
+  const date=row.local_day||dateOf(row),type=row.kind==='daily'?p.question_type||'daily':row.kind;
   if(date<from||date>to||filters.type&&filters.type!==type)continue;
   const part=row.parts?row.parts.find(o=>o.topic===topic):project(row,topic);
   if(!part)continue;
   const {item,answers,topics}=part,g=group(row,date,type);
-  if(row.task_id)g.task=tasks.find(t=>t.task_id===row.task_id&&t.type===type);
+  if(row.task_id&&!g.task)g.task=tasks.find(t=>t.task_id===row.task_id&&t.type===type);
   g.tries.push(item);g.records.push({id:item.id,kind:row.kind});
   topics.forEach(t=>g.topics.add(t));
   const misses=new Map();
@@ -101,18 +101,83 @@ export async function detail(db,q){
  if(topic&&payload.answers)payload.answers=payload.answers.filter(a=>topicOf(payload,qid(a))===topic);
  return {payload,id,kind,updatedAt:row.updated_at,assignmentId:row.assignment_id};
 }
-export async function overview(db,q){
+export async function overview(db,q,env={}){
  const from=q.get('from')||day(Date.now()),to=q.get('to')||from,student=q.get('student')||null,assignment=q.get('assignment')||null;
  if(![from,to].every(s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&valid(s))||to<from||Date.parse(to)-Date.parse(from)>90*86400000)throw new InputError('请选择最多 91 天');
- const records=[];let cursor=0;
- for(;;){
-  const rows=(await db.prepare('SELECT r.rowid AS cursor,r.*,s.display_name FROM student_records r JOIN students s ON s.id=r.student_id WHERE r.rowid>? AND (? IS NULL OR r.student_id=?) AND (? IS NULL OR r.assignment_id=?) ORDER BY r.rowid LIMIT 50').bind(cursor,student,student,assignment,assignment).all()).results;
+ const records=[],tasks=[];let cursor=0,pending=false,coverage;
+ const indexed=env.REPORT_FACTS==='on',scheduled=env.HOMEWORK==='on';
+ if(scheduled){
+  tasks.push(...(await db.prepare(`SELECT h.*,s.display_name FROM homework h JOIN students s ON s.id=h.student_id
+    WHERE h.task_day BETWEEN ? AND ? AND cancelled=0 AND (? IS NULL OR h.student_id=?) AND (? IS NULL OR h.assignment_id=?)`)
+   .bind(from,to,student,student,assignment,assignment).all()).results);
+ }
+ if(indexed){
+  await rebuild(db);
+  pending=!!(await db.prepare('SELECT rid FROM report_pending LIMIT 1').bind().first());
+  coverage=await db.prepare('SELECT MAX(built) AS updated, (SELECT MIN(local_day) FROM report_facts WHERE root IS NULL) AS earliest FROM report_facts').bind().first();
+  await readFacts(db,from,to,student,assignment,records);
+ }else for(;;){
+  const rows=(await db.prepare('SELECT r.rowid AS cursor,r.*,s.display_name'+(scheduled?',COALESCE(p.received,f.received) AS received':'')+' FROM student_records r '+(scheduled?'LEFT JOIN report_pending p ON p.rid=r.rowid LEFT JOIN report_facts f ON f.rid=r.rowid ':'')+'JOIN students s ON s.id=r.student_id WHERE r.rowid>? AND (? IS NULL OR r.student_id=?) AND (? IS NULL OR r.assignment_id=?) ORDER BY r.rowid LIMIT 50').bind(cursor,student,student,assignment,assignment).all()).results;
   for(const row of rows){records.push(await raw(db,row));cursor=row.cursor}
   if(rows.length<50)break;
  }
- records.sort((a,b)=>a.updated_at.localeCompare(b.updated_at)||a.cursor-b.cursor);
- const summary=summarize(records,from,to,q.get('topic')||'',Object.fromEntries(q));
+ const due=new Map(tasks.map(t=>[t.task_id,t]));
+ for(const r of records)if(due.has(r.task_id))r.task_day=due.get(r.task_id).task_day;
+ records.sort((a,b)=>(a.received||a.updated_at).localeCompare(b.received||b.updated_at)||a.cursor-b.cursor);
+ const summary=summarize(records,from,to,q.get('topic')||'',Object.fromEntries(q),pending?[]:tasks);
  const scored=summary.rows.filter(r=>r.type==='recognition_single'&&r.firstComplete?.planned);
  const correct=scored.reduce((n,r)=>n+r.firstComplete.correct,0),planned=scored.reduce((n,r)=>n+r.firstComplete.planned,0);
- return {from,to,updatedAt:new Date().toISOString(),correct,planned,...summary};
+ return {from,to,pending,coverage,updatedAt:new Date().toISOString(),correct,planned,...summary};
+}
+
+function compact(row){
+ const p=row.payload,parts=[],topics={};
+ const payload={question_type:p.question_type,attempt_type:p.attempt_type,root_attempt_id:p.root_attempt_id,release_id:p.release_id,topics};
+ if(p.attempt_type==='retry_wrong'){
+  payload.answers=p.answers.map(a=>({question_id:qid(a),correct:right(a)}));
+ }else{
+  const all=project(row,'');
+  for(const topic of ['',...all.topics]){
+   const part=topic?project(row,topic):all;
+   if(!part)continue;
+   const answers=part.answers.filter(a=>!right(a)).map(a=>{
+    const id=qid(a);topics[id]=topicOf(p,id);
+    return {question_id:id,prompt:a.prompt,question_version:a.question_version,sense_id:a.sense_id,skipped:!!skipped(a)};
+   });
+   parts.push({...part,answers,topic});
+  }
+ }
+ return JSON.stringify({payload,parts});
+}
+// The triggers keep a durable work queue. A concurrent session save must win.
+export async function rebuild(db,reset=false){
+ if(reset)await db.prepare('INSERT OR IGNORE INTO report_pending SELECT r.rowid,f.received FROM student_records r LEFT JOIN report_facts f ON f.rid=r.rowid').bind().run();
+ const batch=(await db.prepare('SELECT p.rid,p.received,r.*,h.task_day FROM report_pending p JOIN student_records r ON p.rid=r.rowid LEFT JOIN homework h ON h.task_id=r.task_id ORDER BY p.rid LIMIT 20').all()).results;
+ const writes=[];
+ for(const r of batch){
+  await raw(db,r);
+  const when=new Date().toISOString();
+  writes.push(db.prepare(`INSERT OR REPLACE INTO report_facts
+   SELECT ?,?,?,?,?,?,?,?,?,?,?,? FROM student_records WHERE rowid=? AND payload_hash=?`)
+   .bind(r.rid,r.student_id,r.assignment_id,r.kind,r.record_id,r.task_id,r.task_day||dateOf(r),r.updated_at,r.received,r.payload.root_attempt_id||null,compact(r),when,r.rid,r.payload_hash),
+   db.prepare('DELETE FROM report_pending WHERE rid=? AND EXISTS(SELECT 1 FROM student_records WHERE rowid=? AND payload_hash=?)').bind(r.rid,r.rid,r.payload_hash));
+  if(writes.length>=4&&r.kind==='daily'&&r.payload.answers.length>500)break;
+ }
+ if(writes.length)await db.batch(writes);
+ return {processed:writes.length/2};
+}
+async function readFacts(db,from,to,student,assignment,records){
+ const where='root IS NULL AND local_day BETWEEN ? AND ?'+(student?' AND student_id=?':'')+(assignment?' AND assignment_id=?':'');
+ const args=[from,to,...(student?[student]:[]),...(assignment?[assignment]:[])];
+ // Match correction rows through the selected root, regardless of upload page.
+ const sql=`WITH selected AS (SELECT * FROM report_facts WHERE ${where}),
+ scoped AS (SELECT * FROM selected UNION ALL SELECT c.* FROM selected r JOIN report_facts c ON c.student_id=r.student_id AND c.root=r.record_id WHERE r.kind='daily')
+ SELECT f.*,s.display_name,h.task_day FROM scoped f JOIN students s ON s.id=f.student_id LEFT JOIN homework h USING(task_id)
+ WHERE f.rid>? ORDER BY f.rid LIMIT 100`;
+ let cursor=0;
+ for(;;){
+  const rows=(await db.prepare(sql).bind(...args,cursor).all()).results;
+  for(const {data,...r} of rows){cursor=r.rid;records.push({...r,...JSON.parse(data),cursor})}
+  if(rows.length<100)break;
+ }
 }

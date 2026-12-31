@@ -121,20 +121,62 @@ function score(row){
  if(row.type==='check')return '已答 '+first.answered+'/'+first.planned+' · 独立答对 '+(first.spelling.correct||0)+' · 提示后 '+((first.spelling.letter_assisted||0)+(first.spelling.assisted||0))+' · 检查后 '+(first.spelling.checked||0)+' · 错 '+(first.spelling.wrong||0);
  return '首次已答 '+first.answered+'/'+first.planned+' · 正确 '+first.correct+' · 跳过 '+first.skipped+' · 未答 '+first.unanswered+' · 首次完整 '+(full?.planned?full.correct+'/'+full.planned+'（'+Math.round(100*full.correct/full.planned)+'%）':'—');
 }
+function totals(data){
+ const rows=data.rows.filter(r=>r.taskId);
+ const box=$('totals'),trends=$('trends');box.replaceChildren();trends.replaceChildren();
+ $('scopeTitle').textContent=data.pending?'正在回填 · 暂不统计缺交':rows.length?'指定作业与练习':'已收到的记录';
+ if(data.coverage)box.append(el('p','汇总起始 '+(data.coverage.earliest||'—')+' · 更新 '+date(data.coverage.updated)));
+ if(rows.length){
+  const stats=[[$('period').value==='1'?'今日应交':'应交',rows],['已完成',rows.filter(r=>r.firstComplete)],['尚未完成',rows.filter(r=>!r.firstComplete)],['已逾期',rows.filter(r=>r.due==='逾期未完成')],['待纠错',rows.filter(r=>r.missed>r.corrected)]];
+  box.append(el('strong',stats.map(([label,set])=>label+' '+new Set(set.map(r=>r.studentId)).size+' 人 / '+set.length+' 项').join('　')));
+ }
+ if(!$('overviewStudent').value)return;
+ const ratio=(a,b)=>b?Math.round(100*a/b)+'% ('+a+'/'+b+')':'—';
+ const sum=(set,get)=>set.reduce((n,r)=>n+get(r),0);
+ for(const type of new Set(data.rows.map(r=>r.type))){
+  const group=data.rows.filter(r=>r.type===type),tasks=group.filter(r=>r.taskId),done=tasks.filter(r=>r.firstComplete);
+  const scored=done.filter(r=>r.firstComplete.planned);
+  const latest=group.filter(r=>r.latestComplete).sort((a,b)=>b.latestComplete.time.localeCompare(a.latestComplete.time))[0]?.latestComplete;
+  const name={session:'认词自评',check:'拼写',recognition_single:'四选一',synonym_multi:'同义词'}[type]||type;
+  trends.append(el('h3',name+' · 应交 '+tasks.length+' · 非应交 '+(group.length-tasks.length)),
+   el('p','完成 '+ratio(done.length,tasks.length)+' · 按时 '+ratio(tasks.filter(r=>r.due==='按时完成').length,tasks.length)));
+  if(type!=='session'){
+   trends.append(el('p','首次完整 '+ratio(sum(scored,r=>r.firstComplete.correct),sum(scored,r=>r.firstComplete.planned))+' · 最近正式 '+ratio(latest?.correct,latest?.planned)+' · 纠错覆盖 '+ratio(sum(group,r=>r.covered),sum(group,r=>r.missed))));
+   for(const r of scored.slice().sort((a,b)=>a.date.localeCompare(b.date))){
+    const meter=el('meter');meter.max=r.firstComplete.planned;meter.value=r.firstComplete.correct;
+    const line=el('div',r.date+' · '+meter.value+'/'+meter.max+' ');line.append(meter);trends.append(line);
+   }
+  }
+ }
+ const sort=el('select'),list=el('div');
+ for(const [key,label] of [['count','错误次数'],['last','最近错误'],['pending','未纠正'],['topic','Topic']])sort.add(new Option(label,key));
+ sort.onchange=()=>{
+  const sorted=[...(data.words||[])].sort((a,b)=>sort.value==='last'?b.last.localeCompare(a.last):sort.value==='topic'?String(a.topic).localeCompare(b.topic):b[sort.value]-a[sort.value]);
+  list.replaceChildren(...sorted.slice(0,100).map(w=>el('p',w.word+' · '+w.topic+' · 错 '+w.count+' · 未纠正 '+w.pending+' · '+date(w.last))));
+ };
+ const detail=el('details');detail.append(el('summary','待加强词 · '+(data.words?.length||0)+' 项（显示前 100）'),sort,list);trends.append(detail);sort.onchange();
+}
 async function refreshOverview(){
  const run=++overviewEpoch;
  const q=new URLSearchParams({from:$('fromDay').value,to:$('toDay').value,student:$('overviewStudent').value,topic:$('overviewTopic').value.trim(),type:$('overviewType').value,status:$('overviewStatus').value,assignment:$('overviewJob').value});
+ $('exportScope').disabled=true;$('totals').replaceChildren();$('trends').replaceChildren();
  const parent=$('overviewRows');parent.replaceChildren();$('repeatWords').textContent='';
  try{
   const data=await get('/api/teacher/overview?'+q);
   if(run!==overviewEpoch)return;
-  const rows=data.rows;
+  const rows=data.rows;totals(data);
+  if(data.pending)setTimeout(()=>{if(run===overviewEpoch)refreshOverview()},1500);
+  $('exportScope').disabled=!!data.pending;
+  $('exportScope').onclick=()=>{
+   const a=el('a');a.download='overview-'+data.from+'.json';
+   a.href=URL.createObjectURL(new Blob([JSON.stringify({filters:Object.fromEntries(q),...data})],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
   $('overviewTime').textContent='纠错截至温哥华所选末日或当前时间 · 更新于 '+date(data.updatedAt)+' · '+rows.length+' 组记录'+(data.planned?' · 四选一首次完整 '+data.correct+'/'+data.planned+'（'+Math.round(100*data.correct/data.planned)+'%）':'');
   if(!rows.length)parent.append(el('p','当前范围暂无提交。'));
   for(const row of rows){
    const b=el('button');b.type='button';
    const mode={session:'认词自评',check:'拼写',recognition_single:'四选一',synonym_multi:'同义词'}[row.type]||'练习';
-   for(const text of [row.student+' · '+row.date+' · '+(row.assignment?row.assignment.slice(0,8):'自主练习'),mode+' · '+row.status+' · '+row.attempts+' 次',score(row),row.missed?'已纠正 '+row.corrected+'/'+row.missed+' · 待复习 '+(row.missed-row.corrected)+' · 覆盖 '+row.covered+'/'+row.missed:'最近提交 '+new Date(row.last).toLocaleTimeString('zh-CN',{timeZone:'America/Vancouver'})])b.append(el('span',text));
+   for(const text of [row.student+' · '+row.date+' · '+(row.assignment?row.assignment.slice(0,8):'自主练习'),mode+' · '+row.status+(row.due?' · '+row.due:'')+' · '+row.attempts+' 次',score(row),row.missed?'已纠正 '+row.corrected+'/'+row.missed+' · 待复习 '+(row.missed-row.corrected)+' · 覆盖 '+row.covered+'/'+row.missed:!row.last?'尚无上传':row.firstComplete?.received?'完成 '+date(row.firstComplete.time)+' · 收到 '+date(row.firstComplete.received):'最近提交 '+new Date(row.last).toLocaleTimeString('zh-CN',{timeZone:'America/Vancouver'})])b.append(el('span',text));
    const panel=el('div');panel.hidden=true;
    b.onclick=async()=>{
     panel.hidden=!panel.hidden;if(panel.hidden||panel.childElementCount)return;
@@ -149,6 +191,7 @@ async function refreshOverview(){
      }
     }catch(e){panel.append(el('p',e.message))}
    };
+   if(!row.taskId)b.prepend(el('small',row.assignment?'非应交 / 待核对':'自主练习'));
    parent.append(b,panel);
   }
   $('repeatWords').textContent=data.repeated.length?'本期间重复出错 · '+data.repeated.map(m=>m.student+' '+m.word+' ×'+m.count).join('、'):'';
