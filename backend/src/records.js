@@ -1,3 +1,4 @@
+import {calendar,available,binding,schedule} from './tasks.js';
 import {expandRecord} from './record-parts.js';
 import Study from '../../daily-study.js';
 import {currentDaily,publicRelease} from './daily.js';
@@ -73,7 +74,7 @@ function verifyPlan({p,questions},kind,assignmentId,data){
  }catch{throw new InputError('作业计划、答案快照或选项不匹配')}
 }
 
-export async function createAssignment(db,body){
+export async function createAssignment(db,body,enabled=false){
  if(!id(body?.studentId)||!/^[0-9a-f-]{36}$/i.test(body.studentId))throw new InputError('请选择有效的学生');
  const hash=body.dailyStudy?await fixedStudy(db,body.dailyStudy):preset(body.presetHash),days=body.expiresInDays??30;
  await releasePlan(db,hash,true);
@@ -81,17 +82,21 @@ export async function createAssignment(db,body){
  const student=await db.prepare('SELECT id FROM students WHERE id=? AND status=?').bind(body.studentId,'active').first();
  if(!student)throw new InputError('学生不存在或已停用',404);
  const value=token(),assignmentId=crypto.randomUUID(),now=new Date();
- await db.prepare('INSERT INTO assignments(id,token_hash,student_id,preset_hash,created_at,expires_at) VALUES(?,?,?,?,?,?)').bind(assignmentId,await digest(value),student.id,hash,now.toISOString(),new Date(now.getTime()+days*86400000).toISOString()).run();
+ const insert=db.prepare('INSERT INTO assignments(id,token_hash,student_id,preset_hash,created_at,expires_at) VALUES(?,?,?,?,?,?)').bind(assignmentId,await digest(value),student.id,hash,now.toISOString(),new Date(now.getTime()+days*86400000).toISOString());
+ if(body.schedule){
+  if(!enabled)throw new InputError('排期功能尚未开启');
+  await schedule(db,{id:assignmentId,student_id:student.id,preset_hash:hash,expires_at:new Date(+now+days*86400000).toISOString()},body.schedule,[insert]);
+ }else await insert.run();
  return {id:assignmentId,token:value,expiresAt:new Date(now.getTime()+days*86400000).toISOString()};
 }
-export async function openAssignment(db,value){
+export async function openAssignment(db,value,enabled=false){
  if(typeof value!=='string'||! /^[A-Za-z0-9_-]{40,64}$/.test(value))throw new InputError('作业链接无效',404);
  const row=await db.prepare('SELECT a.id,a.student_id,a.preset_hash,a.expires_at,s.display_name FROM assignments a JOIN students s ON s.id=a.student_id WHERE a.token_hash=? AND a.expires_at>? AND a.revoked_at IS NULL AND s.status=?').bind(await digest(value),new Date().toISOString(),'active').first();
  if(!row)throw new InputError('作业链接已过期或不可用',404);
  const alias=await db.prepare('SELECT normalized_alias FROM student_aliases WHERE student_id=? AND active=1 ORDER BY normalized_alias LIMIT 1').bind(row.student_id).first();
  if(!alias)throw new InputError('该学生没有有效的 Student ID',404);
  const session=await issueSession(db,row.student_id);
- return {assignmentId:row.id,presetHash:row.preset_hash,student:{id:row.student_id,displayName:row.display_name},alias:alias.normalized_alias,...session};
+ return {...(enabled?{...calendar(),tasks:await available(db,row)}:{}),assignmentId:row.id,presetHash:row.preset_hash,student:{id:row.student_id,displayName:row.display_name},alias:alias.normalized_alias,...session};
 }
 
 import legacyRecognition from '../../data/recognition_v3_pilot.json' with {type:'json'};
@@ -134,7 +139,7 @@ async function verifyRetry(db,student,job,d,plan){
  }catch{fail()}
 }
 
-export async function putRecord(db,studentId,input,chunked=false){
+export async function putRecord(db,studentId,input,chunked=false,enabled=false){
  const kind=input?.kind,payload=input?.payload,recordId=input?.id,assignmentId=input?.assignmentId??null;
  if(!['session','check','daily'].includes(kind)||!id(recordId)||!payload||typeof payload!=='object'||Array.isArray(payload))throw new InputError('学习记录格式无效');
  let hashSpec='';
@@ -165,22 +170,26 @@ export async function putRecord(db,studentId,input,chunked=false){
  if(kind==='daily'&&!Array.isArray(payload.answers))throw new InputError('选择题记录缺少答案');
  const json=JSON.stringify(canonical(payload));if(!chunked&&json.length>180000)throw new InputError('学习记录过大',413);
  const hash=await digest(json);
- const prior=await db.prepare('SELECT payload_hash,updated_at,assignment_id FROM student_records WHERE student_id=? AND kind=? AND record_id=?').bind(studentId,kind,recordId).first();
+ const taskId=enabled?await binding(db,studentId,assignmentId,kind,payload):null;
+ const prior=await db.prepare('SELECT payload_hash,updated_at,assignment_id'+(enabled?',task_id':'')+' FROM student_records WHERE student_id=? AND kind=? AND record_id=?').bind(studentId,kind,recordId).first();
  if(prior){
   if(prior.payload_hash===hash&&prior.assignment_id===assignmentId)return {saved:false,duplicate:true};
+  if(enabled&&prior.task_id!==taskId)throw new InputError('不能更换任务日期',409);
   if(('baseHash' in input&&input.baseHash!==prior.payload_hash)||kind!=='session'||prior.assignment_id!==assignmentId||timestamp<=prior.updated_at)throw new InputError('同一记录编号的内容冲突',409);
   const updated=await db.prepare('UPDATE student_records SET payload_json=?,payload_hash=?,updated_at=? WHERE student_id=? AND kind=? AND record_id=? AND updated_at<? AND payload_hash=?').bind(json,hash,timestamp,studentId,kind,recordId,timestamp,prior.payload_hash).run();
   if((updated?.meta?.changes??updated?.changes)===0)throw new InputError('进度已被其他设备更新，请重新同步',409);
   return {saved:true,duplicate:false};
  }
  try{
-  const insert='INSERT INTO student_records(student_id,kind,record_id,payload_json,payload_hash,updated_at,assignment_id) ';
+  const insert='INSERT INTO student_records(student_id,kind,record_id,payload_json,payload_hash,updated_at,assignment_id'+(taskId?',task_id':'')+') ';
   const args=[studentId,kind,recordId,chunked?'null':json,hash,timestamp,assignmentId];
+  if(taskId)args.push(taskId);
+  const marks=args.map(()=>'?').join(',');
   if(chunked){
-   const written=await db.prepare(insert+"SELECT ?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM record_parts WHERE student_id=? AND record_id=? AND checksum=? AND total=?)=?")
+   const written=await db.prepare(insert+"SELECT "+marks+" WHERE (SELECT COUNT(*) FROM record_parts WHERE student_id=? AND record_id=? AND checksum=? AND total=?)=?")
     .bind(...args,studentId,recordId,chunked.checksum,chunked.total,chunked.total).run();
    if(!(written.meta?.changes??written.changes))throw new InputError('请补传缺失批次',503);
-  }else await db.prepare(insert+'VALUES(?,?,?,?,?,?,?)').bind(...args).run();
+  }else await db.prepare(insert+'VALUES('+marks+')').bind(...args).run();
  }
  catch(error){if(error instanceof InputError)throw error;const concurrent=await db.prepare('SELECT payload_hash,assignment_id FROM student_records WHERE student_id=? AND kind=? AND record_id=?').bind(studentId,kind,recordId).first();if(concurrent?.payload_hash===hash&&concurrent.assignment_id===assignmentId)return {saved:false,duplicate:true};throw new InputError('同一记录编号的内容冲突',409)}
  return {saved:true,duplicate:false};
@@ -196,12 +205,13 @@ async function pageRows(db,student,rows,limit){
  return page;
 }
 const envelope=row=>({kind:row.kind,id:row.record_id,payload:JSON.parse(row.payload_json),assignmentId:row.assignment_id,updatedAt:row.updated_at,hash:row.payload_hash});
-export async function jobProgress(db,student,job){
+export async function jobProgress(db,student,job,task=null){
  const a=await db.prepare('SELECT expires_at,revoked_at FROM assignments WHERE student_id=? AND id=?').bind(student,job).first();
  if(!a)throw new InputError('作业与当前学生不匹配',403);
  if(a.revoked_at||a.expires_at<=new Date().toISOString())throw new InputError('作业已撤销或过期，请联系老师',410);
- const rows=(await db.prepare("SELECT * FROM student_records WHERE student_id=? AND assignment_id=? AND kind='session' ORDER BY updated_at DESC").bind(student,job).all()).results;
- return {records:rows.map(envelope)};
+ if(task)await binding(db,student,job,'session',{taskId:task});
+ const rows=(await db.prepare("SELECT * FROM student_records WHERE student_id=? AND assignment_id=? AND kind='session' AND json_extract(payload_json,'$.taskId') IS ? ORDER BY updated_at DESC").bind(student,job,task).all()).results;
+ return {records:rows.filter(r=>(r.task_id||null)===task).map(envelope)};
 }
 export async function changesSince(db,student,after,upper=null){
  const max=(await db.prepare('SELECT COALESCE(MAX(seq),0) AS n FROM record_changes WHERE student_id=?').bind(student).first()).n;
@@ -248,17 +258,19 @@ export async function listTeacherAssignments(db,studentId){
  return rows.map(row=>({id:row.id,createdAt:row.created_at,expiresAt:row.expires_at,revokedAt:row.revoked_at,status:row.revoked_at?'revoked':row.expires_at<=new Date().toISOString()?'expired':'active'}));
 }
 
-export async function updateAssignment(db,assignmentId,input){
+export async function updateAssignment(db,assignmentId,input,enabled=false){
  if(typeof assignmentId!=='string'||!/^[0-9a-f-]{36}$/i.test(assignmentId))throw new InputError('作业编号无效');
  if(!input||typeof input!=='object'||Array.isArray(input))throw new InputError('作业设置无效');
  const row=await db.prepare('SELECT id,revoked_at FROM assignments WHERE id=?').bind(assignmentId).first();
  if(!row)throw new InputError('找不到该作业',404);
  const now=new Date();
+ if(input.schedule&&enabled)return schedule(db,await db.prepare('SELECT * FROM assignments WHERE id=?').bind(assignmentId).first(),input.schedule);
  if(input.revoke===true&&Object.keys(input).length===1){
   await db.prepare('UPDATE assignments SET revoked_at=COALESCE(revoked_at,?) WHERE id=?').bind(now.toISOString(),assignmentId).run();
  }else if(Object.keys(input).length===1&&iso(input.expiresAt)){
   if(row.revoked_at)throw new InputError('已撤销的作业不能恢复，请生成新链接',409);
   const end=Date.parse(input.expiresAt);
+  if(enabled&&await db.prepare('SELECT 1 FROM homework WHERE assignment_id=? AND cancelled=0 AND deadline>? LIMIT 1').bind(assignmentId,input.expiresAt).first())throw new InputError('请先调整超出有效期的排期');
   if(end<=now.getTime()||end>now.getTime()+90*86400000)throw new InputError('到期时间须晚于现在且不超过 90 天');
   await db.prepare('UPDATE assignments SET expires_at=? WHERE id=? AND revoked_at IS NULL').bind(input.expiresAt,assignmentId).run();
  }else throw new InputError('请选择撤销或有效的到期时间');

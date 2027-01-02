@@ -31,6 +31,26 @@ if(assignedToken){
   const response=await root.fetch(ctrl.apiBase+'/api/assignment/open',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:assignedToken})});
   const data=await response.json();if(!response.ok)throw Error(data.error||'作业链接无法打开');
   if(!ctrl.acceptAssigned(data))return new Promise(()=>{});
+  if(data.tasks?.length){
+   const dialog=document.createElement('dialog'),title=document.createElement('h2');
+   title.textContent='选择作业日期 · 温哥华';dialog.append(title);
+   const selected=await new Promise(resolve=>{
+    for(const task of [...data.tasks,null]){
+     const button=document.createElement('button');button.type='button';
+     button.style.cssText='display:block;margin:8px;white-space:normal';
+     button.textContent=task?(task.late?'补交 / 重做 ':'作业 ')+task.date+' · 截止 '+task.localTime:'仅供练习';
+     button.onclick=()=>resolve(task);dialog.append(button);
+    }
+    dialog.oncancel=e=>e.preventDefault();document.body.append(dialog);dialog.showModal();
+   });
+   dialog.remove();
+   if(selected){
+    ctrl.taskId=selected.id;
+    const label=document.createElement('aside');label.textContent='作业日期 '+selected.date+' · 温哥华';
+    label.style.cssText='position:sticky;top:0;z-index:8;text-align:center;background:#edf2ff;color:#172856;padding:4px';
+    document.body.prepend(label);
+   }
+  }
   ctrl.assignmentId=data.assignmentId;
   root.WordAssignedPreset={presetHash:data.presetHash,assignmentId:data.assignmentId,studentId:data.student.id};
   render();return root.WordAssignedPreset;

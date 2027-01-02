@@ -246,7 +246,7 @@ async function initialize(){
   const checkProgress=async()=>{
     if(!assigned)return;
     const {studentId,assignmentId}=window.WordAssignedPreset;
-    await window.WordCloudSync.checkProgress(studentId,assignmentId);
+    await window.WordCloudSync.checkProgress(studentId,assignmentId,window.WordStudentIdentity?.taskId||null);
   };
   if(assigned&&window.WordAssignedPreset.presetHash.startsWith('#daily-learn=')){
    await checkProgress();

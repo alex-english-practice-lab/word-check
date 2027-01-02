@@ -1,0 +1,13 @@
+Teacher dashboard and assignment setup built.
+PASS mobile scheduled link, two submissions, one task
+
+Teacher dashboard and assignment setup built.
+server {
+  serverNow: '2027-01-01T07:34:23.904Z',
+  zone: 'America/Vancouver',
+  teachingDate: '2027-01-01',
+  nextDayStartUtc: '2027-01-02T07:00:00.000Z'
+} browser 2026-12-31
+PASS daily-common-v3 three tasks + practice
+PASS lib:difficulty-100-120 three tasks + practice
+PASS midnight refresh preserved input 2027-01-01 2027-01-02

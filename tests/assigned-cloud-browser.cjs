@@ -1,12 +1,12 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const {DatabaseSync}=require('node:sqlite'),{chromium}=require('playwright');
 const root=path.resolve(__dirname,'..'),A='11111111-1111-4111-8111-111111111111',B='22222222-2222-4222-8222-222222222222';
-function database(){const db=new DatabaseSync(':memory:');for(const file of ['0001_students.sql','0002_assignments_records.sql','0003_assignment_revocation.sql','0006_daily_library.sql','0010_record_changes.sql'])db.exec(fs.readFileSync(path.join(root,'backend/migrations',file),'utf8'));
+function database(){const db=new DatabaseSync(':memory:');for(const file of ['0001_students.sql','0002_assignments_records.sql','0003_assignment_revocation.sql','0006_daily_library.sql','0010_record_changes.sql','0012_task_overview.sql','0013_task_corrections.sql'])db.exec(fs.readFileSync(path.join(root,'backend/migrations',file),'utf8'));
  const prep=(sql,args=[])=>({bind:(...values)=>prep(sql,values),first:async()=>db.prepare(sql).get(...args)||null,all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>db.prepare(sql).run(...args)});
  return {prepare:sql=>prep(sql),async batch(statements){db.exec('BEGIN');try{const result=[];for(const s of statements)result.push(await s.run());db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}},count:()=>db.prepare('SELECT COUNT(*) AS n FROM student_records').get().n,close:()=>db.close()};
 }
 const enc=value=>Buffer.from(JSON.stringify(value)).toString('base64url');
-async function main(scenario){await import('../scripts/build-teacher-assets.mjs');const {handle}=await import('../backend/src/index.js'),db=database();let browser,server;
+async function main(scenario,features={}){await import('../scripts/build-teacher-assets.mjs');const {handle}=await import('../backend/src/index.js'),db=database();let browser,server;
  try{
   if(!scenario)await (await import('../backend/src/daily.js')).initializeDaily(db,'test');
   const at=new Date().toISOString();for(const [id,name,alias] of [[A,'Zining','isabella'],[B,'Irving','irving']]){await db.prepare('INSERT INTO students(id,display_name,status,created_at,updated_at) VALUES(?,?,?,?,?)').bind(id,name,'active',at,at).run();await db.prepare('INSERT INTO student_aliases(normalized_alias,student_id,active,created_at) VALUES(?,?,1,?)').bind(alias,id,at).run()}
@@ -20,7 +20,7 @@ async function main(scenario){await import('../scripts/build-teacher-assets.mjs'
     }
     if(pathname==='/word-check/student-config.js'){res.setHeader('Content-Type','text/javascript');res.end(`window.WordCheckStudentConfig={apiBase:${JSON.stringify(origin)}};`);return}
     if(pathname.startsWith('/api/')){const chunks=[];for await(const chunk of req)chunks.push(chunk);const headers=new Headers(req.headers);if(pathname.startsWith('/api/teacher/')&&req.headers.cookie?.includes('teacher=1'))headers.set('Cf-Access-Jwt-Assertion',jwt);
-     const request=new Request(origin+req.url,{method:req.method,headers,...(chunks.length?{body:Buffer.concat(chunks)}:{})});const response=await handle(request,{DB:db,SELECT_LIMITER:{limit:async()=>({success:true})},FRONTEND_ORIGIN:origin,ACCESS_ISSUER:issuer,ACCESS_AUD:'word-check-test',TEACHER_EMAIL:'teacher@example.test'},{fetcher:async()=>new Response(JSON.stringify({keys:[jwk]}))});res.writeHead(response.status,Object.fromEntries(response.headers));res.end(await response.text());return}
+     const request=new Request(origin+req.url,{method:req.method,headers,...(chunks.length?{body:Buffer.concat(chunks)}:{})});const response=await handle(request,{...features,DB:db,SELECT_LIMITER:{limit:async()=>({success:true})},FRONTEND_ORIGIN:origin,ACCESS_ISSUER:issuer,ACCESS_AUD:'word-check-test',TEACHER_EMAIL:'teacher@example.test'},{fetcher:async()=>new Response(JSON.stringify({keys:[jwk]}))});res.writeHead(response.status,Object.fromEntries(response.headers));res.end(await response.text());return}
     let name=pathname.replace(/^\/word-check\//,'');if(!name||name.endsWith('/'))name+='index.html';const file=path.resolve(root,decodeURIComponent(name));if(!file.startsWith(root+path.sep))throw Error('path');res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json'})[path.extname(file)]||'text/plain');res.end(fs.readFileSync(file));
    }catch(e){res.writeHead(404);res.end('missing')}});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));origin='http://127.0.0.1:'+server.address().port;

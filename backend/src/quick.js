@@ -1,3 +1,4 @@
+import {candidate} from './qk02.js'
 import words from '../data/assessment-independent.v1.json' with {type:'json'}
 import freq from '../data/assessment-independent-frequency.v1.json' with {type:'json'}
 import usage from '../data/assessment-readiness.v1.json' with {type:'json'}
@@ -52,13 +53,27 @@ export function result(id,s){
   bucket.planned++
   if(s.answers[i]?.option!=null){
    bucket.answered++
-   if(s.answers[i].option===q.correct)bucket.correct++
+   if(q.ids?q.ids[s.answers[i].option]===q.correctId:s.answers[i].option===q.correct)bucket.correct++
   }
  })
- return {mode,form,assessmentId:id,completedAt:s.end,stats,history:s.history,progress:s.answers.length,
-  items:s.items.map(({sourceId,version,revision})=>({sourceId,version,revision}))}
+ const progress=s.answers.length,planned=s.items.length
+ const sum=k=>Object.values(stats).reduce((n,b)=>n+b[k],0)
+ const answered=sum('answered'),correct=sum('correct')
+ return {mode,form:s.form||form,strategy:s.strategy||'standard',planned,answered,correct,skipped:progress-answered,unseen:planned-progress,
+  coverage:!answered?'none':answered===planned?'full':'partial',flow:progress===planned?'natural':'early',
+  exposure:'unknown',training:'unknown',assessmentId:id,completedAt:s.end,stats,history:s.history,progress:s.answers.length,
+  items:s.items.map(({sourceId,version,revision,tier,replaced,ids,correctId},i)=>({sourceId,version,revision,tier,replaced,ids,
+    selection:ids&&s.answers[i]?.option!=null?ids[s.answers[i].option]:null,correctId}))}
 }
-export async function quick(db,p){
+export function permute(q,random=Math.random){
+ const order=q.choices.map((_,i)=>i)
+ for(let i=order.length-1;i>0;i--){
+  const j=Math.floor(random()*(i+1))
+  ;[order[i],order[j]]=[order[j],order[i]]
+ }
+ return {...q,order,correct:order.indexOf(q.correct),choices:order.map(i=>q.choices[i])}
+}
+export async function quick(db,p,shuffle=true){
  const {op,attempt,ownerHash,assessmentId}=p
  if(op==='students')return {students:(await db.prepare("SELECT id,display_name AS name FROM students WHERE status='active' ORDER BY display_name").all()).results}
  if(op==='history'){
@@ -74,13 +89,17 @@ export async function quick(db,p){
  const lookup=()=>db.prepare('SELECT * FROM diagnostic_quick WHERE attempt=?').bind(attempt).first()
  let row=await lookup()
  if(!row&&op==='start'){
-  requireValue(p.mode===mode&&p.form===form)
-  const state={items:assemble(p.excluded||[]),history:p.excluded?.length?'已排除指定词':'训练史未知',answers:[],end:null}
+  requireValue(p.mode===mode&&(p.form===form||p.form==="QK02"))
+  const second=p.form==='QK02'
+  const items=second?candidate(p.excluded||[]):assemble(p.excluded||[])
+  const state={form:p.form,strategy:second?'qk02':shuffle?'fy-v1':'standard',items:!second&&shuffle?items.map(q=>permute(q)):items,history:p.excluded?.length?'已排除指定词':'训练史未知',answers:[],end:null}
   await db.prepare('INSERT OR IGNORE INTO diagnostic_quick(id,attempt,owner_hash,state,expires) VALUES(?,?,?,?,?)')
    .bind(crypto.randomUUID(),attempt,ownerHash,JSON.stringify(state),Date.now()+30*86400000).run()
   row=await lookup()
  }
- requireValue(row&&row.owner_hash===ownerHash&&row.expires>Date.now()&&(op==='start'||row.id===assessmentId),403)
+ if(!row&&op!=='start')throw new InputError('ATTEMPT_UNAVAILABLE',410)
+ requireValue(row&&row.owner_hash===ownerHash&&(op==='start'||row.id===assessmentId),403)
+ if(row.expires<=Date.now())throw new InputError('ATTEMPT_UNAVAILABLE',410)
  const s=JSON.parse(row.state),id=row.id
  if(op==='prepare')throw new InputError('无效操作')
  if(op==='start'||op==='resume')return project(id,s)
@@ -97,7 +116,7 @@ export async function quick(db,p){
   s.answers.push({requestId:p.requestId,option:p.option})
  }else{
   requireValue(op==='finish'&&Number.isInteger(p.index)&&p.index>=0&&p.index<=s.answers.length,409)
-  s.answers=s.answers.slice(0,p.index)
+  requireValue(p.index===s.answers.length,409)
  }
  if(op==='finish'||s.answers.length===16)s.end=new Date().toISOString()
  const updated=await db.prepare('UPDATE diagnostic_quick SET state=?,revision=revision+1 WHERE id=? AND revision=?')
