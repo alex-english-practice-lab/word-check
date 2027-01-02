@@ -14,16 +14,22 @@ fs.mkdirSync(out,{recursive:true});
  {...attempt,student_id:'b',display_name:'测试学生 B',assignment_id:'example2',payload:{...attempt.payload,answers:attempt.payload.answers.slice(0,8),finished:false}}],'2026-12-28','2026-12-28');
  for(const width of [390,1280]){
  const page=await browser.newPage({viewport:{width,height:940}}),errors=[];page.setDefaultTimeout(7000);page.on('pageerror',e=>errors.push(e.message));
- let saved;
+ let saved,legacyRound=0;const details=[];
  await page.route('**/*',r=>{
   const p=new URL(r.request().url()).pathname;
   if(p==='/student-config.js')return r.fulfill({contentType:'text/javascript',body:'window.WordCheckStudentConfig={apiBase:location.origin}'});
   if(!p.startsWith('/api/'))return fs.existsSync('.'+p)?r.fulfill({path:path.resolve('.'+p)}):r.fulfill({status:404});
+  if(p.endsWith('/calendar')||p.endsWith('/schedule-preview'))return r.fulfill({json:{teachingDate:'2026-12-28',serverNow:at,nextDayStartUtc:'2026-12-29T08:00:00Z',count:3,soon:['2026-12-28','2026-12-30','2027-01-01']}});
+  if(p.endsWith('/overview/detail')){
+   const params=new URL(r.request().url()).searchParams;details.push([params.get('student'),params.get('id')]);
+   return r.fulfill({json:{id:params.get('id'),kind:'daily',assignmentId:'example1',updatedAt:at,payload:params.get('id')==='retry'?{...attempt.payload,attempt_type:'retry_wrong'}:attempt.payload}});
+  }
+  if(p.endsWith('/corrections'))return r.fulfill({json:{history:[],revision:0,current:'demo',tasks:[{task_id:'demo',task_day:'2026-12-28'},{task_id:'old',task_day:'2026-12-25'}]}});
   if(p.endsWith('/students'))return r.fulfill({json:{students:[{displayName:'测试学生 A',id:'a'}]}});
   if(p.endsWith('/assignments'))return r.fulfill({json:{assignments:[]}});
   if(p.endsWith('/overview')&&new URL(r.request().url()).searchParams.get('student')==='a'){
    const rows=data.rows.filter(x=>x.studentId==='a').map(x=>({...x,taskId:'demo',due:'按时完成'}));
-   return r.fulfill({json:{...data,rows,updatedAt:at}});
+   return r.fulfill({json:{...data,homework:true,metrics:{recognition_single:{formal:{correct:14,planned:20}}},rows,updatedAt:at}});
   }
   if(p.endsWith('/overview'))return r.fulfill({json:{...data,rows:data.rows.filter(row=>!new URL(r.request().url()).searchParams.get('status')||row.missed>row.corrected),updatedAt:at}});
   if(p.endsWith('/daily'))return r.fulfill({json:{enabled:true,releaseId:'release',words:master.entries,questions:[q],archived:[],topics:master.original_sections,topicIndex:topicIndex(master.entries)}});
@@ -33,6 +39,8 @@ fs.mkdirSync(out,{recursive:true});
    const input=r.request().postDataJSON();
    if(input.save){saved=input.decisions[0];return r.fulfill({json:{...draft,id:'copy'}})}
    const mine={...q,correct_option_id:'new0',options:['花样滑冰','速滑','冰上舞蹈','速度滑冰'].map((text,i)=>({text,id:'new'+i}))};
+   if(++legacyRound===1)mine.options[1].text='单板滑雪';
+   else mine.options[2].text='新干扰项';
    return r.fulfill({json:{count:0,conflicts:[{index:0,kind:'question',reason:'最新题目已停用',base:q,mine,current:{...q,disabled:true},word}]}});
   }
   return r.fulfill({json:{}});
@@ -47,12 +55,21 @@ fs.mkdirSync(out,{recursive:true});
   await page.click('#tryQuestion');await page.locator('#questionPreview button').filter({hasText:'花样滑冰'}).click();
   assert.equal(await page.locator('#questionPreview span').innerText(),'正确');
  }
- await page.locator('.distractor').last().fill('修改正确文本');
+ await page.locator('.distractor').last().fill('');
+ assert.equal(await page.inputValue('#correctChoice'),'');
+ await page.locator('#questionList button').first().click();
+ await page.locator('#questionSense').evaluate(s=>s.add(new Option('第二义项','sense2')));
+ await page.selectOption('#questionSense','sense2');
+ assert.equal(await page.inputValue('#correctChoice'),'');
+ await page.locator('#questionList button').first().click();
+ await page.locator('.distractor').nth(1).fill('修改正确文本');
  assert.equal(await page.inputValue('#correctChoice'),'');
  await page.locator('#draftManager summary').click();await page.getByText('另存合并',{exact:true}).click();
  await page.locator('#resolveDraft fieldset').waitFor();
+ assert.equal(await page.getByLabel('合并正确答案').inputValue(),'');
  await page.locator('#resolveDraft').getByText('取消',{exact:true}).click();assert.equal(saved,undefined);
  await page.getByText('另存合并',{exact:true}).click();
+ assert.equal(await page.getByLabel('合并正确答案').inputValue(),'');
  await page.getByLabel('处理方式').selectOption('hold');
  await page.getByLabel('选项 2',{exact:true}).fill('短道速滑');
  await page.getByLabel('合并正确答案').selectOption(q.correct_option_id);
@@ -75,9 +92,16 @@ fs.mkdirSync(out,{recursive:true});
  await page.locator('#trends').filter({hasText:'完成 100%'}).waitFor();
  await page.locator('#received').evaluate(n=>n.scrollIntoView());
  await page.screenshot({path:path.join(out,'trend-'+width+'.png')});
+ await page.locator('#overviewRows > button').first().click();
+ await page.locator('#overviewRows').getByText('错题重练 · 不计正式成绩',{exact:true}).waitFor();
+ assert.deepEqual(details,[['a','test'],['a','retry']]);
+ await page.locator('#overviewRows summary').filter({hasText:'更正作业日期'}).first().click();
+ await page.getByLabel('目标任务').first().waitFor();
+ await page.getByLabel('目标任务').first().evaluate(n=>n.scrollIntoView({block:'center'}));
+ await page.screenshot({path:path.join(out,'correction-'+width+'.png')});
  await page.evaluate(()=>{
   const host=document.createElement('section');host.className='panel';host.style.padding='1rem';
-  document.querySelector('#received').before(host);window.scheduleEditor(host,()=>Date.now()+30*86400000);
+  document.querySelector('#received').before(host);window.scheduleEditor(host,()=>30);
   host.id='sample';host.querySelector('details').open=true;host.scrollIntoView();
  });
  await page.selectOption('#sample select','weekly');

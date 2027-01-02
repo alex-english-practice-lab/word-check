@@ -41,7 +41,7 @@ const {DatabaseSync}=require('node:sqlite'),fs=require('node:fs'),assert=require
     if(repeat)times.push(performance.now()-start);
     if(scope==='detail')assert.equal(data.payload.answers.length,1296);
     else if(!repeat){
-     const {coverage,updatedAt,...report}=data;
+     const {serverNow,coverage,updatedAt,...report}=data;
      if(!indexed)compare=report;else assert.deepEqual(report,compare);
     }
    }

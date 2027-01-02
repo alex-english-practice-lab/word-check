@@ -1,4 +1,6 @@
 import {quick} from "./quick.js";
+import {correction} from './corrections.js';
+import {calendar,previewSchedule} from './tasks.js';
 import {auditAnswers} from './daily.js';
 import {overview,detail} from './overview.js';
 import {receive,cleanParts} from './record-parts.js';
@@ -82,7 +84,7 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
    const s=await requireStudent(request,env.DB),raw=new URL(request.url).searchParams.get('after')||'0';
    if(!/^\d+$/.test(raw))throw new InputError('分页位置无效');
    const q=new URL(request.url).searchParams;
-   if(q.has('job'))return json(await jobProgress(env.DB,s.id,q.get('job')),200,cors);
+   if(q.has('job'))return json(await jobProgress(env.DB,s.id,q.get('job'),q.get('task')||null),200,cors);
    if(q.has('changes')&&env.RECORD_DELTAS!=='off'){
     return json(await changesSince(env.DB,s.id,Number(raw),q.has('high')?Number(q.get('high')):null),200,cors);
    }
@@ -105,6 +107,9 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
   if(path.startsWith('/api/teacher/')){
    if(path==='/api/teacher/auth-diagnostic'&&request.method==='GET')return json(await diagnoseTeacher(request,env,fetcher),200,cors);
    const teacher=await requireTeacher(request,env,fetcher);
+   if(path==='/api/teacher/corrections'&&request.method==='POST'&&env.HOMEWORK==='on')return json(await correction(env.DB,teacher.email,await body(request,64000)),200,cors);
+   if(path==='/api/teacher/calendar'&&request.method==='GET')return json(calendar(),200,cors);
+   if(path==='/api/teacher/schedule-preview'&&request.method==='POST')return json(await previewSchedule(env.DB,await body(request)),200,cors);
    if(path.startsWith('/api/teacher/daily/')&&request.method!=='GET'&&env.DAILY_WRITE_ENABLED==='false')throw new InputError('词库发布暂时停用',503);
    if(path==='/api/teacher/daily'&&request.method==='GET')return json(await teacherDaily(env.DB),200,cors);
    if(path==='/api/teacher/daily/initialize'&&request.method==='POST')return json(await initializeDaily(env.DB,teacher.email),200,cors);
@@ -156,7 +161,7 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
    if(match&&request.method==='PATCH')return json({student:await updateStudent(env.DB,match[1],await body(request))},200,cors);
   }
   return json({error:'Not found'},404,cors);
- }catch(error){return json({error:error instanceof InputError?error.message:'服务暂不可用'},error instanceof InputError?error.status:500,cors)}
+ }catch(error){return json({...(error.status===409?calendar():{}),error:error instanceof InputError?error.message:'服务暂不可用'},error instanceof InputError?error.status:500,cors)}
 }
 export default {
  fetch(request,env,ctx){return handle(request,env,{waitUntil:promise=>ctx.waitUntil(promise)})},

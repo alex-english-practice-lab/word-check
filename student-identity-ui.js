@@ -38,7 +38,7 @@ if(assignedToken){
     for(const task of [...data.tasks,null]){
      const button=document.createElement('button');button.type='button';
      button.style.cssText='display:block;margin:8px;white-space:normal';
-     button.textContent=task?(Date.parse(task.deadline)<Date.now()?'补交 / 重做 ':'作业 ')+task.date+' · 截止 '+new Date(task.deadline).toLocaleTimeString('zh-CN',{timeZone:'America/Vancouver'}):'仅供练习';
+     button.textContent=task?(task.late?'补交 / 重做 ':'作业 ')+task.date+' · 截止 '+task.localTime:'仅供练习';
      button.onclick=()=>resolve(task);dialog.append(button);
     }
     dialog.oncancel=e=>e.preventDefault();document.body.append(dialog);dialog.showModal();

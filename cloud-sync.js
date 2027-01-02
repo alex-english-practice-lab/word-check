@@ -72,23 +72,25 @@ async function remoteRecords(start){
   after=data.nextCursor;
  }
 }
-let recoveryData;
-async function checkProgress(student,job){
+let recoveryData,progressEpoch=0;
+const inScope=(r,job,task)=>r.assignmentId===job&&(r.payload?.taskId||null)===(task||null);
+async function checkProgress(student,job,task=null){
+ const epoch=++progressEpoch;recoveryData=null;
  const ctrl=identity();
- if(!student||!job||ctrl.current?.id!==student||ctrl.assignmentId!==job||!ctrl.token)throw Error('请重新验证学生身份');
+ if(!student||!job||ctrl.current?.id!==student||ctrl.assignmentId!==job||(ctrl.taskId||null)!==task||!ctrl.token)throw Error('请重新验证学生身份');
  owner=student;
  let data;
- try{data=await request('GET',route+'?job='+encodeURIComponent(job))}
+ try{data=await request('GET',route+'?job='+encodeURIComponent(job)+(task?'&task='+encodeURIComponent(task):''))}
  catch(e){
   if(e.status===401||e.status===403)throw Error('请重新验证身份');
   if(e.status===410)throw e;
   throw Error('网络或服务暂时不可用，无法核验本次进度，请重新读取');
  }
- if(!Array.isArray(data.records)||ctrl.assignmentId!==job)throw Error('无法确认本次作业，请重新打开');
- const rows=data.records.filter(r=>r.assignmentId===job&&r.kind==='session');
+ if(epoch!==progressEpoch||identity()!==ctrl||ctrl.current?.id!==student||(ctrl.taskId||null)!==task||!Array.isArray(data.records)||ctrl.assignmentId!==job)throw Error('无法确认本次作业，请重新打开');
+ const rows=data.records.filter(r=>inScope(r,job,task)&&r.kind==='session');
  if(rows.some(r=>r.payload?.session?.profileId!==student||r.payload.assignmentId&&r.payload.assignmentId!==job))throw Error('作业进度身份不匹配，请重新验证');
- const local=readLocal(storage().keys?new Set(storage().keys().filter(k=>k.startsWith(PREFIX+'session.')).map(k=>'session:'+k.slice((PREFIX+'session.').length))):null).filter(r=>r.kind==='session'&&r.assignmentId===job);
- recoveryData={student,job,local,rows};
+ const local=readLocal(storage().keys?new Set(storage().keys().filter(k=>k.startsWith(PREFIX+'session.')).map(k=>'session:'+k.slice((PREFIX+'session.').length))):null).filter(r=>r.kind==='session'&&inScope(r,job,task));
+ recoveryData={student,job,task,local,rows};
  for(const r of local){
   const status=JSON.parse(storage().getItem('wordcheck.sync.'+student+'.session:'+r.id)||'null');
   if(status?.state==='blocked')throw Error(status.error+'，请先导出并重新核对');
@@ -100,7 +102,7 @@ async function checkProgress(student,job){
 function recovery(panel){
  const button=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;panel.append(b)};
  button('重新读取',()=>root.location.reload());
- if(recoveryData&&recoveryData.student===identity()?.current?.id)button('导出两份进度',()=>download(recoveryData));
+ if(recoveryData&&recoveryData.student===identity()?.current?.id&&recoveryData.job===identity().assignmentId&&recoveryData.task===(identity().taskId||null))button('导出两份进度',()=>download(recoveryData));
 }
 function hydrate(rows){const s=storage();for(const row of rows){
   if(row.kind==='session'){
@@ -109,7 +111,7 @@ function hydrate(rows){const s=storage();for(const row of rows){
    if(row.payload.session.profileId!==identity().current.id)continue;
    const hashKey='sync.base.'+row.id,base=s.getItem(hashKey),pending=s.getItem('pending.session:'+row.id);
    if(local&&JSON.stringify(canonical(local))!==JSON.stringify(canonical(row.payload))){
-    if((local.assignmentId||null)!==(row.assignmentId||null))throw Error('进度归属冲突');
+    if((local.taskId||null)!==(row.payload.taskId||null)||(local.assignmentId||null)!==(row.assignmentId||null))throw Error('进度归属冲突');
     if(pending&&base&&base!==row.hash||local.session.updatedAt===row.payload.session.updatedAt)throw Error('本次学习进度有冲突，请导出核对');
     if(local.session.updatedAt>row.payload.session.updatedAt){
      if(row.hash)s.setItem(hashKey,row.hash);
@@ -261,7 +263,7 @@ async function perform(){
    if(result.state==='synced'&&dirty.has(key)&&dirty.get(key)===disk.getItem(marker))disk.removeItem(marker);
    else if(result.state!=='synced'&&!disk.getItem(marker))disk.setItem(marker,'retry');
   }
-  if(ctrl.assignmentId&&record.assignmentId===ctrl.assignmentId)current.push(result.state);
+  if(ctrl.assignmentId&&inScope(record,ctrl.assignmentId,ctrl.taskId))current.push(result.state);
   if(result.state==='synced')ok++;
   else if(result.state==='pending')pending++;
   else issues.push({record,error:result.error});
@@ -273,10 +275,10 @@ async function perform(){
  synced=!pending&&!issues.length;
  if(synced)try{disk.setItem('sync.time',new Date().toISOString())}catch{}
  lastError=synced?'':(pending?'尚未提交全部记录。':'')+'已同步 '+ok+' 条，待重试 '+pending+' 条，需处理 '+issues.length+' 条。'+(!pending?'其他记录已同步。':'');
- const note=!current.length&&ctrl.assignmentId?'本次作业无待上传记录。':!current.length?'':current.includes('blocked')?'本次作业需处理。':current.includes('pending')?'本次进度待上传。':'本次进度已保存。';
- paint(note+(lastError||'已同步到学生云端记录。'+new Date().toLocaleString()),!!pending);showIssues(issues);
+ const note=!current.length&&ctrl.assignmentId?'本次作业无待上传记录。':!current.length?'':current.includes('blocked')?'本次作业需处理。':current.includes('pending')?'本次进度已保存在本机，尚未提交。':'本次进度已保存。';
+ paint(ctrl.assignmentId?note:(lastError||'已同步到学生云端记录。'+new Date().toLocaleString()),ctrl.assignmentId?current.includes('pending'):!!pending);showIssues(ctrl.assignmentId?issues.filter(i=>inScope(i.record,ctrl.assignmentId,ctrl.taskId)):issues);
  if(pending)retryLater();else delay=2000;
- return {status:pending?'pending':synced?'synced':'blocked',readable:!issues.some(i=>i.record.kind==='session'&&i.record.assignmentId===ctrl.assignmentId),error:lastError};
+ return {status:pending?'pending':synced?'synced':'blocked',readable:!issues.some(i=>i.record.kind==='session'&&inScope(i.record,ctrl.assignmentId,ctrl.taskId)),error:lastError};
 }
 function retryLater(){
  if(retryTimer)return;

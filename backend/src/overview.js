@@ -1,8 +1,8 @@
 import Study from '../../daily-study.js';
 import {InputError} from './identity.js';
 import {expandRecord} from './record-parts.js';
-const local=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',year:'numeric',month:'2-digit',day:'2-digit'});
-export const day=stamp=>local.format(new Date(stamp));
+import {day,calendar,backfillScopes} from './tasks.js';
+export {day};
 const valid=t=>typeof t==='string'&&Number.isFinite(Date.parse(t));
 const qid=a=>a.question_id??a.questionId;
 const skipped=a=>a.skipped||a.response?.skipped;
@@ -39,16 +39,30 @@ export function summarize(records,from,to,topic='',filters={},tasks=[]){
   if(!groups.has(k))groups.set(k,{student:row.display_name,studentId:row.student_id,assignment:row.assignment_id,date,type,tries:[],roots:[],topics:new Set(),records:[]});
   return groups.get(k);
  }
- for(const t of tasks)if(!topic)group(t,t.task_day,t.type).task=t;
+ const matching=new Map();
+ for(const t of tasks){
+  const scopes=t.scope?.topics||[];
+  if(topic&&!scopes.some(v=>v.label===topic||v.id===topic))continue;
+  matching.set(t.task_id,t);
+  const g=group(t,t.task_day,t.type);g.task=t;
+  scopes.forEach(v=>g.topics.add(v.label));
+ }
  for(const row of records){
   const p=row.payload;
   if(!valid(row.updated_at)||p.attempt_type==='retry_wrong')continue;
-  const date=row.local_day||dateOf(row),type=row.kind==='daily'?p.question_type||'daily':row.kind;
+  const date=row.task_day||row.local_day||dateOf(row),type=row.kind==='daily'?p.question_type||'daily':row.kind;
   if(date<from||date>to||filters.type&&filters.type!==type)continue;
-  const part=row.parts?row.parts.find(o=>o.topic===topic):project(row,topic);
-  if(!part||!part.item)continue;
+  const task=matching.get(row.task_id);
+  const selectedTopic=task?.scope?.topics.find(t=>t.id===topic)?.label||topic;
+  const getPart=name=>row.parts?row.parts.find(o=>o.topic===name):project(row,name);
+  let part=getPart(selectedTopic);
+  if(!part&&task&&task.type===type){
+   const all=getPart('');
+   part={item:{...all.item,planned:null,answered:0,correct:0,skipped:0,unanswered:null},answers:[],topics:[]};
+  }
+  if(!part)continue;
   const {item,answers,topics}=part,g=group(row,date,type);
-  if(row.task_id&&!g.task)g.task=tasks.find(t=>t.task_id===row.task_id&&t.type===type);
+  if(row.task_id&&!g.task&&task?.type===type)g.task=task;
   g.tries.push(item);g.records.push({id:item.id,kind:row.kind});
   topics.forEach(t=>g.topics.add(t));
   const misses=new Map();
@@ -79,7 +93,7 @@ export function summarize(records,from,to,topic='',filters={},tasks=[]){
   const {type,student,studentId,date,assignment}=g;
   if(filters.type&&type!==filters.type||filters.status&&(filters.status==='待纠错'?missed===corrected:![status,due].includes(filters.status)))continue;
   rows.push({student,studentId,date,assignment,type,topics:[...g.topics],first,firstComplete:full,latestComplete:complete.at(-1),attempts:g.tries.length,last:latest?.time,
-   status,missed,covered:results.filter(x=>x.result!==null).length,corrected,records:g.records,deadline,due,taskId:g.task?.task_id});
+   status,missed,covered:results.filter(x=>x.result!==null).length,corrected,records:g.records,deadline,due,scope:g.task?.scope,taskId:g.task?.task_id});
   for(const m of results)if(!m.skip){
    if(!mistakes.has(m.k))mistakes.set(m.k,{student,studentId,type,word:m.word,topic:m.topic,count:0,pending:0,identity:m.k,id:JSON.parse(m.k)[3],refs:[]});
    const x=mistakes.get(m.k);x.refs.push(...m.refs);x.count++;x.last=m.time;if(!m.result)x.pending++;
@@ -119,13 +133,15 @@ export async function overview(db,q,env={}){
  const records=[],tasks=[];let cursor=0,pending=false,coverage;
  const indexed=env.REPORT_FACTS==='on',scheduled=env.HOMEWORK==='on';
  if(scheduled){
-  tasks.push(...(await db.prepare(`SELECT h.*,s.display_name FROM homework h JOIN students s ON s.id=h.student_id
+  const processed=await backfillScopes(db);
+  pending=processed===10;
+  tasks.push(...(await db.prepare(`SELECT h.*,json_extract(v.config,'$.scope') AS scope,s.display_name FROM homework h JOIN schedules v ON h.version=v.version JOIN students s ON s.id=h.student_id
     WHERE h.task_day BETWEEN ? AND ? AND cancelled=0 AND (? IS NULL OR h.student_id=?) AND (? IS NULL OR h.assignment_id=?)`)
-   .bind(from,to,student,student,assignment,assignment).all()).results);
+   .bind(from,to,student,student,assignment,assignment).all()).results.map(t=>({...t,scope:JSON.parse(t.scope)})));
  }
  if(indexed){
   await rebuild(db);
-  pending=!!(await db.prepare('SELECT rid FROM report_pending LIMIT 1').bind().first());
+  pending=pending||!!(await db.prepare('SELECT rid FROM report_pending LIMIT 1').bind().first());
   coverage=await db.prepare('SELECT MAX(built) AS updated, (SELECT MIN(local_day) FROM report_facts WHERE root IS NULL) AS earliest FROM report_facts').bind().first();
   await readFacts(db,from,to,student,assignment,records);
  }else for(;;){
@@ -149,9 +165,9 @@ export async function overview(db,q,env={}){
  for(const r of records)if(due.has(r.task_id))r.task_day=due.get(r.task_id).task_day;
  records.sort((a,b)=>(a.received||a.updated_at).localeCompare(b.received||b.updated_at)||a.cursor-b.cursor);
  const summary=summarize(records,from,to,q.get('topic')||'',Object.fromEntries(q),pending?[]:tasks);
- const scored=summary.rows.filter(r=>r.type==='recognition_single'&&r.firstComplete?.planned);
- const correct=scored.reduce((n,r)=>n+r.firstComplete.correct,0),planned=scored.reduce((n,r)=>n+r.firstComplete.planned,0);
- return {from,to,pending,coverage,updatedAt:new Date().toISOString(),correct,planned,...summary};
+ const metrics=scoreGroups(summary.rows);
+ const {correct,planned}=metrics.recognition_single?.formal||{correct:0,planned:0};
+ return {...calendar(),homework:scheduled,from,to,pending,coverage,updatedAt:new Date().toISOString(),correct,planned,metrics,...summary};
 }
 
 function compact(row){
@@ -182,9 +198,9 @@ export async function rebuild(db,reset=false){
   await raw(db,r);
   const when=new Date().toISOString();
   writes.push(db.prepare(`INSERT OR REPLACE INTO report_facts
-   SELECT ?,?,?,?,?,?,?,?,?,?,?,? FROM student_records WHERE rowid=? AND payload_hash=?`)
-   .bind(r.rid,r.student_id,r.assignment_id,r.kind,r.record_id,r.task_id,r.task_day||dateOf(r),r.updated_at,r.received,r.payload.root_attempt_id||null,compact(r),when,r.rid,r.payload_hash),
-   db.prepare('DELETE FROM report_pending WHERE rid=? AND EXISTS(SELECT 1 FROM student_records WHERE rowid=? AND payload_hash=?)').bind(r.rid,r.rid,r.payload_hash));
+   SELECT ?,?,?,?,?,?,?,?,?,?,?,? FROM student_records WHERE rowid=? AND payload_hash=? AND task_id IS ?`)
+   .bind(r.rid,r.student_id,r.assignment_id,r.kind,r.record_id,r.task_id,r.task_day||dateOf(r),r.updated_at,r.received,r.payload.root_attempt_id||null,compact(r),when,r.rid,r.payload_hash,r.task_id),
+   db.prepare('DELETE FROM report_pending WHERE rid=? AND EXISTS(SELECT 1 FROM student_records WHERE rowid=? AND payload_hash=? AND task_id IS ?)').bind(r.rid,r.rid,r.payload_hash,r.task_id));
   if(writes.length>=4&&r.kind==='daily'&&r.payload.answers.length>500)break;
  }
  if(writes.length)await db.batch(writes);
@@ -204,4 +220,19 @@ async function readFacts(db,from,to,student,assignment,records){
   for(const {data,...r} of rows){cursor=r.rid;records.push({...r,...JSON.parse(data),cursor})}
   if(rows.length<100)break;
  }
+}
+
+export function scoreGroups(rows){
+ const metrics=Object.create(null);
+ const empty=()=>({correct:0,planned:0,attempts:0});
+ for(const row of rows){
+  if(row.type==='session')continue;
+  const bucket=metrics[row.type]??={formal:empty(),practice:empty(),unassigned:empty()};
+  const score=row.taskId?bucket.formal:row.assignment?bucket.unassigned:bucket.practice;
+  score.attempts+=row.attempts;
+  if(row.firstComplete?.planned){
+   score.correct+=row.firstComplete.correct;score.planned+=row.firstComplete.planned;
+  }
+ }
+ return metrics;
 }

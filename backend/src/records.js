@@ -1,4 +1,4 @@
-import {available,binding,schedule} from './tasks.js';
+import {calendar,available,binding,schedule} from './tasks.js';
 import {expandRecord} from './record-parts.js';
 import Study from '../../daily-study.js';
 import {currentDaily,publicRelease} from './daily.js';
@@ -96,7 +96,7 @@ export async function openAssignment(db,value,enabled=false){
  const alias=await db.prepare('SELECT normalized_alias FROM student_aliases WHERE student_id=? AND active=1 ORDER BY normalized_alias LIMIT 1').bind(row.student_id).first();
  if(!alias)throw new InputError('该学生没有有效的 Student ID',404);
  const session=await issueSession(db,row.student_id);
- return {...(enabled?{tasks:await available(db,row)}:{}),assignmentId:row.id,presetHash:row.preset_hash,student:{id:row.student_id,displayName:row.display_name},alias:alias.normalized_alias,...session};
+ return {...(enabled?{...calendar(),tasks:await available(db,row)}:{}),assignmentId:row.id,presetHash:row.preset_hash,student:{id:row.student_id,displayName:row.display_name},alias:alias.normalized_alias,...session};
 }
 
 import legacyRecognition from '../../data/recognition_v3_pilot.json' with {type:'json'};
@@ -173,8 +173,8 @@ export async function putRecord(db,studentId,input,chunked=false,enabled=false){
  const taskId=enabled?await binding(db,studentId,assignmentId,kind,payload):null;
  const prior=await db.prepare('SELECT payload_hash,updated_at,assignment_id'+(enabled?',task_id':'')+' FROM student_records WHERE student_id=? AND kind=? AND record_id=?').bind(studentId,kind,recordId).first();
  if(prior){
-  if(enabled&&prior.task_id!==taskId)throw new InputError('不能更换任务日期',409);
   if(prior.payload_hash===hash&&prior.assignment_id===assignmentId)return {saved:false,duplicate:true};
+  if(enabled&&prior.task_id!==taskId)throw new InputError('不能更换任务日期',409);
   if(('baseHash' in input&&input.baseHash!==prior.payload_hash)||kind!=='session'||prior.assignment_id!==assignmentId||timestamp<=prior.updated_at)throw new InputError('同一记录编号的内容冲突',409);
   const updated=await db.prepare('UPDATE student_records SET payload_json=?,payload_hash=?,updated_at=? WHERE student_id=? AND kind=? AND record_id=? AND updated_at<? AND payload_hash=?').bind(json,hash,timestamp,studentId,kind,recordId,timestamp,prior.payload_hash).run();
   if((updated?.meta?.changes??updated?.changes)===0)throw new InputError('进度已被其他设备更新，请重新同步',409);
@@ -205,12 +205,13 @@ async function pageRows(db,student,rows,limit){
  return page;
 }
 const envelope=row=>({kind:row.kind,id:row.record_id,payload:JSON.parse(row.payload_json),assignmentId:row.assignment_id,updatedAt:row.updated_at,hash:row.payload_hash});
-export async function jobProgress(db,student,job){
+export async function jobProgress(db,student,job,task=null){
  const a=await db.prepare('SELECT expires_at,revoked_at FROM assignments WHERE student_id=? AND id=?').bind(student,job).first();
  if(!a)throw new InputError('作业与当前学生不匹配',403);
  if(a.revoked_at||a.expires_at<=new Date().toISOString())throw new InputError('作业已撤销或过期，请联系老师',410);
- const rows=(await db.prepare("SELECT * FROM student_records WHERE student_id=? AND assignment_id=? AND kind='session' ORDER BY updated_at DESC").bind(student,job).all()).results;
- return {records:rows.map(envelope)};
+ if(task)await binding(db,student,job,'session',{taskId:task});
+ const rows=(await db.prepare("SELECT * FROM student_records WHERE student_id=? AND assignment_id=? AND kind='session' AND json_extract(payload_json,'$.taskId') IS ? ORDER BY updated_at DESC").bind(student,job,task).all()).results;
+ return {records:rows.filter(r=>(r.task_id||null)===task).map(envelope)};
 }
 export async function changesSince(db,student,after,upper=null){
  const max=(await db.prepare('SELECT COALESCE(MAX(seq),0) AS n FROM record_changes WHERE student_id=?').bind(student).first()).n;
