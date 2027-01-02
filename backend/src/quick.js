@@ -31,7 +31,7 @@ export function assemble(excluded=[],review=false){
    const correct=[2,0,3,1,1,3,0,2,3,2,1,0,1,0,2,3][out.length%16]
    const order=[1,2,3];order.splice(correct,0,0)
    out.push({tier,sourceId:w?.id||u.id,version:w?.contentVersion||usage.version,revision:w?.revision||u.revision,
-    term,context:(w||u).context,prompt:w?term+' 在这里是什么意思？':u.prompt,choices:order.map(i=>choices[i]),correct,reserve:used>=count})
+    term,context:(w||u).context,prompt:w?term+' 在这里是什么意思？':u.prompt,choices:order.map(i=>choices[i]),correct,reserve:list.split(" ").indexOf(key)>=count})
    if(++used===count&&!review)break
   }
   if(used<count)throw new InputError('同层题目不足',503)
@@ -59,13 +59,22 @@ export function result(id,s){
  const progress=s.answers.length,planned=s.items.length
  const sum=k=>Object.values(stats).reduce((n,b)=>n+b[k],0)
  const answered=sum('answered'),correct=sum('correct')
- return {mode,form:s.form||form,planned,answered,correct,skipped:progress-answered,unseen:planned-progress,
+ return {mode,strategy:s.strategy||"standard",form:s.form||form,planned,answered,correct,skipped:progress-answered,unseen:planned-progress,
   coverage:!answered?'none':answered===planned?'full':'partial',flow:progress===planned?'natural':'early',
   exposure:'unknown',training:'unknown',assessmentId:id,completedAt:s.end,stats,history:s.history,progress:s.answers.length,
-  items:s.items.map(({sourceId,version,revision,tier,replaced,ids,correctId},i)=>({sourceId,version,revision,tier,replaced,ids,
+  items:s.items.map(({sourceId,version,revision,tier,replaced,ids,correctId,order,reserve,correct},i)=>({sourceId,version,revision,tier,replaced,ids,order,reserve,correct,displayed:s.answers[i]?.option,
     selection:ids&&s.answers[i]?.option!=null?ids[s.answers[i].option]:null,correctId}))}
 }
-export async function quick(db,p){
+export function permute(q,random=Math.random){
+ const order=q.choices.map((_,i)=>i)
+ for(let i=order.length-1;i>0;i--){
+  const j=Math.floor(random()*(i+1))
+  ;[order[i],order[j]]=[order[j],order[i]]
+ }
+ return {...q,order,correct:order.indexOf(q.correct),choices:order.map(i=>q.choices[i])}
+}
+export async function quick(db,p,shuffle=true,allowNew=true){
+
  const {op,attempt,ownerHash,assessmentId}=p
  if(op==='students')return {students:(await db.prepare("SELECT id,display_name AS name FROM students WHERE status='active' ORDER BY display_name").all()).results}
  if(op==='history'){
@@ -82,7 +91,11 @@ export async function quick(db,p){
  let row=await lookup()
  if(!row&&op==='start'){
   requireValue(p.mode===mode&&(p.form===form||p.form==="QK02"))
-  const state={form:p.form,items:p.form==="QK02"?candidate(p.excluded||[]):assemble(p.excluded||[]),history:p.excluded?.length?'已排除指定词':'训练史未知',answers:[],end:null}
+  requireValue(allowNew,403)
+  const second=p.form==="QK02"
+  const selected=second?candidate(p.excluded||[]):assemble(p.excluded||[])
+  const items=second||!shuffle?selected:selected.map(q=>permute(q))
+  const state={form:p.form,strategy:second||shuffle?'fy-v1':'standard',items,history:p.excluded?.length?'已排除指定词':'训练史未知',answers:[],end:null}
   await db.prepare('INSERT OR IGNORE INTO diagnostic_quick(id,attempt,owner_hash,state,expires) VALUES(?,?,?,?,?)')
    .bind(crypto.randomUUID(),attempt,ownerHash,JSON.stringify(state),Date.now()+30*86400000).run()
   row=await lookup()
@@ -111,6 +124,6 @@ export async function quick(db,p){
  if(op==='finish'||s.answers.length===16)s.end=new Date().toISOString()
  const updated=await db.prepare('UPDATE diagnostic_quick SET state=?,revision=revision+1 WHERE id=? AND revision=?')
   .bind(JSON.stringify(s),id,row.revision).run()
- if(!updated.meta.changes){requireValue(!p.retried,409);return quick(db,{...p,retried:true})}
+ if(!updated.meta.changes){requireValue(!p.retried,409);return quick(db,{...p,retried:true},shuffle,allowNew)}
  return project(id,s)
 }

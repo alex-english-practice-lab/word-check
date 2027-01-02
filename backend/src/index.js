@@ -24,8 +24,11 @@ export async function handle(request,env,{fetcher=fetch,waitUntil=null}={}){
   if(!env.DB)throw new InputError('数据库尚未配置',503);
   const path=new URL(request.url).pathname;
   if(path==="/internal/diagnostic"){
-   if(request.method!=="POST"||origin||env.QUICK_ENABLED!=="1"||!env.QUICK_SECRET||request.headers.get("Authorization")!=="Bearer "+env.QUICK_SECRET)return json({error:"Unavailable"},403);
-   return json(await quick(env.DB,await body(request,16384)));
+   if(request.method!=="POST"||origin||!env.QUICK_SECRET||request.headers.get("Authorization")!=="Bearer "+env.QUICK_SECRET)return json({error:"Unavailable"},403);
+   const input=await body(request,16384)
+   const accepting=env.QUICK_ENABLED==="1"
+   if(!accepting&&!["start","resume","answer","finish","result"].includes(input.op))return json({error:"Unavailable"},403)
+   return json(await quick(env.DB,input,env.QUICK_SHUFFLE!=="off",accepting));
   }
   // A same-origin teacher dashboard avoids third-party Access cookies. The
   // Worker checks the same signed Access assertion as the teacher API before
